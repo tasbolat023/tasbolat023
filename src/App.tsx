@@ -16,6 +16,8 @@ import QuitPage from './pages/Quit';
 import Constitution from './pages/Constitution';
 import { isDate } from './lib/dates';
 import Trello from './trello/Workspace';
+import Board from './trello/Board';
+import { zoneBoard } from './trello/actions';
 
 const NAV = [
   ['dashboard', 'Басты бет', LayoutDashboard], ['calendar', 'Жалпы күнтізбе', CalendarDays], ['kaizen', 'Kaizen', Target], ['archive', 'Жалпы заметки', NotebookText],
@@ -42,7 +44,11 @@ export default function App() {
     if (page === 'cycle') return <CyclePage key={hash} q={Math.min(4, Math.max(1, Number(a) || 1))} year={Number(b) || 2027} rest={c === 'rest'} go={go} />;
     switch (section) {
       case 'strategy': return <StrategyPage key={a === 'map' || a === 'history' ? a : 'work'} arg={a} go={go} />;
-      case 'constitution': return <Constitution key={`${a}/${b}`} arg={a} sub={b} go={go} />;
+      case 'constitution': {
+        const zone = !a || a.startsWith('tcard:') ? zoneBoard() : undefined;
+        if (zone) return <Board key={zone.id} id={zone.id} cardId={a} go={go} control />;
+        return <Constitution key={`${a}/${b}`} arg={a === 'old' ? undefined : a} sub={b} go={go} />;
+      }
       case 'calendar': return <CalendarPage arg={a} go={go} />;
       case 'archive': return <Archive go={go} />;
       case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} go={go} />;

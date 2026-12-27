@@ -5,6 +5,8 @@ import { byPos, posAt, STEP, T_DEFAULTS, type TBoard, type TList, type TCard } f
 type Id<T> = T & { id: string };
 const all = <T,>(kind: Kind) => store.allRecords().filter((r) => r.kind === kind && !r.deleted).map((r) => ({ ...(r.data as T), id: r.id }));
 export const boards = () => all<TBoard>('tboard').sort(byPos);
+// «Доска контроля» бетінде көрсетілетін тақта
+export const zoneBoard = () => boards().find((b) => !b.closed && /зона\s*контрол/i.test(b.title));
 export const listsOf = (boardId: string) => all<TList>('tlist').filter((l) => l.boardId === boardId && !l.closed).sort(byPos);
 export const cardsOf = (listId: string) => all<TCard>('tcard').filter((c) => c.listId === listId && !c.closed).sort(byPos);
 export const uid = () => crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2);

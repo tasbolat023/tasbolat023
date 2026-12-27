@@ -43,7 +43,14 @@ const Face = React.memo(function Face({ c }: { c: TCard }) {
   );
 });
 
-export default function Board({ id, cardId, go }: { id: string; cardId?: string; go: (p: string) => void }) {
+// орыс пернетақтасымен жазса да табылсын
+const FOLD: Record<string, string> = { ә: 'а', ғ: 'г', қ: 'к', ң: 'н', ө: 'о', ұ: 'у', ү: 'у', һ: 'х', і: 'и', ё: 'е' };
+const fold = (s: string) => s.toLowerCase().replace(/[әғқңөұүһіё]/g, (c) => FOLD[c]);
+const textOf = (c: TCard) => fold([c.title, c.desc, ...c.checklists.flatMap((l) => [l.title, ...l.items.map((i) => i.text)]), ...c.comments.map((m) => m.text), ...c.labels.map((l) => l.name)].join(' '));
+
+// control: тақта «Доска контроля» бетінің өзі ретінде ашылады
+export default function Board({ id, cardId, go, control }: { id: string; cardId?: string; go: (p: string) => void; control?: boolean }) {
+  const base = control ? 'constitution' : `settings/trello/${id}`;
   const version = store.useVersion();
   const board = store.useRec<'tboard'>(id);
   const [query, setQuery] = useState('');
@@ -59,13 +66,16 @@ export default function Board({ id, cardId, go }: { id: string; cardId?: string;
   useEffect(() => setPanel(''), [id]);
   if (!board) return <div className="flex flex-col gap-3"><Empty>Тақта табылмады.</Empty><button className="btn self-start" onClick={() => go('settings/trello')}>Тақталарға оралу</button></div>;
 
-  const q = query.trim().toLowerCase();
-  const open = (c: string) => { if (!clicked()) return; sessionStorage.setItem('tos:tcard', c); go(`settings/trello/${id}/${c}`); };
-  const close = () => { if (sessionStorage.getItem('tos:tcard') === cardId) { sessionStorage.removeItem('tos:tcard'); history.back(); } else location.replace(`#/settings/trello/${id}`); };
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  // іздегенде бағандар емес, бір тізім шығады: атауы сәйкес келгені бірінші
+  const found = words.length ? lists.flatMap((l) => (cards.get(l.id) ?? []).map((c) => ({ c, list: l.title }))).filter(({ c }) => { const x = textOf(c); return words.every((w) => x.includes(w)); })
+    .sort((a, b) => Number(words.every((w) => fold(b.c.title).includes(w))) - Number(words.every((w) => fold(a.c.title).includes(w)))) : null;
+  const open = (c: string) => { if (!clicked()) return; sessionStorage.setItem('tos:tcard', c); go(`${base}/${c}`); };
+  const close = () => { if (sessionStorage.getItem('tos:tcard') === cardId) { sessionStorage.removeItem('tos:tcard'); history.back(); } else location.replace(`#/${base}`); };
   const cardEl = (c: TCard & { id: string }) => (
     <div key={c.id} data-card={c.id} data-drag={`card:${c.id}`} role="button" tabIndex={0}
       onClick={() => open(c.id)} onKeyDown={(e) => e.key === 'Enter' && open(c.id)}
-      className={`tcard ${drag?.id === c.id ? 'hidden' : ''}`} hidden={!!q && !`${c.title} ${c.desc}`.toLowerCase().includes(q)}><Face c={c} /></div>
+      className={`tcard ${drag?.id === c.id ? 'hidden' : ''}`}><Face c={c} /></div>
   );
   const placeholder = <div key="ph" className="shrink-0 rounded-lg border-2 border-dashed border-accent bg-accent-soft" style={{ height: drag?.h }} />;
   const column = (l: TList & { id: string }) => {
@@ -102,14 +112,22 @@ export default function Board({ id, cardId, go }: { id: string; cardId?: string;
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <header className="flex flex-wrap items-center gap-2">
-        <button className="icon-btn" aria-label="Тақталарға оралу" onClick={() => go('settings/trello')}><ArrowLeft size={18} /></button>
+        {!control && <button className="icon-btn" aria-label="Тақталарға оралу" onClick={() => go('settings/trello')}><ArrowLeft size={18} /></button>}
         <span className="h-4 w-4 shrink-0 rounded" style={{ background: colorOf(board.color) }} />
-        <h1 className="min-w-0 flex-1 truncate text-xl font-bold">{board.title}</h1>
-        <input className="input !w-40" type="search" placeholder="Іздеу" aria-label="Карточка іздеу" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <h1 className="min-w-0 flex-1 truncate text-xl font-bold">{control ? 'Доска контроля' : board.title}</h1>
+        <input className="input !w-full" type="search" placeholder="Іздеу: сөз жазыңыз" aria-label="Карточка іздеу" value={query} onChange={(e) => setQuery(e.target.value)} />
         <button className="btn" onClick={() => setPanel('board')}><MoreHorizontal size={16} />Тақта</button>
         <button className="btn" onClick={() => setPanel('archive')}><Archive size={16} />Архив</button>
       </header>
-      <div ref={root} className="tboard" data-dragging={drag ? '' : undefined}>
+      {found && (
+        <div className="flex flex-col gap-2" data-found>
+          <p className="muted">Табылды: {found.length}</p>
+          {found.map(({ c, list }) => (
+            <button key={c.id} className="tcard text-left" onClick={() => go(`${base}/${c.id}`)}><b className="block break-words">{c.title}</b><span className="text-xs text-mute">{list}</span></button>
+          ))}
+        </div>
+      )}
+      <div ref={root} className="tboard" hidden={!!found} data-dragging={drag ? '' : undefined}>
         {columns}
         <div className="w-64 shrink-0 self-start"><AddForm label="Тізім қосу" placeholder="Тізім атауы" onAdd={(v) => act.addList(id, v)} /></div>
       </div>
@@ -136,9 +154,10 @@ export default function Board({ id, cardId, go }: { id: string; cardId?: string;
           <label className="lbl">Сипаттамасы<textarea className="input grow-area" rows={4} value={board.desc} onChange={(e) => store.patch('tboard', id, { desc: e.target.value })} /></label>
           <div className="flex flex-wrap gap-2">
             <button className="btn" onClick={() => { store.patch('tboard', id, { closed: !board.closed }); setPanel(''); }}><Archive size={15} />{board.closed ? 'Архивтен шығару' : 'Тақтаны архивтеу'}</button>
-            <DeleteButton label="Тақтаны жою" onDelete={() => { act.removeBoard(id); go('settings/trello'); }} />
+            <DeleteButton label="Тақтаны жою" onDelete={() => { act.removeBoard(id); go(control ? 'constitution' : 'settings/trello'); }} />
           </div>
-          <section className="flex flex-col gap-2 border-t border-line pt-3">
+          {control && <button className="btn self-start" onClick={() => go('constitution/old')}>Ескі доска материалдары</button>}
+          {!control && <section className="flex flex-col gap-2 border-t border-line pt-3">
             <h3 className="font-semibold">Қосымшаның бөліміне көшіру</h3>
             <p className="muted">Тізімдер бөлімдерге, карточкалар тармақтарға айналады. Доска контроляға тек ережелер мен алгоритмдер өтеді (тізім не карточка атауында «ереже», «правило» не «алгоритм» болуы керек). Trello бөліміндегі түпнұсқа өзгермейді.</p>
             <div className="flex flex-wrap gap-2">
@@ -146,10 +165,10 @@ export default function Board({ id, cardId, go }: { id: string; cardId?: string;
               <button className="btn primary" onClick={() => send('control')}>Доска контроляға</button>
             </div>
             {sent && <p role="status" className="text-sm font-semibold">{sent}</p>}
-          </section>
+          </section>}
         </Drawer>
       )}
-      {panel === 'archive' && <ArchivePanel boardId={id} board={board} onClose={() => setPanel('')} onOpen={(c) => { setPanel(''); go(`settings/trello/${id}/${c}`); }} />}
+      {panel === 'archive' && <ArchivePanel boardId={id} board={board} onClose={() => setPanel('')} onOpen={(c) => { setPanel(''); go(`${base}/${c}`); }} />}
     </div>
   );
 }

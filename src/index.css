@@ -52,3 +52,6 @@ button:disabled{opacity:.45}
 
 /* ұзын мәтін картаны экраннан шығармасын */
 .card { min-width: 0; }
+
+/* display:flex «hidden»-ді басып кетпесін */
+.tboard[hidden] { display: none; }

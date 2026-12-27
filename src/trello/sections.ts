@@ -32,20 +32,18 @@ const KNOWN: [RegExp, string][] = [[/систем|жүйе/i, 'system'], [/ок�
 const typeOf = (list: string, title: string) =>
   /^\W*(закон|заң)/i.test(title) ? 'law' : /алгоритм/i.test(title) ? 'algorithm' : /правил|ереже/i.test(`${list} ${title}`) ? 'rule' : 'insight';
 
-export const REPLACED = 'all-';
 // Әр тізім — «Доска контроля» бөлімі, әр карточка — материал
-// all: тақта түгел, сол күйінде көшеді (архивсіз, әр тізім жеке бөлім)
-export function toControlBoard(boardTitle: string, lists: L[], cards: C[], get: Get, all = false): Write[] {
+export function toControlBoard(boardTitle: string, lists: L[], cards: C[], get: Get): Write[] {
   const out: Write[] = [], taken = new Set<string>();
   lists.slice().sort(byPos).forEach((l, n) => {
     // Доскаға тек ережелер мен алгоритмдер өтеді
-    const mine = cards.filter((c) => c.listId === l.id && (all ? !c.closed && !l.closed : ['rule', 'algorithm'].includes(typeOf(l.title, c.title)))).sort(byPos);
+    const mine = cards.filter((c) => c.listId === l.id && ['rule', 'algorithm'].includes(typeOf(l.title, c.title))).sort(byPos);
     if (!mine.length) return;
     // бес негізгі бөлімнің әрқайсысына тек бір тізім сәйкес келеді
-    let zone = all ? undefined : KNOWN.find(([re, z]) => !taken.has(z) && re.test(l.title))?.[1];
+    let zone = KNOWN.find(([re, z]) => !taken.has(z) && re.test(l.title))?.[1];
     if (zone) taken.add(zone);
     else {
-      zone = `zone:${all ? REPLACED : ''}${key(l.id)}`;
+      zone = `zone:${key(l.id)}`;
       if (!get(zone) && !l.closed) out.push({ kind: 'zone', id: zone, data: { title: l.title, order: n + 1 } });
     }
     mine.forEach((c, i) => {

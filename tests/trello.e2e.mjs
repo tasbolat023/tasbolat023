@@ -107,13 +107,14 @@ const add = async (label, ph, v) => { if (!(await page.locator(`input[aria-label
 await add('Жаңа тақта', 'Тақта атауы', 'Зона Контроля'); await page.waitForSelector('button:has-text("Тізім қосу")');
 await add('Тізім қосу', 'Тізім атауы', 'Менің тізімім'); await page.waitForSelector('section[data-col]');
 for (const n of ['Қаржы тәртібі', 'Екінші карточка']) await add('Карточка қосу', 'Карточка атауы', n);
-await page.evaluate(() => (location.hash = '/constitution')); await page.waitForSelector('[data-replace]');
-await page.click('[data-replace] >> text=Доскаға көшіру'); await page.click('text=Иә, ауыстыру');
-await page.waitForSelector('text=Бұрынғылары себетте'); await page.reload(); await page.waitForSelector('[data-board]');
-assert.equal(await page.locator('[data-board] [data-card]').count(), 2); assert.equal(await page.locator('[data-zone]').count(), 1);
-assert.equal(await page.locator('[data-replace]').count(), 0);
-await page.fill('#c-search', 'каржы'); assert.match(await page.locator('[data-results]').innerText(), /Қаржы тәртібі/);
-ok('Зона Контроля тақтасы доскадағының орнына көшті, іздеу табады');
+await page.evaluate(() => (location.hash = '/constitution')); await page.waitForSelector('section[data-col]');
+assert.equal(await page.innerText('main h1'), 'Доска контроля');
+assert.equal(await page.locator('[data-board]').count(), 0); assert.equal(await page.locator('section[data-col] [data-card]').count(), 2);
+await page.fill('[aria-label="Карточка іздеу"]', 'каржы'); assert.match(await page.locator('[data-found]').innerText(), /Қаржы тәртібі[\s\S]*Менің тізімім/);
+assert.equal(await page.locator('.tboard').isVisible(), false);
+await page.click('[data-found] >> text=Қаржы тәртібі'); await page.waitForSelector('[role=dialog]'); await page.keyboard.press('Escape'); await page.waitForSelector('[role=dialog]', { state: 'detached' });
+assert.ok((await page.url()).endsWith('#/constitution'));
+ok('Доска контроля бетінде Зона Контроля тақтасы, іздеу және карточка ашу');
 await ctx.close();
 
 // Телефон: басып тұрып сүйреу, свайп айналдырады
