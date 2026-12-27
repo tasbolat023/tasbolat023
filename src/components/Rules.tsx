@@ -5,6 +5,7 @@ import { Trash2 } from 'lucide-react';
 import * as store from '../lib/store';
 import { byPos, type TCard } from '../trello/model';
 import { parseBoard, planImport, hash } from '../trello/importer';
+import { isPatch, applyPatch } from '../trello/checkpatch';
 import { saveSource } from '../trello/source';
 import { exportJSON } from '../lib/backup';
 import { todayKZ, shortDate } from '../lib/dates';
@@ -44,7 +45,15 @@ function Upload() {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
     try {
-      const json = await f.text(), parsed = parseBoard(JSON.parse(json));
+      const json = await f.text(), data = JSON.parse(json);
+      if (isPatch(data)) {
+        const n = store.allRecords().filter((r) => !r.deleted).length;
+        if (n) await store.saveSnapshot({ name: `${todayKZ()} чек-лист жүктеу алдында`, json: exportJSON(), count: n }, true);
+        const r = applyPatch(data);
+        setMsg(store.storageError() || (r.items ? `Дайын: ${r.filled + r.created} карточкаға ${r.items} тармақ қосылды.` : 'Бәрі бұрыннан толтырулы, жаңа тармақ жоқ.'));
+        return;
+      }
+      const parsed = parseBoard(data);
       await saveSource({ key: `${parsed.id}:${hash(json)}`, title: parsed.title, at: new Date().toISOString(), json });
       const count = store.allRecords().filter((r) => !r.deleted).length;
       if (count) await store.saveSnapshot({ name: `${todayKZ()} Trello импорты алдында`, json: exportJSON(), count }, true);
@@ -163,7 +172,7 @@ function Groups({ boardId }: { boardId: string }) {
     <Card title="Ережелер мен алгоритмдер">
       <input className="input" type="search" placeholder="Іздеу" aria-label="Ереже іздеу" value={query} onChange={(e) => setQuery(e.target.value)} />
       <p className="muted">Жылжыту: карточканы басып тұрып сүйреңіз.</p>
-      {empty && <p className="muted">Карточкалардың бірде-бірінде чек-лист жоқ. Trello-дан JSON файлын қайта жүктесеңіз, толады.</p>}
+      {empty && <p className="muted">Карточкалардың бірде-бірінде чек-лист жоқ. Төмендегі батырмамен чек-лист файлын жүктесеңіз, толады.</p>}
       <div ref={root} data-vertical="" className="flex min-w-0 flex-col gap-1">
         {shown.map(({ l, category, cards }) => {
           const isOpen = !!words.length || group === l.id;

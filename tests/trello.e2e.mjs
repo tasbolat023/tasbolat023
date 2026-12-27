@@ -146,6 +146,12 @@ await page.locator('[data-rule="Екінші карточка"]').screenshot({ p
 ok('карточкадағы екі тұрақты бөлім');
 await page.locator('[aria-label="Trello файлы"]').last().setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ id: 'aaaaaaaaaaaaaaaaaaaaaaaa', name: 'Басқа тақта', lists: [], cards: [] })) });
 await page.waitForSelector('[role=status] >> text=«Басқа тақта»'); ok('басты беттен файл жүктеу');
+const patch = { tasbolat: 'checklists', cards: [{ id: 'f'.repeat(24), title: 'Екінші карточка', checklists: [{ id: 'p1', title: 'Не істеу керек?', pos: 1, items: [{ id: 'p1a', text: 'файлдан келген тармақ', done: false, pos: 1, due: '' }] }] }, { id: 'e'.repeat(24), title: 'Жаңа ереже файлдан', checklists: [{ id: 'p2', title: 'Не істемеу керек?', pos: 1, items: [{ id: 'p2a', text: 'екінші тармақ', done: false, pos: 1, due: '' }] }] }] };
+const send = () => page.locator('[aria-label="Trello файлы"]').last().setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(patch)) });
+await send(); await page.waitForSelector('[role=status] >> text=2 карточкаға 2 тармақ');
+assert.equal(await page.locator('[data-rule="Екінші карточка"] [data-section] [aria-label="Тармақ"]').count(), 3);
+await page.click('[data-group="Ережелер"] > button'); await page.waitForSelector('[data-rule="Жаңа ереже файлдан"]');
+await send(); await page.waitForSelector('[role=status] >> text=жаңа тармақ жоқ'); ok('чек-лист файлы: қосады, қайталамайды');
 await ctx.close();
 
 // Телефон: басып тұрып сүйреу, свайп айналдырады
