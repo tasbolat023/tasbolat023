@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Archive, Plus, CheckSquare, MessageSquare, Paperclip, AlignLeft, Clock, MoreHorizontal, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Archive, Plus, CheckSquare, MessageSquare, Paperclip, AlignLeft, Clock, MoreHorizontal, RotateCcw, Filter } from 'lucide-react';
 import * as store from '../lib/store';
 import { Drawer, DeleteButton, Empty } from '../components/ui';
 import { byPos, colorOf, progress, type TBoard, type TList, type TCard } from './model';
 import * as act from './actions';
 import { useDrag } from './useDrag';
-import CardModal from './CardModal';
+import CardModal, { COLOR_NAMES } from './CardModal';
 import { toStrategy, toControlBoard, type Write } from './sections';
 import { exportJSON } from '../lib/backup';
 import { todayKZ } from '../lib/dates';
@@ -34,7 +34,7 @@ const Face = React.memo(function Face({ c }: { c: TCard }) {
         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-mute">
           {c.due && <span className={`flex items-center gap-1 rounded px-1 ${c.dueDone ? 'bg-ok-soft text-ok' : overdue ? 'text-bad' : ''}`}><Clock size={12} />{fmtDue(c.due)}</span>}
           {c.desc && <AlignLeft size={13} aria-label="Сипаттамасы бар" />}
-          {p.total > 0 && <span className={`flex items-center gap-1 ${p.done === p.total ? 'text-ok' : ''}`}><CheckSquare size={12} />{p.done}/{p.total}</span>}
+          {p.total > 0 && <span className={`flex items-center gap-1 ${p.done === p.total ? 'text-ok' : ''}`}><CheckSquare size={12} />{p.done}/{p.total} · {Math.round((p.done / p.total) * 100)}%</span>}
           {c.comments.length > 0 && <span className="flex items-center gap-1"><MessageSquare size={12} />{c.comments.length}</span>}
           {c.attachments.length > 0 && <span className="flex items-center gap-1"><Paperclip size={12} />{c.attachments.length}</span>}
         </div>
@@ -48,12 +48,30 @@ const FOLD: Record<string, string> = { ә: 'а', ғ: 'г', қ: 'к', ң: 'н', �
 const fold = (s: string) => s.toLowerCase().replace(/[әғқңөұүһіё]/g, (c) => FOLD[c]);
 const textOf = (c: TCard) => fold([c.title, c.desc, ...c.checklists.flatMap((l) => [l.title, ...l.items.map((i) => i.text)]), ...c.comments.map((m) => m.text), ...c.labels.map((l) => l.name)].join(' '));
 
+// сүзгі
+const NOFILTER = { label: '', due: '', check: '' };
+function passes(c: TCard, f: typeof NOFILTER) {
+  if (f.label && !c.labels.some((l) => `${l.name}|${l.color}` === f.label)) return false;
+  const t = Date.parse(c.due), now = Date.now();
+  if (f.due === 'none' && c.due) return false;
+  if (f.due === 'done' && !c.dueDone) return false;
+  if (f.due === 'over' && !(c.due && !c.dueDone && t < now)) return false;
+  if (f.due === 'week' && !(c.due && !c.dueDone && t >= now && t < now + 7 * 864e5)) return false;
+  const p = progress(c);
+  if (f.check === 'open' && !(p.total && p.done < p.total)) return false;
+  if (f.check === 'done' && !(p.total && p.done === p.total)) return false;
+  return !(f.check === 'none' && p.total);
+}
+
 // control: тақта «Доска контроля» бетінің өзі ретінде ашылады
 export default function Board({ id, cardId, go, control }: { id: string; cardId?: string; go: (p: string) => void; control?: boolean }) {
   const base = control ? 'constitution' : `settings/trello/${id}`;
   const version = store.useVersion();
   const board = store.useRec<'tboard'>(id);
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState(NOFILTER);
+  const [filtering, setFiltering] = useState(false);
+  const active = Object.values(filter).filter(Boolean).length;
   const [panel, setPanel] = useState<'' | 'board' | 'archive' | string>('');
   const { root, drag, clicked } = useDrag((d) => (d.kind === 'card' ? act.moveCard(d.id, d.listId, d.index) : act.moveList(d.id, d.index)));
   const { lists, cards } = React.useMemo(() => {
@@ -68,8 +86,12 @@ export default function Board({ id, cardId, go, control }: { id: string; cardId?
 
   const words = fold(query).split(/\s+/).filter(Boolean);
   // іздегенде бағандар емес, бір тізім шығады: атауы сәйкес келгені бірінші
-  const found = words.length ? lists.flatMap((l) => (cards.get(l.id) ?? []).map((c) => ({ c, list: l.title }))).filter(({ c }) => { const x = textOf(c); return words.every((w) => x.includes(w)); })
+  const found = words.length || active ? lists.flatMap((l) => (cards.get(l.id) ?? []).map((c) => ({ c, list: l.title }))).filter(({ c }) => { const x = textOf(c); return words.every((w) => x.includes(w)) && passes(c, filter); })
     .sort((a, b) => Number(words.every((w) => fold(b.c.title).includes(w))) - Number(words.every((w) => fold(a.c.title).includes(w)))) : null;
+  const labels = new Map([...board.labels, ...[...cards.values()].flat().flatMap((c) => c.labels)].map((l) => [`${l.name}|${l.color}`, l.name || COLOR_NAMES[l.color.split('_')[0]] || l.color]));
+  const pick = (key: keyof typeof NOFILTER, name: string, options: [string, string][]) => (
+    <label className="lbl">{name}<select className="input min-h-[44px]" value={filter[key]} onChange={(e) => setFilter({ ...filter, [key]: e.target.value })}><option value="">Бәрі</option>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+  );
   const open = (c: string) => { if (!clicked()) return; sessionStorage.setItem('tos:tcard', c); go(`${base}/${c}`); };
   const close = () => { if (sessionStorage.getItem('tos:tcard') === cardId) { sessionStorage.removeItem('tos:tcard'); history.back(); } else location.replace(`#/${base}`); };
   const cardEl = (c: TCard & { id: string }) => (
@@ -116,9 +138,18 @@ export default function Board({ id, cardId, go, control }: { id: string; cardId?
         <span className="h-4 w-4 shrink-0 rounded" style={{ background: colorOf(board.color) }} />
         <h1 className="min-w-0 flex-1 truncate text-xl font-bold">{control ? 'Доска контроля' : board.title}</h1>
         <input className="input !w-full" type="search" placeholder="Іздеу: сөз жазыңыз" aria-label="Карточка іздеу" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <button className={`btn ${active ? 'primary' : ''}`} aria-expanded={filtering} onClick={() => setFiltering(!filtering)}><Filter size={16} />Сүзгі{active ? ` (${active})` : ''}</button>
         <button className="btn" onClick={() => setPanel('board')}><MoreHorizontal size={16} />Тақта</button>
         <button className="btn" onClick={() => setPanel('archive')}><Archive size={16} />Архив</button>
       </header>
+      {filtering && (
+        <div className="card !gap-2 !p-3" data-filter>
+          {pick('label', 'Белгі', [...labels])}
+          {pick('due', 'Мерзім', [['over', 'Мерзімі өткен'], ['week', '7 күн ішінде'], ['done', 'Орындалды'], ['none', 'Мерзімі жоқ']])}
+          {pick('check', 'Чек-лист', [['open', 'Аяқталмаған'], ['done', 'Толық орындалған'], ['none', 'Чек-листсіз']])}
+          {!!active && <button className="btn self-start" onClick={() => setFilter(NOFILTER)}>Тазалау</button>}
+        </div>
+      )}
       {found && (
         <div className="flex flex-col gap-2" data-found>
           <p className="muted">Табылды: {found.length}</p>
@@ -136,7 +167,7 @@ export default function Board({ id, cardId, go, control }: { id: string; cardId?
           {drag.kind === 'card' && ghost ? <div className="tcard shadow-xl"><Face c={ghost} /></div> : <div className="tlist !h-24 shadow-xl"><h2 className="px-1 text-sm font-semibold">{lists.find((l) => l.id === drag.id)?.title}</h2></div>}
         </div>
       )}
-      {cardId && <CardModal key={cardId} id={cardId} onClose={close} />}
+      {cardId && <CardModal key={cardId} id={cardId} onClose={close} onBoard={(b) => location.replace(`#/settings/trello/${b}/${cardId}`)} />}
       {menuList && (
         <Drawer title="Тізім" onClose={() => setPanel('')}>
           <label className="lbl">Атауы<input className="input" value={menuList.title} onChange={(e) => store.patch('tlist', menuList.id, { title: e.target.value })} /></label>

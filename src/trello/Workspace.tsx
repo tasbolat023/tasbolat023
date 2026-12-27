@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import * as store from '../lib/store';
 import { Head, Empty } from '../components/ui';
 import { colorOf, type TCard } from './model';
@@ -29,9 +29,7 @@ export default function Trello({ boardId, cardId, go }: { boardId?: string; card
   );
   return (
     <>
-      <Head title="TRELLO | Менің жұмыс кеңістігім" sub={`${open.length} тақта`}>
-        <button className="btn" onClick={() => go('settings')}><ArrowLeft size={16} />Баптаулар</button>
-      </Head>
+      <Head title="Тақталар" sub={`${open.length} тақта`} />
       {!boards.length && <Empty>Әзірге тақта жоқ. Trello-дан импорттаңыз немесе жаңасын жасаңыз.</Empty>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{open.map(tile)}</div>
       <div className="max-w-xs"><AddForm label="Жаңа тақта" placeholder="Тақта атауы" onAdd={(v) => go(`settings/trello/${act.addBoard(v)}`)} /></div>

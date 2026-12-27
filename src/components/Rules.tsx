@@ -1,7 +1,7 @@
 // Басты беттегі «Ережелер мен алгоритмдер»: «Зона Контроля» тақтасындағы карточкалар (телефонға бейімделген).
 // Деректер тақтаның өзінде сақталады, мұнда тек көрсетіледі және өзгертіледі.
 import React, { useRef, useState } from 'react';
-import { Car, CheckCheck, ChevronDown, ChevronRight, CircleX, Folder, HeartPulse, Pencil, Plus, Search, Settings2, Star, Trash2, Users, Wallet, X } from 'lucide-react';
+import { Car, ChevronDown, ChevronRight, Columns3, Folder, HeartPulse, Pencil, Plus, Search, Settings2, Star, Users, Wallet, X } from 'lucide-react';
 import * as store from '../lib/store';
 import { byPos, type TCard } from '../trello/model';
 import { parseBoard, planImport, hash } from '../trello/importer';
@@ -11,7 +11,8 @@ import { exportJSON } from '../lib/backup';
 import { todayKZ, shortDate } from '../lib/dates';
 import { zoneBoard, boards, addCard, addList, moveCard, cardsOf, uid } from '../trello/actions';
 import { useDrag, type Drag } from '../trello/useDrag';
-import { Card, Drawer, DeleteButton, Tabs } from './ui';
+import { Card, DeleteButton, Tabs } from './ui';
+import CardModal from '../trello/CardModal';
 
 const FOLD: Record<string, string> = { ә: 'а', ғ: 'г', қ: 'к', ң: 'н', ө: 'о', ұ: 'у', ү: 'у', һ: 'х', і: 'и', ё: 'е' };
 const fold = (s: string) => s.toLowerCase().replace(/[әғқңөұүһіё]/g, (c) => FOLD[c]);
@@ -20,11 +21,6 @@ const RULE_TITLE = /алгоритм|ереже|правил|^\W*(закон|з�
 const textOf = (c: TCard) => fold([c.title, c.desc, ...c.checklists.flatMap((l) => [l.title, ...l.items.map((i) => i.text)]), ...c.comments.map((m) => m.text)].join(' '));
 
 type C = TCard & { id: string };
-const SECTIONS: [string, RegExp, string][] = [
-  ['Не істеу керек?', /не\s*істеу|что\s+(нужно\s+|надо\s+)?делать/i, 'text-ok'],
-  ['Не істемеу керек?', /не\s*істемеу|не\s+делать|нельзя/i, 'text-bad'],
-];
-
 function Adder({ label, onAdd }: { label: string; onAdd: (text: string) => void }) {
   const [v, setV] = useState('');
   return (
@@ -72,98 +68,6 @@ function Upload() {
   );
 }
 
-function Editor({ c }: { c: C }) {
-  const set = (p: Partial<TCard>) => store.patch('tcard', c.id, p);
-  const setList = (id: string, items: TCard['checklists'][number]['items']) => set({ checklists: c.checklists.map((l) => (l.id === id ? { ...l, items } : l)) });
-  const item = (text: string) => ({ id: uid(), text, done: false, pos: Date.now(), due: '' });
-  const sections = sectionsOf(c);
-  return (
-    <>
-      <label className="lbl">Атауы<textarea className="input [field-sizing:content]" rows={2} value={c.title} onChange={(e) => set({ title: e.target.value })} /></label>
-      <label className="lbl">Басталған күні<input type="date" className="input" value={day(c.start)} onChange={(e) => set({ start: e.target.value })} /></label>
-      {day(c.createdAt) && <span className="muted">Жазылған күні: {shortDate(day(c.createdAt))}</span>}
-      <label className="lbl">Мәтіні<textarea className="input" rows={Math.min(10, Math.max(2, c.desc.split('\n').length))} value={c.desc} onChange={(e) => set({ desc: e.target.value })} /></label>
-      {sections.map(({ title, tone, l }) => (
-        <div key={l?.id ?? title} className="flex flex-col gap-2" data-section={title}>
-          <b className={tone}>{title}</b>
-          {l?.items.map((i) => (
-            <div key={i.id} className="flex items-start gap-2">
-              <input type="checkbox" className="mt-2.5 h-5 w-5 shrink-0" aria-label={`Белгілеу: ${i.text}`} checked={i.done} onChange={(e) => setList(l.id, l.items.map((x) => (x.id === i.id ? { ...x, done: e.target.checked } : x)))} />
-              <textarea className="input [field-sizing:content]" rows={2} aria-label="Тармақ" value={i.text} onChange={(e) => setList(l.id, l.items.map((x) => (x.id === i.id ? { ...x, text: e.target.value } : x)))} />
-              <button className="mt-2.5 shrink-0 text-mute" aria-label="Тармақты жою" onClick={() => setList(l.id, l.items.filter((x) => x.id !== i.id))}><Trash2 size={16} /></button>
-            </div>
-          ))}
-          <Adder label={`Қосу: ${title}`} onAdd={(t) => (l ? setList(l.id, [...l.items, item(t)]) : set({ checklists: [...c.checklists, { id: uid(), title, pos: Date.now(), items: [item(t)] }] }))} />
-        </div>
-      ))}
-      <DeleteButton label="Өшіру (себетке)" confirm="Растау: себетке" onDelete={() => store.remove(c.id)} />
-    </>
-  );
-}
-
-// әр карточкада екі тұрақты бөлім; қалған чек-листтер олардан кейін тұрады
-function sectionsOf(c: C) {
-  const fixed = SECTIONS.map(([title, re, tone]) => ({ title, tone, l: c.checklists.find((l) => re.test(l.title)) }));
-  const rest = c.checklists.filter((l) => !fixed.some((f) => f.l === l)).map((l) => ({ title: l.title || 'Чек-лист', tone: '', l }));
-  return [...fixed, ...rest];
-}
-
-// оқу режимі: мәтін өрістерсіз, белгілеуге болады
-function Reader({ c, edit }: { c: C; edit: () => void }) {
-  const shown = sectionsOf(c).filter((s) => s.l?.items.length);
-  const toggle = (list: string, item: string, done: boolean) => store.patch('tcard', c.id, { checklists: c.checklists.map((l) => (l.id === list ? { ...l, items: l.items.map((i) => (i.id === item ? { ...i, done } : i)) } : l)) });
-  return (
-    <>
-      {c.desc && <p className="whitespace-pre-wrap break-words leading-relaxed">{c.desc}</p>}
-      {shown.map(({ title, tone, l }) => (
-        <section key={l!.id} className="shrink-0 rounded-xl border border-line" data-section={title}>
-          <h3 className={`flex items-center gap-2 border-b border-line px-3 py-2.5 text-sm font-semibold ${tone}`}>
-            {tone === 'text-bad' ? <CircleX size={16} className="shrink-0" /> : <CheckCheck size={16} className="shrink-0" />}
-            <span className="min-w-0 flex-1 break-words">{title}</span><span className="muted tabular-nums">{l!.items.length}</span>
-          </h3>
-          {l!.items.map((i) => (
-            <label key={i.id} className="flex min-h-[44px] items-start gap-3 px-3 py-2.5">
-              <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={i.done} onChange={(e) => toggle(l!.id, i.id, e.target.checked)} />
-              <span className={`min-w-0 flex-1 whitespace-pre-wrap break-words ${i.done ? 'text-mute line-through' : ''}`}>{i.text}</span>
-            </label>
-          ))}
-        </section>
-      ))}
-      {!shown.length && (
-        <div className="flex flex-col gap-2 rounded-xl bg-soft p-3">
-          <p className="muted">Бұл карточкада чек-лист жоқ. Trello-да толтырған болсаңыз, файлды жүктеңіз.</p>
-          <Upload />
-          <button className="btn min-h-[44px] self-start" onClick={edit}><Plus size={16} />Тармақ қосу</button>
-        </div>
-      )}
-    </>
-  );
-}
-
-function Detail({ c, groups, startEdit, fav, onFav, onClose }: { c: C; groups: { id: string; title: string }[]; startEdit: boolean; fav: boolean; onFav: () => void; onClose: () => void }) {
-  const [edit, setEdit] = useState(startEdit);
-  const set = (p: Partial<TCard>) => store.patch('tcard', c.id, p);
-  const sub = [day(c.start) && `${shortDate(day(c.start))} бастап`, day(c.createdAt) && `жазылған: ${shortDate(day(c.createdAt))}`].filter(Boolean).join(' · ');
-  return (
-    <Drawer title={c.title} sub={sub} onClose={onClose}>
-      <div className="flex shrink-0 gap-2">
-        <button className={`btn min-h-[44px] flex-1 justify-center ${edit ? 'primary' : ''}`} onClick={() => setEdit(!edit)}><Pencil size={16} />{edit ? 'Дайын' : 'Өңдеу'}</button>
-        <button className="btn min-h-[44px] flex-1 justify-center" aria-pressed={fav} onClick={onFav}><Star size={16} className={fav ? 'fill-current text-accent' : ''} />{fav ? 'Таңдаулыда' : 'Таңдаулыға'}</button>
-      </div>
-      <label className="lbl shrink-0">Категория<select className="input min-h-[44px]" value={c.listId} onChange={(e) => moveCard(c.id, e.target.value, cardsOf(e.target.value).length)}>{groups.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}</select></label>
-      {edit ? <Editor c={c} /> : <Reader c={c} edit={() => setEdit(true)} />}
-      <b className="shrink-0">Комментарий</b>
-      <div className="shrink-0"><Adder label="Комментарий жазу" onAdd={(text) => set({ comments: [...c.comments, { id: uid(), author: '', date: new Date().toISOString(), text }] })} /></div>
-      {[...c.comments].reverse().map((m) => (
-        <div key={m.id} className="flex items-start justify-between gap-2 text-sm">
-          <span className="min-w-0 whitespace-pre-wrap break-words">{m.text}{m.date && <span className="muted block">{new Date(m.date).toLocaleDateString('ru-RU')}</span>}</span>
-          <button className="icon-btn text-mute" aria-label="Комментарийді жою" onClick={() => set({ comments: c.comments.filter((x) => x.id !== m.id) })}><Trash2 size={16} /></button>
-        </div>
-      ))}
-    </Drawer>
-  );
-}
-
 // категория белгісі мен түсі (атауына қарай)
 const LOOK: [RegExp, typeof Folder, string][] = [
   [/денсаул|здоров/i, HeartPulse, '#e5534b'], [/окружени|люди|адам/i, Users, '#8270db'], [/систем|жүйе/i, Settings2, '#2f81f7'],
@@ -192,13 +96,13 @@ export function Rules({ go }: { go: (p: string) => void }) {
       <button className="btn self-start" onClick={() => go('settings/trello')}>Тақтаны жүктеу</button>
     </Card>
   );
-  return <Groups key={board.id} boardId={board.id} />;
+  return <Groups key={board.id} boardId={board.id} go={go} />;
 }
 
-function Groups({ boardId }: { boardId: string }) {
+function Groups({ boardId, go }: { boardId: string; go: (p: string) => void }) {
   const lists = store.useList('tlist'), cards = store.useList('tcard'), pins = store.useList('pin');
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState({ id: '', edit: false });
+  const [open, setOpen] = useState('');
   const [group, setGroup] = useState('');
   const [tab, setTab] = useState<'all' | 'fav' | 'recent'>('all');
   const [recent, setRecent] = useState(readRecent);
@@ -217,16 +121,16 @@ function Groups({ boardId }: { boardId: string }) {
   const found = words.length ? flat.filter((c) => words.every((w) => textOf(c).includes(w))) : [];
   const favs = new Set(pins.map((p) => p.cardId));
   const toggleFav = (id: string) => (favs.has(id) ? store.remove(`pin:${id}`) : store.put('pin', `pin:${id}`, { cardId: id }));
-  const show = (id: string, edit = false) => {
+  const show = (id: string) => {
     const next = [id, ...recent.filter((x) => x !== id)].slice(0, 10);
-    setRecent(next); setOpen({ id, edit });
+    setRecent(next); setOpen(id);
     try { localStorage.setItem(RECENT, JSON.stringify(next)); } catch { /* соңғылар тек ыңғайлылық үшін */ }
   };
   const create = (listId: string, title: string) => {
     addCard(listId, title);
     const id = cardsOf(listId).at(-1)?.id;
     if (!id) return;
-    store.patch('tcard', id, { start: todayKZ() }); setAdding(false); show(id, true);
+    store.patch('tcard', id, { start: todayKZ() }); setAdding(false); show(id);
   };
 
   const drop = (d: Drag) => {
@@ -258,8 +162,7 @@ function Groups({ boardId }: { boardId: string }) {
   const flatList = (items: C[], empty: string, hint?: (c: C) => string) => (items.length
     ? <div className="overflow-hidden rounded-xl border border-line [&>:first-child]:border-t-0">{items.map((c) => row(c, { where: true, hint: hint?.(c) }))}</div>
     : <p className="muted py-2">{empty}</p>);
-  const current = flat.find((c) => c.id === open.id) ?? cards.find((c) => c.id === open.id);
-  const targets = all.filter((g) => g.category || g.l.id === current?.listId || (!!current && RULE_TITLE.test(current.title))).map((g) => g.l);
+  const current = cards.find((c) => c.id === open && !c.closed);
   const empty = !!flat.length && flat.every((c) => !c.checklists.length);
   const categories = all.filter((g) => g.category).map((g) => g.l);
 
@@ -316,7 +219,8 @@ function Groups({ boardId }: { boardId: string }) {
         <Adder label="Жаңа категория" onAdd={(t) => addList(boardId, t)} />
       </div>
       {!words.length && tab === 'all' && <Upload />}
-      {current && <Detail key={current.id} c={current} groups={targets} startEdit={open.edit} fav={favs.has(current.id)} onFav={() => toggleFav(current.id)} onClose={() => setOpen({ id: '', edit: false })} />}
+      <button className="btn min-h-[44px] justify-center" onClick={() => go(`settings/trello/${boardId}`)}><Columns3 size={16} />Тақта түрінде ашу (архив, сүзгі)</button>
+      {current && <CardModal key={current.id} id={current.id} fav={favs.has(current.id)} onFav={() => toggleFav(current.id)} onClose={() => setOpen('')} onBoard={() => setOpen('')} />}
       {drag && <div className="pointer-events-none fixed z-50 rounded-lg border border-line bg-card px-3 py-2 text-sm shadow-lg" style={{ left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.w }}>{store.get<'tcard'>(drag.id)?.title}</div>}
     </Card>
   );

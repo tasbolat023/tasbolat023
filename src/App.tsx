@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutDashboard, CalendarDays, NotebookText, Target, Flag, BarChart3, Settings as Gear, Menu } from 'lucide-react';
+import { LayoutDashboard, CalendarDays, NotebookText, Target, Flag, BarChart3, Settings as Gear, Menu, Columns3 } from 'lucide-react';
 import { useVersion, storageError } from './lib/store';
 import Dashboard from './pages/Dashboard';
 import License from './pages/License';
@@ -20,12 +20,12 @@ import Board from './trello/Board';
 import { zoneBoard } from './trello/actions';
 
 const NAV = [
-  ['dashboard', 'Басты бет', LayoutDashboard], ['calendar', 'Жалпы күнтізбе', CalendarDays], ['kaizen', 'Kaizen', Target], ['archive', 'Жалпы заметки', NotebookText],
+  ['dashboard', 'Басты бет', LayoutDashboard], ['boards', 'Тақталар', Columns3], ['calendar', 'Жалпы күнтізбе', CalendarDays], ['kaizen', 'Kaizen', Target], ['archive', 'Жалпы заметки', NotebookText],
   ['goals', 'Мақсаттар', Flag], ['analytics', 'Архив және аналитика', BarChart3], ['settings', 'Баптаулар', Gear],
 ] as const;
 // Мәзірден уақытша алынған бөлімдер: деректері мен коды сақталған, кейін қайта жүйелеп қосамыз
 const HIDDEN = ['strategy', 'constitution'];
-const MOBILE: [string, string][] = [['dashboard', 'Басты'], ['calendar', 'Күнтізбе'], ['kaizen', 'Kaizen'], ['archive', 'Заметки']];
+const MOBILE: [string, string][] = [['dashboard', 'Басты'], ['boards', 'Тақталар'], ['calendar', 'Күнтізбе'], ['kaizen', 'Kaizen'], ['archive', 'Заметки']];
 
 export default function App() {
   useVersion();
@@ -39,8 +39,8 @@ export default function App() {
     localStorage.setItem('tos:theme', theme);
   }, [theme]);
   const [page = 'dashboard', a, b, c] = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
-  const go = (p: string) => { setMenu(false); location.hash = '/' + p; };
-  const section = page === 'cycle' ? 'goals' : page === 'board' ? 'constitution' : page === 'license' ? 'settings' : NAV.some((n) => n[0] === page) || HIDDEN.includes(page) ? page : 'dashboard';
+  const go = (p: string) => { setMenu(false); location.hash = '/' + (p === 'boards' ? 'settings/trello' : p); };
+  const section = page === 'boards' || (page === 'settings' && a === 'trello') ? 'boards' : page === 'cycle' ? 'goals' : page === 'board' ? 'constitution' : page === 'license' ? 'settings' : NAV.some((n) => n[0] === page) || HIDDEN.includes(page) ? page : 'dashboard';
   useEffect(() => { window.scrollTo(0, 0); }, [section, section === 'settings' || section === 'constitution' ? a : '', b]);
   const view = () => {
     if (page === 'cycle') return <CyclePage key={hash} q={Math.min(4, Math.max(1, Number(a) || 1))} year={Number(b) || 2027} rest={c === 'rest'} go={go} />;
@@ -56,7 +56,8 @@ export default function App() {
       case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} go={go} />;
       case 'goals': return <Goals key={a === 'tasks' ? 'tasks' : 'goals'} arg={a} go={go} />;
       case 'analytics': return <Analytics />;
-      case 'settings': return a === 'license' || page === 'license' ? <License /> : a === 'trello' ? <Trello boardId={b} cardId={c} go={go} /> : a === 'habits' ? <QuitPage key={b ?? ''} id={b} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
+      case 'boards': return <Trello boardId={b} cardId={c} go={go} />;
+      case 'settings': return a === 'license' || page === 'license' ? <License /> : a === 'habits' ? <QuitPage key={b ?? ''} id={b} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
       default: return <Dashboard go={go} />;
     }
   };
@@ -72,7 +73,7 @@ export default function App() {
         <div className="px-3 py-3 font-extrabold tracking-tight">TASBOLAT <span className="text-accent">SuperApp</span></div>
         <nav className="flex flex-col gap-1">{NAV.map(item)}</nav>
       </aside>
-      <main className={`main mx-auto flex w-full min-w-0 flex-col gap-4 ${section === 'settings' && a === 'trello' && b ? '' : 'max-w-5xl'}`}>
+      <main className={`main mx-auto flex w-full min-w-0 flex-col gap-4 ${section === 'boards' && b ? '' : 'max-w-5xl'}`}>
         {storageError() && <div className="banner !bg-soft !text-bad">{storageError()}</div>}
         {view()}
       </main>

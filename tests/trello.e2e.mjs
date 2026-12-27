@@ -122,11 +122,10 @@ const sheet = page.locator("[role=dialog]");
 const close = async () => { await page.click('[role=dialog] [aria-label="Жабу"]'); await sheet.waitFor({ state: 'detached' }); };
 const openRule = async (t) => { await page.click(`[data-rule="${t}"] > button >> nth=0`); await sheet.waitFor(); };
 await page.fill('[aria-label="Ереже іздеу"]', 'каржы'); await openRule('Қаржы тәртібі');
-await page.fill('[aria-label="Комментарий жазу"]', 'Басты беттен пікір'); await page.press('[aria-label="Комментарий жазу"]', 'Enter');
-await page.click('[role=dialog] >> text=Өңдеу');
-await page.fill('[role=dialog] label:has-text("Мәтіні") textarea', 'Жаңа мәтін');
+await page.fill('[aria-label="Пікір жазу"]', 'Басты беттен пікір'); await page.press('[aria-label="Пікір жазу"]', 'Enter');
+await page.fill('#t-desc', 'Жаңа мәтін');
 await page.waitForTimeout(500); await page.reload(); await page.fill('[aria-label="Ереже іздеу"]', 'басты беттен'); await openRule('Қаржы тәртібі');
-assert.match(await sheet.innerText(), /Жаңа мәтін/);
+assert.equal(await page.inputValue('#t-desc'), 'Жаңа мәтін');
 ok('басты бетте ережелер: іздеу, өзгерту, комментарий сақталады');
 await close(); await page.click('[aria-label="Іздеуді тазалау"]');
 await page.click('[aria-label="Таңдаулы: Қаржы тәртібі"]').catch(async () => { await page.click('[data-group="Қаржы тізімі"] > button'); await page.click('[aria-label="Таңдаулы: Қаржы тәртібі"]'); await page.click('[data-group="Қаржы тізімі"] > button'); });
@@ -149,10 +148,14 @@ assert.deepEqual(await titlesIn('Менің категориям'), ['Екінш
 ok('басты бетте жылжыту және жаңа категория');
 await page.click('[data-group="Менің категориям"] >> text=Атауын өзгерту'); await page.fill('[aria-label="Категория атауы"]', 'Жаңа атау');
 await page.click('[data-group="Жаңа атау"] >> text=Дайын'); ok('категория атауын өзгерту');
-await openRule('Екінші карточка'); await page.click('[role=dialog] >> text=Өңдеу');
-for (const n of ['Не істеу керек?', 'Не істемеу керек?']) { await page.fill(`[aria-label="Қосу: ${n}"]`, 'тармақ ' + n); await page.press(`[aria-label="Қосу: ${n}"]`, 'Enter'); }
-assert.equal(await page.locator('[data-section] [aria-label="Тармақ"]').count(), 2);
-await page.click('[role=dialog] >> text=Дайын'); await sheet.locator('input[type=checkbox]').first().check();
+await openRule('Екінші карточка');
+for (const n of ['Не істеу керек?', 'Не істемеу керек?']) {
+  await page.click(`[role=dialog] button:has-text("${n}")`);
+  const list = page.locator(`[data-checklist="${n}"]`); await list.getByPlaceholder('Тапсырма қосу').fill('тармақ ' + n); await list.getByPlaceholder('Тапсырма қосу').press('Enter');
+}
+assert.equal(await sheet.locator('[data-item]').count(), 2);
+await sheet.locator('[data-item] input[type=checkbox]').first().check();
+assert.match(await sheet.locator('[data-total]').innerText(), /50%/);
 await page.screenshot({ path: `${SHOTS}/rule-card.png` });
 ok('карточкадағы екі тұрақты бөлім');
 await close();
@@ -161,7 +164,7 @@ await page.waitForSelector('[role=status] >> text=«Басқа тақта»'); o
 const patch = { tasbolat: 'checklists', cards: [{ id: 'f'.repeat(24), title: 'Екінші карточка', checklists: [{ id: 'p1', title: 'Не істеу керек?', pos: 1, items: [{ id: 'p1a', text: 'файлдан келген тармақ', done: false, pos: 1, due: '' }] }] }, { id: 'e'.repeat(24), title: 'Жаңа ереже файлдан', checklists: [{ id: 'p2', title: 'Не істемеу керек?', pos: 1, items: [{ id: 'p2a', text: 'екінші тармақ', done: false, pos: 1, due: '' }] }] }] };
 const send = () => page.locator('[aria-label="Trello файлы"]').last().setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(patch)) });
 await send(); await page.waitForSelector('[role=status] >> text=2 карточкаға 2 тармақ');
-await openRule('Екінші карточка'); assert.equal(await page.locator('[role=dialog] [data-section] input[type=checkbox]').count(), 3); await close();
+await openRule('Екінші карточка'); assert.equal(await page.locator('[role=dialog] [data-item]').count(), 3); await close();
 await page.click('[data-group="Ережелер"] > button'); await page.waitForSelector('[data-rule="Жаңа ереже файлдан"]');
 await send(); await page.waitForSelector('[role=status] >> text=жаңа тармақ жоқ'); ok('чек-лист файлы: қосады, қайталамайды');
 await ctx.close();
