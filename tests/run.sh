@@ -4,3 +4,4 @@ npx esbuild tests/unit.test.ts --bundle --platform=node --format=esm --log-level
 node --test .tmp/unit.test.mjs tests/rls.test.mjs
 npx vite build --logLevel warn
 node tests/e2e.mjs
+node tests/trello.e2e.mjs
