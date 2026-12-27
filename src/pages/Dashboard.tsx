@@ -4,7 +4,6 @@ import { useList, patch } from '../lib/store';
 import { longDate, shortDate, yearStats, parse, cycles, WEEKDAYS, weekday } from '../lib/dates';
 import { progressOf, average } from '../lib/stats';
 import { TaskList } from './Goals';
-import { Today } from '../components/Today';
 import { Card, Head, Bar, Pct, Stat, Empty, useToday } from '../components/ui';
 
 export default function Dashboard({ go }: { go: (p: string) => void }) {
@@ -48,7 +47,6 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
           <button className="btn" onClick={() => go('kaizen/' + today)}><Target size={16} />Kaizen</button>
         </div>
       </Head>
-      <Today />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <Card title={`${parse(today).y} жыл`}>
           <div className="big-num">{y.left}<small>күн жыл соңына дейін қалды</small></div>
