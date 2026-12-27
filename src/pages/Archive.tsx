@@ -31,6 +31,8 @@ export default function Archive({ go }: { go: (p: string) => void }) {
     try { navigator.clipboard.writeText(items.map(asText).join('\n\n')).then(() => setMsg(`${items.length} жазба көшірілді.`), fail); } catch { fail(); }
     setTimeout(() => setMsg(''), 3000);
   };
+  const [picked, setPicked] = useState<string[]>([]);
+  const chosen = entries.filter((e) => picked.includes(e.id)).sort((a, b) => b.date.localeCompare(a.date));
   const reset = () => { setQ(''); setFrom(''); setTo(''); setYear(''); setMonth(''); setQuarter(''); setType(''); };
   return (
     <>
@@ -49,8 +51,16 @@ export default function Archive({ go }: { go: (p: string) => void }) {
         <select id="type" aria-label="Жазба түрі" className="input" value={type} onChange={(e) => setType(e.target.value)}><option value="">Барлық түр</option>{ENTRY_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
         <button className="self-start text-sm font-semibold text-accent" onClick={reset}>Сүзгіні тазарту</button>
       </Card>
-      {list.length > 0 && <button className="btn primary self-start" onClick={() => copy(list)}><Copy size={16} />Бәрін көшіру ({list.length})</button>}
-      {msg && <p role="status" className="banner sticky top-2 z-10">{msg}</p>}
+      {list.length > 0 && (
+        <div className="sticky top-2 z-10 flex flex-wrap gap-2 rounded-xl border border-line bg-card p-2">
+          <button className="btn" onClick={() => copy(list)}><Copy size={16} />Бәрін көшіру ({list.length})</button>
+          {chosen.length > 0 && <>
+            <button className="btn primary" onClick={() => copy(chosen)}><Copy size={16} />Таңдалғанын көшіру ({chosen.length})</button>
+            <button className="btn" onClick={() => setPicked([])}>Белгіні алу</button>
+          </>}
+          {msg && <p role="status" className="w-full text-sm font-semibold">{msg}</p>}
+        </div>
+      )}
       {!list.length && <Empty>{entries.length ? 'Сүзгіге сай жазба табылмады.' : 'Күнтізбеде жазған әр жазбаңыз осында пайда болады.'}</Empty>}
       {list.slice(0, limit).map((e) => (
         <div key={e.id} className="flex flex-col gap-1">
@@ -61,7 +71,10 @@ export default function Archive({ go }: { go: (p: string) => void }) {
             <p key={k} className="line-clamp-2 break-words text-sm"><span className="text-mute">{label} </span>{e.fields[k]}</p>
           ))}
         </button>
-        <button className="btn self-end" onClick={() => copy([e])}><Copy size={15} />Көшіру</button>
+        <label className="btn self-end">
+          <input type="checkbox" className="h-5 w-5" data-pick={e.date} checked={picked.includes(e.id)} onChange={() => setPicked((p) => (p.includes(e.id) ? p.filter((x) => x !== e.id) : [...p, e.id]))} />
+          Белгілеу
+        </label>
         </div>
       ))}
       {list.length > limit && <button className="btn self-center" onClick={() => setLimit(limit + 50)}>Тағы көрсету</button>}

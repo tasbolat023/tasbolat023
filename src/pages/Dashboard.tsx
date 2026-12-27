@@ -5,7 +5,6 @@ import { longDate, shortDate, yearStats, parse, cycles, WEEKDAYS, weekday } from
 import { progressOf, average } from '../lib/stats';
 import { Today } from '../components/Today';
 import { BoardOnHome } from './Constitution';
-import { HabitStats } from '../components/Habits';
 import { Card, Head, Bar, Pct, Stat, Empty, useToday } from '../components/ui';
 
 export default function Dashboard({ go }: { go: (p: string) => void }) {
@@ -63,7 +62,6 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
         <Card title={`${quarter}-цикл мақсаттары`} action={more('cycle/' + quarter)}>
           {qGoals.length ? goalList(qGoals) : <Empty>Тоқсандық мақсат әлі жоқ. Цикл {shortDate(cy[quarter - 1].start)} басталады.</Empty>}
         </Card>
-        <HabitStats />
         <Card title="Жақын тапсырмалар" action={more('goals/tasks')}>
           {upcoming.length ? upcoming.map((t) => (
             <label key={t.id} className="row">

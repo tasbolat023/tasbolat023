@@ -88,8 +88,7 @@ assert.equal(await page.locator('[data-today-task]:not([data-done] *)').count(),
 await page.locator('[data-today-task="Бірінші іс"] input').check(); await page.reload(); await page.waitForSelector('[data-today-task]');
 assert.ok(await page.locator('[data-today-task="Бірінші іс"] input').isChecked());
 for (const n of ['Бірінші іс', 'Екінші іс', 'Үшінші іс']) await page.locator(`[data-today-task="${n}"] button`).click();
-await page.fill('[aria-label="Жаңа күнделікті әдет"]', 'Тест әдет'); await page.press('[aria-label="Жаңа күнделікті әдет"]', 'Enter');
-await page.locator('[data-today-habit="Тест әдет"] input').check(); assert.ok(await page.locator('[data-today-habit="Тест әдет"] input').isChecked()); ok('бүгін блогы: 3 іс, белгілеу, әдет');
+assert.equal(await page.locator('[aria-label="Жаңа күнделікті әдет"]').count(), 0); ok('бүгін блогы: 3 іс, белгілеу');
 for (const t of ['Ағылшынша еркін сөйлеу', 'A2 деңгейі', '200 сөз', 'Архивтен өзгертілді', 'Kaizen сағаты']) assert.match(await page.innerText('main'), new RegExp(t));
 await page.screenshot({ path: SHOTS + '/dash.png', fullPage: true }); ok('Dashboard');
 await nav(page, 'analytics'); await page.click('button:text-is("Жыл")'); await page.click('[aria-label="Келесі кезең"]');
@@ -103,6 +102,8 @@ await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 await nav(page, 'archive'); await page.click('button:has-text("Бәрін көшіру")');
 const clip = await page.evaluate(() => navigator.clipboard.readText());
 assert.ok(clip.length > 20 && /\d{2}\.\d{2}\.2027/.test(clip)); assert.match(await page.innerText('main'), /жазба көшірілді/); ok('заметкаларды бірге көшіру');
+await page.locator('[data-pick]').first().check(); await page.click('button:has-text("Таңдалғанын көшіру (1)")');
+const one = await page.evaluate(() => navigator.clipboard.readText()); assert.ok(one.length > 10 && one.length <= clip.length); await page.click('button:text-is("Белгіні алу")'); ok('таңдалған заметканы көшіру');
 // 5. Экспорт / импорт
 await nav(page, 'settings');
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=JSON экспорттау')]);
@@ -143,7 +144,8 @@ assert.equal(await page.locator('[data-day-entry]').count(), 1); await nav(page,
 await nav(page, 'calendar'); await page.click('text=2027 жыл'); await page.click('button:has-text("Қосу")'); await page.fill('#h-title', 'Бассейн');
 const today = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10), start = new Date(Date.parse(today) - 3 * 86400000).toISOString().slice(0, 10);
 await page.fill('#h-start', start); await page.click('form button:text-is("Сақтау")');
-await nav(page, 'calendar/' + today); await page.click('[role=dialog] >> text=Бассейн'); await page.keyboard.press('Escape'); await nav(page, 'dashboard');
+await nav(page, 'calendar/' + today); await page.click('[role=dialog] >> text=Бассейн'); await page.keyboard.press('Escape'); await nav(page, 'calendar'); await page.click('text=2027 жыл');
+if (today < '2027-01-01') await page.click('[aria-label="Алдыңғы жыл"]');
 assert.match(await page.locator('[data-habit="Бассейн"]').innerText(), /25%[\s\S]*1\/4|1\/4/); ok('қайталанатын әрекет пайызы 1/4');
 // Стратегия
 await nav(page, 'strategy'); assert.match(await page.innerText('main'), /Действия без стратегии/);
