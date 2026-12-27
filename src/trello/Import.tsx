@@ -7,6 +7,7 @@ import { Card } from '../components/ui';
 import { parseBoard, planImport, hash, type Parsed } from './importer';
 import { listBoards, fetchBoard } from './api';
 import { saveSource, sources, type Source } from './source';
+import { isPatch, applyPatch } from './checkpatch';
 import { boards as allBoards } from './actions';
 
 interface Incoming { parsed: Parsed; json: string }
@@ -26,7 +27,18 @@ export default function Import() {
     const files = [...(e.target.files ?? [])]; e.target.value = '';
     const ok: Incoming[] = [], bad: string[] = [];
     for (const f of files) {
-      try { const json = await f.text(); ok.push({ json, parsed: parseBoard(JSON.parse(json)) }); }
+      try {
+        const json = await f.text(), data = JSON.parse(json);
+        // дайын чек-лист файлы бірден қосылады
+        if (isPatch(data)) {
+          const count = store.allRecords().filter((r) => !r.deleted).length;
+          if (count) await store.saveSnapshot({ name: `${todayKZ()} чек-лист жүктеу алдында`, json: exportJSON(), count }, true);
+          const r = applyPatch(data);
+          bad.push(store.storageError() || (r.items ? `Дайын: ${r.filled + r.created} карточкаға ${r.items} тармақ қосылды.` : 'Бәрі бұрыннан толтырулы, жаңа тармақ жоқ.'));
+          continue;
+        }
+        ok.push({ json, parsed: parseBoard(data) });
+      }
       catch { bad.push(`«${f.name}» Trello тақтасының JSON экспорты емес немесе бүлінген. Ол импортталмайды.`); }
     }
     setIncoming(ok); setMsg(bad);

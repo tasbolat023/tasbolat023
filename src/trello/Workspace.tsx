@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import * as store from '../lib/store';
 import { Head, Empty } from '../components/ui';
@@ -6,9 +6,11 @@ import { colorOf, type TCard } from './model';
 import * as act from './actions';
 import Board, { AddForm } from './Board';
 import Import from './Import';
+import Search from './Search';
 
 export default function Trello({ boardId, cardId, go }: { boardId?: string; cardId?: string; go: (p: string) => void }) {
   store.useVersion();
+  const [query, setQuery] = useState('');
   if (boardId) return <Board key={boardId} id={boardId} cardId={cardId} go={go} />;
   const boards = act.boards(), open = boards.filter((b) => !b.closed), closed = boards.filter((b) => b.closed);
   const count = new Map<string, number>();
@@ -30,11 +32,14 @@ export default function Trello({ boardId, cardId, go }: { boardId?: string; card
   return (
     <>
       <Head title="Тақталар" sub={`${open.length} тақта`} />
+      <Search query={query} setQuery={setQuery} />
+      {!query.trim() && <>
       {!boards.length && <Empty>Әзірге тақта жоқ. Trello-дан импорттаңыз немесе жаңасын жасаңыз.</Empty>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{open.map(tile)}</div>
       <div className="max-w-xs"><AddForm label="Жаңа тақта" placeholder="Тақта атауы" onAdd={(v) => go(`settings/trello/${act.addBoard(v)}`)} /></div>
       {closed.length > 0 && <details><summary className="cursor-pointer font-semibold">Архивтегі тақталар ({closed.length})</summary><div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{closed.map(tile)}</div></details>}
       <Import />
+      </>}
     </>
   );
 }
