@@ -83,6 +83,13 @@ await nav(page, 'cycle/1/2027/rest'); await page.fill('#rest-wins', 'Үлгер�
 await page.locator('summary').first().click(); assert.equal(await page.inputValue('#plan-1'), 'Күнде 10 сөз'); ok('12+1 цикл және 13-апта');
 // 4. Dashboard, аналитика, права
 await nav(page, 'dashboard');
+for (const n of ['Бірінші іс', 'Екінші іс', 'Үшінші іс']) { await page.fill('[aria-label="Бүгінгі іс"]', n); await page.press('[aria-label="Бүгінгі іс"]', 'Enter'); }
+assert.equal(await page.locator('[data-today-task]').count(), 3); assert.equal(await page.locator('[aria-label="Бүгінгі іс"]').count(), 0);
+await page.locator('[data-today-task="Бірінші іс"] input').check(); await page.reload(); await page.waitForSelector('[data-today-task]');
+assert.ok(await page.locator('[data-today-task="Бірінші іс"] input').isChecked());
+for (const n of ['Бірінші іс', 'Екінші іс', 'Үшінші іс']) await page.locator(`[data-today-task="${n}"] button`).click();
+await page.fill('[aria-label="Жаңа күнделікті әдет"]', 'Тест әдет'); await page.press('[aria-label="Жаңа күнделікті әдет"]', 'Enter');
+await page.locator('[data-today-habit="Тест әдет"] input').check(); assert.ok(await page.locator('[data-today-habit="Тест әдет"] input').isChecked()); ok('бүгін блогы: 3 іс, белгілеу, әдет');
 for (const t of ['Ағылшынша еркін сөйлеу', 'A2 деңгейі', '200 сөз', 'Архивтен өзгертілді', 'Kaizen сағаты']) assert.match(await page.innerText('main'), new RegExp(t));
 await page.screenshot({ path: SHOTS + '/dash.png', fullPage: true }); ok('Dashboard');
 await nav(page, 'analytics'); await page.click('button:text-is("Жыл")'); await page.click('[aria-label="Келесі кезең"]');
