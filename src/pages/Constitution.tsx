@@ -140,14 +140,45 @@ function Home({ t, go }: { t: T; go: Go }) {
   );
 }
 
+// Тұрақты бөлімдер + пайдаланушы ашқандары
+function useZones(): [string, string, string][] {
+  const own = store.useList('zone');
+  return [...ZONES, ...[...own].sort((a, b) => a.order - b.order).map((z): [string, string, string] => [z.id, z.title, z.title])];
+}
+
+function ZoneName({ id, initial, label, done, t }: { id: string; initial: string; label: string; done?: () => void; t: T }) {
+  const [title, setTitle] = useState(initial);
+  return (
+    <form className="flex gap-2 py-1" onSubmit={(e) => { e.preventDefault(); const v = title.trim(); if (!v) return;
+      store.put('zone', id || store.newId('zone'), { title: v, order: store.get<'zone'>(id)?.order ?? Date.now() }); setTitle(''); done?.(); }}>
+      <input className="input min-w-0 flex-1" aria-label={label} placeholder={label} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <button className="btn primary shrink-0">{t('Сақтау', 'Сохранить')}</button>
+    </form>
+  );
+}
+
+function OwnZone({ id, title, t }: { id: string; title: string; t: T }) {
+  const [edit, setEdit] = useState(false);
+  if (edit) return <ZoneName id={id} initial={title} label={t('Бөлім атауы', 'Название раздела')} done={() => setEdit(false)} t={t} />;
+  return (
+    <div className="flex flex-wrap gap-2 py-2">
+      <button type="button" className="btn" onClick={() => setEdit(true)}>{t('Атын өзгерту', 'Переименовать')}</button>
+      <DeleteButton label={t('Бөлімді өшіру', 'Удалить раздел')} confirm={t('Растау: өшіру', 'Точно удалить')} onDelete={() => store.remove(id)} />
+    </div>
+  );
+}
+
 // Бөлімдер бойынша тақта
 function Zones({ docs, t, go, open }: { docs: Doc[]; t: T; go: Go; open: boolean }) {
   const cards = docs.filter((m) => !m.external && isLive(m)).sort((a, b) => a.order - b.order);
-  const zones: [string, string, string][] = [...ZONES, ['', 'Басқа материалдар', 'Другие материалы']];
+  const known = useZones();
+  const zones: [string, string, string][] = [...known, ['', 'Басқа материалдар', 'Другие материалы']];
+  const fixed = new Set(ZONES.map((z) => z[0]));
   return (
     <div className="flex flex-col gap-2" data-board>
       {zones.map(([id, kk, ru]) => {
-        const zone = cards.filter((m) => m.zone === id);
+        // өшірілген бөлімдегі материалдар «Басқаға» түседі
+        const zone = cards.filter((m) => (id ? m.zone === id : !known.some((z) => z[0] === m.zone)));
         if (!id && !zone.length) return null;
         return (
           <details key={id} className="rounded-xl border border-line bg-card px-3 py-1" open={open} data-zone={id || 'other'}>
@@ -162,9 +193,11 @@ function Zones({ docs, t, go, open }: { docs: Doc[]; t: T; go: Go; open: boolean
               );
             })}
             {!zone.length && <Empty>{t('Бұл бөлім әзірге бос.', 'Раздел пока пуст.')}</Empty>}
+            {open && id && !fixed.has(id) && <OwnZone id={id} title={kk} t={t} />}
           </details>
         );
       })}
+      {open && <ZoneName id="" initial="" label={t('Жаңа бөлім атауы', 'Название нового раздела')} t={t} />}
     </div>
   );
 }
@@ -216,6 +249,7 @@ const tagList = (s: string) => [...new Set(s.split(/[,\n]/).map((x) => x.trim().
 
 function Editor({ id, preset, t, go }: { id?: string; preset?: string; t: T; go: Go }) {
   const draftKey = 'tos:cdraft:' + (id ?? 'new');
+  const zoneList = useZones();
   const old = id ? store.get<'material'>(id) : undefined;
   const [f, setF] = useState<Material & { tagText: string }>(() => {
     const base: Material = old ?? { ...DEFAULTS.material, type: TYPES.some((x) => x[0] === preset) ? preset! : 'rule', createdAt: todayKZ() };
@@ -278,7 +312,7 @@ function Editor({ id, preset, t, go }: { id?: string; preset?: string; t: T; go:
         <fieldset className="flex flex-col gap-1"><legend className="text-sm text-mute">{t('Өмір салалары (бірнешеуін таңдауға болады)', 'Сферы жизни (можно несколько)')}</legend>
           <div className="flex flex-wrap gap-1.5">{SPHERES.map((x) => { const on = f.spheres.includes(x[0]); return <button type="button" key={x[0]} data-sphere={x[0]} aria-pressed={on} className={`btn !min-h-[32px] !font-medium ${on ? '!bg-accent-soft !text-accent ring-1 ring-accent' : ''}`} onClick={() => set({ spheres: on ? f.spheres.filter((s) => s !== x[0]) : [...f.spheres, x[0]] })}>{t(x[1], x[2])}</button>; })}</div>
         </fieldset>
-        <label className="lbl">{t('Доска контроля бөлімі', 'Раздел доски контроля')}<select id="m-zone" className="input" value={f.zone} onChange={(e) => set({ zone: e.target.value })}><option value="">{t('Тақтада жоқ', 'Не на доске')}</option>{ZONES.map((z) => <option key={z[0]} value={z[0]}>{t(z[1], z[2])}</option>)}</select></label>
+        <label className="lbl">{t('Доска контроля бөлімі', 'Раздел доски контроля')}<select id="m-zone" className="input" value={f.zone} onChange={(e) => set({ zone: e.target.value })}><option value="">{t('Тақтада жоқ', 'Не на доске')}</option>{zoneList.map((z) => <option key={z[0]} value={z[0]}>{t(z[1], z[2])}</option>)}</select></label>
         <label className="lbl">{t('Кілт сөздер мен тегтер (үтірмен)', 'Ключевые слова и теги (через запятую)')}<input id="m-tags" className="input" value={f.tagText} onChange={(e) => set({ tagText: e.target.value })} /></label>
         <div className="flex flex-wrap gap-2">
           <label className="lbl">{t('Күйі', 'Статус')}<select id="m-status" className="input" value={f.status} onChange={(e) => set({ status: e.target.value })}>{STATUSES.map((x) => <option key={x[0]} value={x[0]}>{t(x[1], x[2])}</option>)}</select></label>

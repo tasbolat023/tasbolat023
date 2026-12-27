@@ -301,6 +301,13 @@ if (process.env.BOARD) {
   await p.screenshot({ path: SHOTS + '/home.png' }); await noOverflow(p, 'home'); await nav(p, 'constitution');
   for (const [z, n] of [['system', 22], ['people', 12], ['health', 18], ['license', 9], ['money', 4]]) assert.equal(await p.locator(`[data-zone=${z}] [data-card]`).count(), n);
   await noOverflow(p, 'board'); await p.screenshot({ path: SHOTS + '/board.png' });
+  await p.fill('[aria-label="Жаңа бөлім атауы"]', 'Жаңа бөлім'); await p.click('form:has([aria-label="Жаңа бөлім атауы"]) button');
+  assert.equal(await p.locator('[data-zone]').count(), 6); await p.reload(); await p.waitForSelector('[data-board]'); assert.equal(await p.locator('[data-zone]').count(), 6);
+  const z = p.locator('[data-zone]:has(summary:has-text("Жаңа бөлім"))');
+  await nav(p, 'constitution'); await z.locator('button:text-is("Атын өзгерту")').click(); await z.locator('input').fill('Жаңа атау'); await z.locator('button:text-is("Сақтау")').click();
+  const z2 = p.locator('[data-zone]:has(summary:has-text("Жаңа атау"))'); assert.equal(await z2.count(), 1);
+  await z2.locator('button:has-text("Бөлімді өшіру")').click(); await z2.locator('button:has-text("Растау")').click();
+  assert.equal(await p.locator('[data-zone]').count(), 5); assert.equal(await p.locator('[data-card]').count(), 65); await noOverflow(p, 'zones'); ok('тақта: өз бөлімін ашу, атын өзгерту, өшіру');
   await p.fill('#c-search', 'Кола'); assert.ok((await p.locator('[data-results] [data-mat]').count()) >= 2);
   await p.locator('[data-results] [data-mat] button').first().click(); await p.waitForSelector('[data-view]');
   ok('доска контроля: 65 карточка, қайта импортта дубликат жоқ'); await h.ctx.close();

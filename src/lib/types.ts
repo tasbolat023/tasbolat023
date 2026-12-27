@@ -29,7 +29,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'],
 ] as const;
 
-export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver';
+export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -44,6 +44,8 @@ export interface Edge { from: string; to: string }
 export interface Summary { period: string; text: string }
 // Жеке Конституция материалы және оның бұрынғы нұсқалары
 export interface Material { title: string; type: string; category: string; spheres: string[]; description: string; text: string; when: string; actions: string; forbidden: string; problem: string; goal: string; steps: string[]; result: string; conclusion: string; tags: string[]; links: string[]; createdAt: string; status: string; favorite: boolean; order: number; zone: string }
+// Пайдаланушы өзі ашқан тақта бөлімі
+export interface Zone { title: string; order: number }
 export interface MaterialVersion { materialId: string; at: string; json: string }
 // Зиянды әдеттер: уақыт ISO сәтімен сақталады, таймер соған қарап есептеледі
 export interface Quit { title: string; icon: string; color: string; description: string; start: string; currency: string; note: string; order: number; archived: boolean }
@@ -56,7 +58,7 @@ export interface Goal { level: 'year' | 'quarter' | 'month'; title: string; desc
 export interface Task { title: string; due: string; done: boolean; goalId: string | null }
 export interface Cycle { year: number; q: number; weeks: Record<string, { plan: string; result: string }>; problems: string; analysis: string; rest: Record<string, string> }
 export interface Settings { start: string; end: string }
-export interface DataMap { entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion }
+export interface DataMap { entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean }
 
@@ -81,6 +83,7 @@ export const DEFAULTS: DataMap = {
   qnote: { quitId: '', date: '', tag: 'state', text: '' },
   material: { title: '', type: 'rule', category: '', spheres: [], description: '', text: '', when: '', actions: '', forbidden: '', problem: '', goal: '', steps: [], result: '', conclusion: '', tags: [], links: [], createdAt: '', status: 'active', favorite: false, order: 0, zone: '' },
   mver: { materialId: '', at: '', json: '' },
+  zone: { title: '', order: 0 },
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
