@@ -107,16 +107,23 @@ ok('Стратегия және Доска контроля бөлімдерін
 await page.evaluate(() => (location.hash = '/settings/trello'));
 const add = async (label, ph, v) => { if (!(await page.locator(`input[aria-label="${ph}"]`).count())) await page.click(`button:has-text("${label}")`); await page.fill(`input[aria-label="${ph}"]`, v); await page.press(`input[aria-label="${ph}"]`, 'Enter'); };
 await add('Жаңа тақта', 'Тақта атауы', 'Зона Контроля'); await page.waitForSelector('button:has-text("Тізім қосу")');
-await add('Тізім қосу', 'Тізім атауы', 'Менің тізімім'); await page.waitForSelector('section[data-col]');
+await add('Тізім қосу', 'Тізім атауы', 'Қаржы тізімі'); await page.waitForSelector('section[data-col]');
 for (const n of ['Қаржы тәртібі', 'Екінші карточка']) await add('Карточка қосу', 'Карточка атауы', n);
 await page.evaluate(() => (location.hash = '/constitution')); await page.waitForSelector('section[data-col]');
 assert.equal(await page.innerText('main h1'), 'Доска контроля');
 assert.equal(await page.locator('[data-board]').count(), 0); assert.equal(await page.locator('section[data-col] [data-card]').count(), 2);
-await page.fill('[aria-label="Карточка іздеу"]', 'каржы'); assert.match(await page.locator('[data-found]').innerText(), /Қаржы тәртібі[\s\S]*Менің тізімім/);
+await page.fill('[aria-label="Карточка іздеу"]', 'каржы'); assert.match(await page.locator('[data-found]').innerText(), /Қаржы тәртібі[\s\S]*Қаржы тізімі/);
 assert.equal(await page.locator('.tboard').isVisible(), false);
 await page.click('[data-found] >> text=Қаржы тәртібі'); await page.waitForSelector('[role=dialog]'); await page.keyboard.press('Escape'); await page.waitForSelector('[role=dialog]', { state: 'detached' });
 assert.ok((await page.url()).endsWith('#/constitution'));
 ok('Доска контроля бетінде Зона Контроля тақтасы, іздеу және карточка ашу');
+await page.evaluate(() => (location.hash = '/'));
+await page.fill('[aria-label="Ереже іздеу"]', 'каржы'); await page.click('[data-rule="Қаржы тәртібі"] > button');
+await page.fill('[aria-label="Комментарий жазу"]', 'Басты беттен пікір'); await page.press('[aria-label="Комментарий жазу"]', 'Enter');
+await page.fill('[data-rule="Қаржы тәртібі"] label:has-text("Мәтіні") textarea', 'Жаңа мәтін');
+await page.waitForTimeout(500); await page.reload(); await page.fill('[aria-label="Ереже іздеу"]', 'басты беттен'); await page.click('[data-rule="Қаржы тәртібі"] > button');
+assert.equal(await page.inputValue('[data-rule="Қаржы тәртібі"] label:has-text("Мәтіні") textarea'), 'Жаңа мәтін');
+ok('басты бетте ережелер: іздеу, өзгерту, комментарий сақталады');
 await ctx.close();
 
 // Телефон: басып тұрып сүйреу, свайп айналдырады
