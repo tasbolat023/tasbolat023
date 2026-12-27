@@ -111,8 +111,11 @@ export function planImport(boards: Parsed[], current: (id: string) => Rec | unde
     const old = cur.data as any;
     if (old.src === data.src) { plan.same++; return; }
     if (hash({ ...old, src: '', ...(kind === 'tboard' && { pos: 0 }) }) !== old.src) {
-      // қосымшада өзгертілген карточкада чек-лист жоқ болса, Trello-дағысы ғана қосылады
-      if (kind === 'tcard' && !old.checklists?.length && data.checklists.length) { plan.updated++; plan.write.push(rec({ ...old, checklists: data.checklists })); return; }
+      // қосымшада өзгертілген карточканың тек бос өрістері Trello-дағымен толтырылады
+      if (kind === 'tcard') {
+        const fill = ['checklists', 'comments', 'desc', 'start', 'due'].filter((k) => !old[k]?.length && data[k]?.length);
+        if (fill.length) { plan.updated++; plan.write.push(rec({ ...old, ...Object.fromEntries(fill.map((k) => [k, data[k]])) })); return; }
+      }
       plan.kept++; return;
     }
     plan.updated++; plan.write.push(rec(kind === 'tboard' ? { ...data, pos: old.pos } : data));

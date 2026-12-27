@@ -8,7 +8,7 @@ import { todayKZ } from './lib/dates';
 import * as store from './lib/store';
 import './index.css';
 
-const VERSION = '3.4';
+const VERSION = '4.0';
 // Жаңа нұсқа алғаш ашылғанда, ештеңе өзгертпей тұрып толық көшірме жасалады
 async function beforeUpdate() {
   try {

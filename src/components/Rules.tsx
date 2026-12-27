@@ -1,10 +1,14 @@
 // Басты беттегі «Ережелер мен алгоритмдер»: «Зона Контроля» тақтасындағы карточкалардың қарапайым тізімі.
 // Деректер тақтаның өзінде сақталады, мұнда тек көрсетіледі және өзгертіледі.
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import * as store from '../lib/store';
 import { byPos, type TCard } from '../trello/model';
-import { zoneBoard, addCard, addList, moveCard, cardsOf, uid } from '../trello/actions';
+import { parseBoard, planImport, hash } from '../trello/importer';
+import { saveSource } from '../trello/source';
+import { exportJSON } from '../lib/backup';
+import { todayKZ, shortDate } from '../lib/dates';
+import { zoneBoard, boards, addCard, addList, moveCard, cardsOf, uid } from '../trello/actions';
 import { useDrag, type Drag } from '../trello/useDrag';
 import { Card } from './ui';
 
@@ -30,6 +34,35 @@ function Adder({ label, onAdd }: { label: string; onAdd: (text: string) => void 
   );
 }
 
+const day = (s: string) => (s && !Number.isNaN(Date.parse(s)) ? todayKZ(Date.parse(s)) : '');
+
+// Trello-дан экспортталған JSON файлын басты беттен бірден жүктеу
+function Upload() {
+  const file = useRef<HTMLInputElement>(null);
+  const [msg, setMsg] = useState('');
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    try {
+      const json = await f.text(), parsed = parseBoard(JSON.parse(json));
+      await saveSource({ key: `${parsed.id}:${hash(json)}`, title: parsed.title, at: new Date().toISOString(), json });
+      const count = store.allRecords().filter((r) => !r.deleted).length;
+      if (count) await store.saveSnapshot({ name: `${todayKZ()} Trello импорты алдында`, json: exportJSON(), count }, true);
+      const plan = planImport([parsed], store.rawRecord, boards().at(-1)?.pos ?? 0);
+      store.writeRaw(plan.write);
+      const items = parsed.cards.reduce((n, c) => n + c.checklists.reduce((m, l) => m + l.items.length, 0), 0);
+      setMsg(store.storageError() || `«${parsed.title}»: файлда ${parsed.cards.length} карточка, ${items} чек-лист тармағы. Қосылды: ${plan.added}, толықты: ${plan.updated}.`);
+    } catch { setMsg('Бұл файл Trello тақтасының JSON экспорты емес. Ештеңе өзгерген жоқ.'); }
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <button type="button" className="btn self-start" onClick={() => file.current?.click()}>Trello файлын жүктеу</button>
+      <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Trello файлы" onChange={pick} />
+      {msg && <p className="muted" role="status">{msg}</p>}
+    </div>
+  );
+}
+
 function Editor({ c, groups }: { c: C; groups: { id: string; title: string }[] }) {
   const set = (p: Partial<TCard>) => store.patch('tcard', c.id, p);
   const setList = (id: string, items: TCard['checklists'][number]['items']) => set({ checklists: c.checklists.map((l) => (l.id === id ? { ...l, items } : l)) });
@@ -40,7 +73,10 @@ function Editor({ c, groups }: { c: C; groups: { id: string; title: string }[] }
   const sections = [...fixed, ...rest];
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-line p-3">
-      <label className="lbl">Атауы<input className="input" value={c.title} onChange={(e) => set({ title: e.target.value })} /></label>
+      <label className="lbl">Атауы<textarea className="input [field-sizing:content]" rows={2} value={c.title} onChange={(e) => set({ title: e.target.value })} /></label>
+      <label className="lbl">Басталған күні<input type="date" className="input" value={day(c.start)} onChange={(e) => set({ start: e.target.value })} /></label>
+      {day(c.createdAt) && <span className="muted">Жазылған күні: {shortDate(day(c.createdAt))}</span>}
+      {!c.checklists.some((l) => l.items.length) && (<><p className="muted">Trello-да толтырған болсаңыз, файлды жүктеңіз.</p><Upload /></>)}
       <label className="lbl">Категория<select className="input" value={c.listId} onChange={(e) => moveCard(c.id, e.target.value, cardsOf(e.target.value).length)}>{groups.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}</select></label>
       <label className="lbl">Мәтіні<textarea className="input" rows={Math.min(10, Math.max(2, c.desc.split('\n').length))} value={c.desc} onChange={(e) => set({ desc: e.target.value })} /></label>
       {sections.map(({ title, tone, l }) => (
@@ -78,10 +114,10 @@ export function Rules({ go }: { go: (p: string) => void }) {
       <button className="btn self-start" onClick={() => go('settings/trello')}>Тақтаны жүктеу</button>
     </Card>
   );
-  return <Groups key={board.id} boardId={board.id} go={go} />;
+  return <Groups key={board.id} boardId={board.id} />;
 }
 
-function Groups({ boardId, go }: { boardId: string; go: (p: string) => void }) {
+function Groups({ boardId }: { boardId: string }) {
   const lists = store.useList('tlist'), cards = store.useList('tcard');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState('');
@@ -114,7 +150,8 @@ function Groups({ boardId, go }: { boardId: string; go: (p: string) => void }) {
     return (
       <div key={c.id} data-card={c.id} className={`flex min-w-0 flex-col gap-1 ${drag?.id === c.id ? 'opacity-40' : ''}`} data-rule={c.title}>
         <button data-drag={`card:${c.id}`} className="row min-w-0 select-none !items-start border border-line [-webkit-touch-callout:none]" aria-expanded={open === c.id} onClick={() => clicked() && setOpen(open === c.id ? '' : c.id)}>
-          <span aria-hidden>{open === c.id ? '▾' : '▸'}</span><span className="min-w-0 flex-1 break-words">{c.title}</span>
+          <span aria-hidden>{open === c.id ? '▾' : '▸'}</span>
+          <span className="min-w-0 flex-1 break-words">{c.title}{day(c.start) && <span className="muted block">{shortDate(day(c.start))} бастап</span>}</span>
           {!!items.length && <span className="muted shrink-0 tabular-nums">☑ {items.length}</span>}
         </button>
         {open === c.id && <Editor c={c} groups={targets} />}
@@ -136,7 +173,7 @@ function Groups({ boardId, go }: { boardId: string; go: (p: string) => void }) {
                 <span className="min-w-0 break-words">{isOpen ? '▾' : '▸'} {l.title}</span><span className="muted tabular-nums">{cards.length}</span>
               </button>
               {isOpen && <div data-cards className="flex flex-col gap-1">{cards.map(row)}</div>}
-              {isOpen && !words.length && category && <Adder label="Жаңа ереже немесе алгоритм" onAdd={(t) => addCard(l.id, t)} />}
+              {isOpen && !words.length && category && <Adder label="Жаңа ереже немесе алгоритм" onAdd={(t) => { addCard(l.id, t); const id = cardsOf(l.id).at(-1)?.id; if (id) store.patch('tcard', id, { start: todayKZ() }); }} />}
               {isOpen && !words.length && !l.src && (
                 <div className="flex gap-2">
                   <input className="input" aria-label="Категория атауы" value={l.title} onChange={(e) => store.patch('tlist', l.id, { title: e.target.value })} />
@@ -149,7 +186,7 @@ function Groups({ boardId, go }: { boardId: string; go: (p: string) => void }) {
       </div>
       {!shown.length && <p className="muted">{words.length ? 'Ештеңе табылмады' : 'Ереже немесе алгоритм жоқ'}</p>}
       {!words.length && <Adder label="Жаңа категория" onAdd={(t) => addList(boardId, t)} />}
-      <button className="self-start text-sm font-semibold text-accent" onClick={() => go('settings/trello')}>Trello-дан жаңарту</button>
+      <Upload />
       {drag && <div className="pointer-events-none fixed z-50 rounded-lg border border-line bg-card px-3 py-2 text-sm shadow-lg" style={{ left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.w }}>{store.get<'tcard'>(drag.id)?.title}</div>}
     </Card>
   );

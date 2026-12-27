@@ -144,6 +144,8 @@ for (const n of ['Не істеу керек?', 'Не істемеу керек?
 assert.equal(await page.locator('[data-section] [aria-label="Тармақ"]').count(), 2);
 await page.locator('[data-rule="Екінші карточка"]').screenshot({ path: `${SHOTS}/rule-card.png` });
 ok('карточкадағы екі тұрақты бөлім');
+await page.locator('[aria-label="Trello файлы"]').last().setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ id: 'aaaaaaaaaaaaaaaaaaaaaaaa', name: 'Басқа тақта', lists: [], cards: [] })) });
+await page.waitForSelector('[role=status] >> text=«Басқа тақта»'); ok('басты беттен файл жүктеу');
 await ctx.close();
 
 // Телефон: басып тұрып сүйреу, свайп айналдырады

@@ -153,3 +153,15 @@ test('Trello: Стратегия мен Доска контроляға көші
   assert.equal(toStrategy(b.lists, b.cards, get).length, 0);
   assert.equal(toControlBoard(b.title, b.lists, b.cards, get).length, 0);
 });
+
+test('қайта импорт: қосымшада өзгертілген карточканың бос чек-листі толады, өзгерісі сақталады', () => {
+  const raw = (cls: any[]) => ({ id: 'b1', name: 'Тақта', lists: [{ id: 'l1', name: 'Система' }], cards: [{ id: 'c1', idList: 'l1', name: 'Ереже', start: '2026-09-30T05:00:00.000Z' }], checklists: cls });
+  const first = planImport([parseBoard(raw([]))], () => undefined, 0).write;
+  const db = new Map(first.map((r) => [r.id, r]));
+  const card = first.find((r) => r.kind === 'tcard')!;
+  db.set(card.id, { ...card, data: { ...(card.data as any), title: 'Өзгертілген атау' } });
+  const plan = planImport([parseBoard(raw([{ id: 'k', idCard: 'c1', name: 'Не істеу керек?', checkItems: [{ id: 'i', name: 'тармақ' }] }]))], (id) => db.get(id), 0);
+  const next = plan.write.find((r) => r.id === card.id)!.data as any;
+  assert.equal(next.title, 'Өзгертілген атау');
+  assert.equal(next.checklists[0].items[0].text, 'тармақ');
+});
