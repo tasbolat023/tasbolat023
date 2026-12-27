@@ -30,7 +30,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'],
 ] as const;
 
-export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin';
+export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -60,8 +60,10 @@ export interface Task { title: string; due: string; done: boolean; goalId: strin
 export interface Cycle { year: number; q: number; weeks: Record<string, { plan: string; result: string }>; problems: string; analysis: string; rest: Record<string, string> }
 // таңдаулы карточка; карточканың өз мазмұнына тиіспейді
 export interface Pin { cardId: string }
+// күнделікті рефлексия: бір күнге бір жазба (id = reflect:күні); add/drop — қолмен түзетілген тақырыптар
+export interface Reflect { date: string; fields: Record<string, string>; done: boolean; doneAt: string; add: string[]; drop: string[] }
 export interface Settings { start: string; end: string }
-export interface DataMap { entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin }
+export interface DataMap { entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean }
 
@@ -88,6 +90,7 @@ export const DEFAULTS: DataMap = {
   mver: { materialId: '', at: '', json: '' },
   zone: { title: '', order: 0 },
   pin: { cardId: '' },
+  reflect: { date: '', fields: {}, done: false, doneAt: '', add: [], drop: [] },
   ...T_DEFAULTS,
 };
 
@@ -106,7 +109,7 @@ export function normalize(raw: any): Rec | null {
   for (const [k, def] of Object.entries(DEFAULTS[kind])) {
     const v = (raw.data as any)[k];
     if (def === null) out[k] = typeof v === 'string' ? v : null;
-    else if (Array.isArray(def)) out[k] = !Array.isArray(v) ? def : ['spheres', 'steps', 'tags', 'links'].includes(k)
+    else if (Array.isArray(def)) out[k] = !Array.isArray(v) ? def : ['spheres', 'steps', 'tags', 'links', 'add', 'drop'].includes(k)
       ? v.filter((x) => typeof x === 'string')
       : k === 'days'
       ? v.filter((n) => Number.isInteger(n) && n >= 0 && n < 7)
@@ -118,7 +121,7 @@ export function normalize(raw: any): Rec | null {
   if (out.fields) out.fields = Object.fromEntries(Object.entries(out.fields).filter(([, v]) => typeof v === 'string'));
   if (out.rest) out.rest = Object.fromEntries(Object.entries(out.rest).filter(([, v]) => typeof v === 'string'));
   if (out.weeks) out.weeks = Object.fromEntries(Object.entries(out.weeks as Record<string, any>).filter(([, v]) => isObj(v)).map(([k, v]) => [k, { plan: String(v.plan ?? ''), result: String(v.result ?? '') }]));
-  if ((kind === 'entry' || kind === 'session' || kind === 'check') && !isDate(out.date)) return null;
+  if ((kind === 'entry' || kind === 'session' || kind === 'check' || kind === 'reflect') && !isDate(out.date)) return null;
   if (kind === 'quit' && (Number.isNaN(Date.parse(out.start)) || !/^#[0-9a-f]{6}$/i.test(out.color))) return null;
   if (kind === 'qrelapse' && Number.isNaN(Date.parse(out.at))) return null;
   if ((kind === 'qcost' && !(isDate(out.from) && out.amount >= 0)) || (kind === 'qnote' && !isDate(out.date))) return null;

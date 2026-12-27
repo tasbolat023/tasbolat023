@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutDashboard, NotebookText, Flag, BarChart3, Settings as Gear, Menu } from 'lucide-react';
+import { LayoutDashboard, NotebookText, Flag, BarChart3, Settings as Gear, Menu, PenLine } from 'lucide-react';
 import { useVersion, storageError } from './lib/store';
 import Dashboard from './pages/Dashboard';
 import License from './pages/License';
@@ -13,6 +13,7 @@ import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
 import StrategyPage from './pages/Strategy';
 import QuitPage from './pages/Quit';
+import ReflectPage from './pages/Reflect';
 import Constitution from './pages/Constitution';
 import { isDate } from './lib/dates';
 import Trello from './trello/Workspace';
@@ -20,12 +21,12 @@ import Board from './trello/Board';
 import { zoneBoard } from './trello/actions';
 
 const NAV = [
-  ['dashboard', 'Басты бет', LayoutDashboard], ['archive', 'Жалпы заметки', NotebookText],
+  ['dashboard', 'Басты бет', LayoutDashboard], ['reflect', 'Рефлексия', PenLine], ['archive', 'Жалпы заметки', NotebookText],
   ['goals', 'Мақсаттар', Flag], ['analytics', 'Архив және аналитика', BarChart3], ['settings', 'Баптаулар', Gear],
 ] as const;
 // Мәзірден уақытша алынған бөлімдер: деректері мен коды сақталған, кейін қайта жүйелеп қосамыз
 const HIDDEN = ['strategy', 'constitution', 'boards', 'calendar', 'kaizen'];
-const MOBILE: [string, string][] = [['dashboard', 'Басты'], ['goals', 'Мақсаттар'], ['archive', 'Заметки']];
+const MOBILE: [string, string][] = [['dashboard', 'Басты'], ['reflect', 'Рефлексия'], ['goals', 'Мақсаттар'], ['archive', 'Заметки']];
 
 export default function App() {
   useVersion();
@@ -51,6 +52,7 @@ export default function App() {
         if (zone) return <Board key={zone.id} id={zone.id} cardId={a} go={go} control />;
         return <Constitution key={`${a}/${b}`} arg={a === 'old' ? undefined : a} sub={b} go={go} />;
       }
+      case 'reflect': return <ReflectPage arg={a} sub={b} go={go} />;
       case 'calendar': return <CalendarPage arg={a} go={go} />;
       case 'archive': return <Archive go={go} />;
       case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} go={go} />;

@@ -7,6 +7,8 @@ import { progressOf, goalsIn } from '../src/lib/stats';
 import { parseBoard, planImport } from '../src/trello/importer';
 import { posAt } from '../src/trello/model';
 import { toStrategy, toControlBoard } from '../src/trello/sections';
+import { detect } from '../src/reflect/themes';
+import * as RS from '../src/reflect/stats';
 // @ts-ignore
 import { board as trelloBoard } from './trello.fixture.mjs';
 
@@ -164,4 +166,24 @@ test('қайта импорт: қосымшада өзгертілген кар�
   const next = plan.write.find((r) => r.id === card.id)!.data as any;
   assert.equal(next.title, 'Өзгертілген атау');
   assert.equal(next.checklists[0].items[0].text, 'тармақ');
+});
+
+test('рефлексия: мағынасы жақын жазбалар бір тақырыпқа түседі', () => {
+  const has = (t: string, topic: string) => detect(t).some((f) => f.topic === topic);
+  for (const t of ['Бүгін жұмыстағы адамдармен қарым-қатынас энергиямды алды', 'Кейбір адамдармен сөйлескеннен кейін шаршаймын', 'Жұмыстағы қарым-қатынасқа байланысты көңіл күйім түсті']) assert.ok(has(t, 'Қарым-қатынас'), t);
+  for (const t of ['Бір шешімді қабылдай алмадым', 'Тағы да шешімді кейінге қалдырдым', 'Бір мәселені ұзақ ойлап, әрекет етпедім']) assert.ok(has(t, 'Шешім қабылдауды кейінге қалдыру'), t);
+  assert.ok(has('Мало спал и устал на работе', 'Жұмыс және мансап') && has('Мало спал и устал на работе', 'Энергия'));
+  assert.deepEqual(detect('Жай ғана күн өтті'), []);
+});
+test('рефлексия: статистика', () => {
+  const r = (date: string, q1 = 'шаршадым') => ({ date, fields: { q1 }, done: false, doneAt: '', add: [], drop: [] });
+  const days = RS.prepare([r('2027-01-03'), r('2026-12-31'), r('2027-01-01'), r('2027-01-02', '  ')]);
+  assert.equal(days.length, 3);
+  assert.equal(RS.streak(days, '2027-01-03'), 1);
+  assert.equal(RS.streak(days, '2027-01-04'), 1);
+  assert.equal(RS.longest(days), 2);
+  assert.deepEqual(RS.range('week', '2027-01-01'), ['2026-12-28', '2027-01-03']);
+  assert.deepEqual(RS.fill(days, '2026-12-28', '2027-01-03', '2027-01-03'), { has: 3, of: 4, pct: 75 });
+  assert.equal(RS.topicsOf({ ...r('2027-01-01'), drop: ['Энергия'], add: ['Менің тақырыбым'] }).map((t) => t.topic).join(), 'Менің тақырыбым');
+  assert.ok(normalize({ id: 'reflect:2027-01-01', kind: 'reflect', data: { date: '2027-01-01', fields: { q1: 'x' }, add: ['а'] }, updatedAt: 1 }));
 });

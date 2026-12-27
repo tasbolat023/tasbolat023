@@ -6,3 +6,4 @@ npx vite build --logLevel warn
 node tests/e2e.mjs
 node tests/trello.e2e.mjs
 node tests/features.e2e.mjs
+node tests/reflect.e2e.mjs
