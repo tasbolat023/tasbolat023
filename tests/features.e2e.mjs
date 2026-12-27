@@ -42,12 +42,11 @@ assert.deepEqual(await names('Жоспар'), ['Альфа', 'Бета']); ok('3
 // 4. саусақпен басып тұрып сүйреу
 const cdp = await m.newCDPSession(page);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-const b = await page.locator('[data-card]', { hasText: 'Альфа' }).boundingBox(), vw = page.viewportSize().width;
+const b = await page.locator('[data-card]', { hasText: 'Альфа' }).boundingBox();
 await touch('touchStart', b.x + 30, b.y + 10); await page.waitForTimeout(450);
-for (let i = 1; i <= 8; i++) await touch('touchMove', b.x + 30 + ((vw - 8 - b.x - 30) * i) / 8, b.y + 10);
-await page.waitForTimeout(150);
-const d = await col('Дайын').boundingBox();
-await touch('touchMove', Math.max(60, Math.min(vw - 60, d.x + 60)), d.y + 60); await page.waitForTimeout(150); await touch('touchEnd'); await page.waitForTimeout(400);
+const d = await col('Дайын').locator('h2').boundingBox();
+for (let i = 1; i <= 8; i++) await touch('touchMove', b.x + 30, b.y + 10 + ((d.y + 20 - b.y - 10) * i) / 8);
+await page.waitForTimeout(150); await touch('touchEnd'); await page.waitForTimeout(400);
 assert.deepEqual(await names('Дайын'), ['Альфа']); await reopen(); assert.deepEqual(await names('Дайын'), ['Альфа']); ok('4. карточканы тізімдер арасында сүйреу');
 
 await card('Бета'); await page.fill('#t-desc', 'Толық сипаттама\nекінші жол');

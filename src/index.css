@@ -24,6 +24,8 @@ button:disabled{opacity:.45}
   .banner{@apply rounded-xl bg-ok-soft px-4 py-2.5 font-semibold text-ok}
   .tboard{@apply relative flex items-start gap-3 overflow-x-auto pb-3;height:calc(100dvh - 190px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:360px;overscroll-behavior-x:contain}
   .tlist{@apply flex w-[78vw] max-w-[17rem] shrink-0 flex-col gap-2 rounded-xl bg-soft p-2;max-height:100%;border:1px solid var(--line)}
+  .tboard[data-vertical]{@apply flex-col items-stretch gap-2 overflow-visible;height:auto;min-height:0}
+  .tboard[data-vertical] .tlist{@apply w-full max-w-none;max-height:none}
   .tcard{@apply shrink-0 cursor-pointer select-none rounded-lg border border-line bg-card px-2.5 py-2 shadow-sm;-webkit-touch-callout:none}
   .tcard:hover{border-color:var(--accent)}
   .big-num{@apply text-5xl font-extrabold tracking-tight tabular-nums}
@@ -55,3 +57,4 @@ button:disabled{opacity:.45}
 
 /* display:flex «hidden»-ді басып кетпесін */
 .tboard[hidden] { display: none; }
+.tlist [data-cards][hidden] { display: none; }

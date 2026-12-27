@@ -19,7 +19,7 @@ export function useDrag(onDrop: (d: Drag) => void) {
     const target = (x: number, y: number) => {
       const cols = [...el.querySelectorAll<HTMLElement>('[data-col]')].filter((c) => d!.kind !== 'list' || c.dataset.col !== d!.id);
       if (d!.kind === 'list') {
-        d!.index = cols.filter((c) => c.getBoundingClientRect().left + c.offsetWidth / 2 < x).length;
+        d!.index = cols.filter((c) => { const r = c.getBoundingClientRect(); return 'vertical' in el.dataset ? r.top + r.height / 2 < y : r.left + r.width / 2 < x; }).length;
         return;
       }
       // меңзерге ең жақын баған

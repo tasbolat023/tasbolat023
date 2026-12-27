@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Archive, Plus, CheckSquare, MessageSquare, Paperclip, AlignLeft, Clock, MoreHorizontal, RotateCcw, Filter } from 'lucide-react';
+import { ArrowLeft, Archive, Plus, CheckSquare, MessageSquare, Paperclip, AlignLeft, Clock, MoreHorizontal, RotateCcw, Filter, ChevronRight, ChevronDown } from 'lucide-react';
 import * as store from '../lib/store';
 import { Drawer, DeleteButton, Empty } from '../components/ui';
 import { byPos, colorOf, progress, type TBoard, type TList, type TCard } from './model';
@@ -63,6 +63,13 @@ function passes(c: TCard, f: typeof NOFILTER) {
   return !(f.check === 'none' && p.total);
 }
 
+function useNarrow() {
+  const q = '(max-width: 767px)';
+  const [narrow, set] = useState(() => matchMedia(q).matches);
+  useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  return narrow;
+}
+
 // control: тақта «Доска контроля» бетінің өзі ретінде ашылады
 export default function Board({ id, cardId, go, control }: { id: string; cardId?: string; go: (p: string) => void; control?: boolean }) {
   const base = control ? 'constitution' : `settings/trello/${id}`;
@@ -81,6 +88,11 @@ export default function Board({ id, cardId, go, control }: { id: string; cardId?
     return { lists, cards };
   }, [version, id]);
   const [sent, setSent] = useState('');
+  // телефонда тізімдер бірінің астында тұрады, атауын басқанда ашылады
+  const vertical = useNarrow();
+  const openKey = `tos:open:${id}`;
+  const [opened, setOpened] = useState<string[]>(() => { try { return JSON.parse(sessionStorage.getItem(openKey) || '[]'); } catch { return []; } });
+  const show = (l: string, on: boolean) => setOpened((old) => { const next = on ? [...new Set([...old, l])] : old.filter((x) => x !== l); try { sessionStorage.setItem(openKey, JSON.stringify(next)); } catch { /* жеке режим */ } return next; });
   useEffect(() => setPanel(''), [id]);
   if (!board) return <div className="flex flex-col gap-3"><Empty>Тақта табылмады.</Empty><button className="btn self-start" onClick={() => go('settings/trello')}>Тақталарға оралу</button></div>;
 
@@ -105,14 +117,17 @@ export default function Board({ id, cardId, go, control }: { id: string; cardId?
     const nodes = items.map(cardEl);
     // орынбасар сүйреліп жатқан карточканы есептемей қойылады
     if (drag?.kind === 'card' && drag.listId === l.id) { const before = rest[drag.index]; nodes.splice(before ? items.indexOf(before) : items.length, 0, placeholder); }
+    const isOpen = !vertical || lists.length === 1 || opened.includes(l.id), name = l.title || 'Атаусыз тізім';
+    const toggle = () => { if (vertical && clicked()) show(l.id, !isOpen); };
     return (
-      <section key={l.id} data-col={l.id} className={`tlist ${drag?.kind === 'list' && drag.id === l.id ? '!hidden' : ''}`} aria-label={l.title}>
-        <header className="flex items-center gap-1 pb-1">
-          <h2 data-drag={`list:${l.id}`} className="min-w-0 flex-1 cursor-grab select-none px-1 text-sm font-semibold [overflow-wrap:anywhere]">{l.title} <span className="text-mute">{items.length}</span></h2>
+      <section key={l.id} data-col={l.id} data-open={isOpen} className={`tlist ${drag?.kind === 'list' && drag.id === l.id ? '!hidden' : ''} ${vertical && drag?.kind === 'card' && drag.listId === l.id ? '!border-accent' : ''}`} aria-label={l.title}>
+        <header className="flex items-center gap-1">
+          {vertical && <button className="icon-btn shrink-0" aria-label={`${name}: ${isOpen ? 'жабу' : 'ашу'}`} aria-expanded={isOpen} onClick={toggle}>{isOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}</button>}
+          <h2 data-drag={`list:${l.id}`} onClick={toggle} className={`min-w-0 flex-1 cursor-pointer select-none px-1 font-semibold [overflow-wrap:anywhere] ${vertical ? 'flex min-h-[44px] items-center justify-between gap-2 text-base' : 'text-sm'}`}>{name} <span className="text-mute">{items.length}</span></h2>
           <button className="icon-btn" aria-label={`${l.title}: тізім мәзірі`} onClick={() => setPanel(l.id)}><MoreHorizontal size={16} /></button>
         </header>
-        <div data-cards className="flex min-h-[8px] flex-col gap-2 overflow-y-auto">{nodes}</div>
-        <AddForm label="Карточка қосу" placeholder="Карточка атауы" onAdd={(v) => act.addCard(l.id, v)} />
+        <div data-cards hidden={!isOpen} className="flex min-h-[8px] flex-col gap-2 overflow-y-auto">{nodes}</div>
+        {isOpen && <AddForm label="Карточка қосу" placeholder="Карточка атауы" onAdd={(v) => act.addCard(l.id, v)} />}
       </section>
     );
   };
@@ -158,9 +173,9 @@ export default function Board({ id, cardId, go, control }: { id: string; cardId?
           ))}
         </div>
       )}
-      <div ref={root} className="tboard" hidden={!!found} data-dragging={drag ? '' : undefined}>
+      <div ref={root} className="tboard" data-vertical={vertical ? '' : undefined} hidden={!!found} data-dragging={drag ? '' : undefined}>
         {columns}
-        <div className="w-64 shrink-0 self-start"><AddForm label="Тізім қосу" placeholder="Тізім атауы" onAdd={(v) => act.addList(id, v)} /></div>
+        <div className={vertical ? '' : 'w-64 shrink-0 self-start'}><AddForm label="Тізім қосу" placeholder="Тізім атауы" onAdd={(v) => { act.addList(id, v); const made = act.listsOf(id).at(-1); if (made) show(made.id, true); }} /></div>
       </div>
       {drag && (
         <div className="pointer-events-none fixed z-40 rotate-2 opacity-90" style={{ left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.w }}>
@@ -172,8 +187,8 @@ export default function Board({ id, cardId, go, control }: { id: string; cardId?
         <Drawer title="Тізім" onClose={() => setPanel('')}>
           <label className="lbl">Атауы<input className="input" value={menuList.title} onChange={(e) => store.patch('tlist', menuList.id, { title: e.target.value })} /></label>
           <div className="flex flex-wrap gap-2">
-            <button className="btn" disabled={menuIndex === 0} onClick={() => act.moveList(menuList.id, menuIndex - 1)}>← Солға</button>
-            <button className="btn" disabled={menuIndex === lists.length - 1} onClick={() => act.moveList(menuList.id, menuIndex + 1)}>Оңға →</button>
+            <button className="btn" disabled={menuIndex === 0} onClick={() => act.moveList(menuList.id, menuIndex - 1)}>{vertical ? '↑ Жоғары' : '← Солға'}</button>
+            <button className="btn" disabled={menuIndex === lists.length - 1} onClick={() => act.moveList(menuList.id, menuIndex + 1)}>{vertical ? '↓ Төмен' : 'Оңға →'}</button>
             <button className="btn" onClick={() => { store.patch('tlist', menuList.id, { closed: true }); setPanel(''); }}><Archive size={15} />Архивтеу</button>
             <DeleteButton label="Тізімді жою" onDelete={() => { act.removeList(menuList.id); setPanel(''); }} />
           </div>
