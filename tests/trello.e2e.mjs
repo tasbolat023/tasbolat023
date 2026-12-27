@@ -139,6 +139,11 @@ assert.deepEqual(await titlesIn('Қаржы тізімі'), ['Екінші ка�
 await pull('[data-rule="Екінші карточка"] > button', '[data-group="Менің категориям"] > button');
 assert.deepEqual(await titlesIn('Менің категориям'), ['Екінші карточка']);
 ok('басты бетте жылжыту және жаңа категория');
+await page.waitForTimeout(400); await page.click('[data-rule="Екінші карточка"] > button');
+for (const n of ['Не істеу керек?', 'Не істемеу керек?']) { await page.fill(`[aria-label="Қосу: ${n}"]`, 'тармақ ' + n); await page.press(`[aria-label="Қосу: ${n}"]`, 'Enter'); }
+assert.equal(await page.locator('[data-section] [aria-label="Тармақ"]').count(), 2);
+await page.locator('[data-rule="Екінші карточка"]').screenshot({ path: `${SHOTS}/rule-card.png` });
+ok('карточкадағы екі тұрақты бөлім');
 await ctx.close();
 
 // Телефон: басып тұрып сүйреу, свайп айналдырады

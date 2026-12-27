@@ -15,6 +15,10 @@ const RULE_TITLE = /алгоритм|ереже|правил|^\W*(закон|з�
 const textOf = (c: TCard) => fold([c.title, c.desc, ...c.checklists.flatMap((l) => [l.title, ...l.items.map((i) => i.text)]), ...c.comments.map((m) => m.text)].join(' '));
 
 type C = TCard & { id: string };
+const SECTIONS: [string, RegExp, string][] = [
+  ['Не істеу керек?', /не\s*істеу|что\s+(нужно\s+|надо\s+)?делать/i, 'text-ok'],
+  ['Не істемеу керек?', /не\s*істемеу|не\s+делать|нельзя/i, 'text-bad'],
+];
 
 function Adder({ label, onAdd }: { label: string; onAdd: (text: string) => void }) {
   const [v, setV] = useState('');
@@ -30,25 +34,28 @@ function Editor({ c, groups }: { c: C; groups: { id: string; title: string }[] }
   const set = (p: Partial<TCard>) => store.patch('tcard', c.id, p);
   const setList = (id: string, items: TCard['checklists'][number]['items']) => set({ checklists: c.checklists.map((l) => (l.id === id ? { ...l, items } : l)) });
   const item = (text: string) => ({ id: uid(), text, done: false, pos: Date.now(), due: '' });
+  // әр карточкада екі тұрақты бөлім; қалған чек-листтер олардан кейін тұрады
+  const fixed = SECTIONS.map(([title, re, tone]) => ({ title, tone, l: c.checklists.find((l) => re.test(l.title)) }));
+  const rest = c.checklists.filter((l) => !fixed.some((f) => f.l === l)).map((l) => ({ title: l.title || 'Чек-лист', tone: '', l }));
+  const sections = [...fixed, ...rest];
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-line p-3">
       <label className="lbl">Атауы<input className="input" value={c.title} onChange={(e) => set({ title: e.target.value })} /></label>
       <label className="lbl">Категория<select className="input" value={c.listId} onChange={(e) => moveCard(c.id, e.target.value, cardsOf(e.target.value).length)}>{groups.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}</select></label>
       <label className="lbl">Мәтіні<textarea className="input" rows={Math.min(10, Math.max(2, c.desc.split('\n').length))} value={c.desc} onChange={(e) => set({ desc: e.target.value })} /></label>
-      {c.checklists.map((l) => (
-        <div key={l.id} className="flex flex-col gap-2">
-          {l.title && <b>{l.title}</b>}
-          {l.items.map((i) => (
+      {sections.map(({ title, tone, l }) => (
+        <div key={l?.id ?? title} className="flex flex-col gap-2" data-section={title}>
+          <b className={tone}>{title}</b>
+          {l?.items.map((i) => (
             <div key={i.id} className="flex items-start gap-2">
               <input type="checkbox" className="mt-2.5 h-5 w-5 shrink-0" aria-label={`Белгілеу: ${i.text}`} checked={i.done} onChange={(e) => setList(l.id, l.items.map((x) => (x.id === i.id ? { ...x, done: e.target.checked } : x)))} />
               <textarea className="input [field-sizing:content]" rows={2} aria-label="Тармақ" value={i.text} onChange={(e) => setList(l.id, l.items.map((x) => (x.id === i.id ? { ...x, text: e.target.value } : x)))} />
               <button className="mt-2.5 shrink-0 text-mute" aria-label="Тармақты жою" onClick={() => setList(l.id, l.items.filter((x) => x.id !== i.id))}><Trash2 size={16} /></button>
             </div>
           ))}
-          <Adder label="Жаңа тармақ" onAdd={(t) => setList(l.id, [...l.items, item(t)])} />
+          <Adder label={`Қосу: ${title}`} onAdd={(t) => (l ? setList(l.id, [...l.items, item(t)]) : set({ checklists: [...c.checklists, { id: uid(), title, pos: Date.now(), items: [item(t)] }] }))} />
         </div>
       ))}
-      {!c.checklists.length && <button className="btn self-start" onClick={() => set({ checklists: [{ id: uid(), title: 'Чек-лист', pos: Date.now(), items: [] }] })}>Чек-лист қосу</button>}
       <b>Комментарий</b>
       <Adder label="Комментарий жазу" onAdd={(text) => set({ comments: [...c.comments, { id: uid(), author: '', date: new Date().toISOString(), text }] })} />
       {[...c.comments].reverse().map((m) => (
