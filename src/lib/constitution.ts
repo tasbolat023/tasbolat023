@@ -51,6 +51,9 @@ const GROUPS = [
 ].map((g) => g.split(' '));
 const PHRASES: [RegExp, string][] = [[/(много|хочется|хочу|сильно) (есть|кушать|поесть)|поесть|наел/, 'голод'], [/жегім келе|тойып/, 'тамақ']];
 
+// орыс пернетақтасымен жазса да табылсын
+const FOLD: Record<string, string> = { ә: 'а', ғ: 'г', қ: 'к', ң: 'н', ө: 'о', ұ: 'у', ү: 'у', һ: 'х', і: 'и' };
+const fold = (s: string) => s.replace(/[әғқңөұүһі]/g, (c) => FOLD[c]);
 // Қазақ пен орыс сөздерінің жалғауы әртүрлі: ортақ түбір бойынша салыстырамыз
 function same(q: string, w: string) {
   if (w.startsWith(q)) return true;
@@ -62,7 +65,7 @@ function variants(q: string) {
   for (const g of GROUPS) if (g.some((x) => (x.length < 4 ? q === x : q.startsWith(x) || (q.length >= 4 && x.startsWith(q))))) g.forEach((x) => out.add(x));
   return [...out];
 }
-const hit = (vs: string[], ws: string[]) => vs.some((v) => ws.some((w) => (v.length < 4 ? w === v : same(v, w))));
+const hit = (vs: string[], ws: string[]) => vs.map(fold).some((v) => ws.map(fold).some((w) => (v.length < 4 ? w === v : same(v, w))));
 
 function parts(m: Doc) {
   const names = (list: string[], table: string[][]) => list.map((id) => table.find((x) => x[0] === id)?.slice(1).join(' ') ?? '').join(' ');
@@ -73,7 +76,7 @@ function parts(m: Doc) {
   };
 }
 // Теріп жатқанда да табылуы үшін: сөздің кез келген бөлігі (бір әріп болса, басы) сәйкес келсе жеткілікті
-const typed = (q: string, ws: string[]) => ws.some((w) => (q.length > 1 ? w.includes(q) : w.startsWith(q))) || (q.length >= 4 && hit([q], ws));
+const typed = (q: string, ws: string[]) => ws.map(fold).some((w) => (q.length > 1 ? w.includes(fold(q)) : w.startsWith(fold(q)))) || (q.length >= 4 && hit([q], ws));
 // Іздеу: сұраудағы барлық сөз табылуы керек
 export function search(query: string, docs: Doc[]) {
   const q = words(query);
@@ -85,6 +88,7 @@ export function search(query: string, docs: Doc[]) {
       const vs = variants(w);
       if (typed(w, p.key)) score += 6; else if (typed(w, p.body)) score += 3; else if (hit(vs, p.key)) score += 2; else if (hit(vs, p.body)) score += 1; else return [];
     }
+    if (fold(norm(doc.title)).includes(fold(norm(query.trim())))) score += 20;
     return [{ doc, score }];
   }).sort((a, b) => b.score - a.score);
 }

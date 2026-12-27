@@ -7,6 +7,7 @@ import { useLang, type T } from '../lib/lang';
 import { todayKZ, shortDate, isDate } from '../lib/dates';
 import { saveFile, fileName } from '../lib/export';
 import { sectionCSV, sectionMarkdown } from '../lib/sections';
+import { ReplaceBoard } from '../trello/ReplaceBoard';
 import { Card, Head, Stat, Tabs, Empty, DeleteButton } from '../components/ui';
 
 type Go = (p: string) => void;
@@ -82,6 +83,7 @@ function Home({ t, go }: { t: T; go: Go }) {
   const recent = [...live].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.order - a.order).slice(0, 4);
   return (
     <>
+      <ReplaceBoard t={t} />
       <div className="flex flex-col gap-2">
         <label className="relative block"><Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
           <input id="c-search" type="search" className="input w-full !pl-10" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder={t('Мәселені жазыңыз: ашу, ақша, шаршау…', 'Напишите проблему: злость, деньги, усталость…')} aria-label={t('Іздеу', 'Поиск')} />
@@ -174,11 +176,13 @@ function Zones({ docs, t, go, open }: { docs: Doc[]; t: T; go: Go; open: boolean
   const known = useZones();
   const zones: [string, string, string][] = [...known, ['', 'Басқа материалдар', 'Другие материалы']];
   const fixed = new Set(ZONES.map((z) => z[0]));
+  const onlyOwn = !cards.some((m) => fixed.has(m.zone)) && cards.some((m) => m.zone.startsWith('zone:'));
   return (
     <div className="flex flex-col gap-2" data-board>
       {zones.map(([id, kk, ru]) => {
         // өшірілген бөлімдегі материалдар «Басқаға» түседі
         const zone = cards.filter((m) => (id ? m.zone === id : !known.some((z) => z[0] === m.zone)));
+        if (onlyOwn && fixed.has(id) && !zone.length) return null;
         if (!id && !zone.length) return null;
         return (
           <details key={id} className="rounded-xl border border-line bg-card px-3 py-1" open={open} data-zone={id || 'other'}>

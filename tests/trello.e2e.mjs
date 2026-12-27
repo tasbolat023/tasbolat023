@@ -102,6 +102,18 @@ await page.waitForSelector('[data-board]');
 assert.doesNotMatch(await page.locator('[data-board]').innerText(), /Жоспар/);
 await page.screenshot({ path: `${SHOTS}/trello-control.png` });
 ok('Стратегия және Доска контроля бөлімдеріне көшіру');
+await page.evaluate(() => (location.hash = '/settings/trello'));
+const add = async (label, ph, v) => { if (!(await page.locator(`input[aria-label="${ph}"]`).count())) await page.click(`button:has-text("${label}")`); await page.fill(`input[aria-label="${ph}"]`, v); await page.press(`input[aria-label="${ph}"]`, 'Enter'); };
+await add('Жаңа тақта', 'Тақта атауы', 'Зона Контроля'); await page.waitForSelector('button:has-text("Тізім қосу")');
+await add('Тізім қосу', 'Тізім атауы', 'Менің тізімім'); await page.waitForSelector('section[data-col]');
+for (const n of ['Қаржы тәртібі', 'Екінші карточка']) await add('Карточка қосу', 'Карточка атауы', n);
+await page.evaluate(() => (location.hash = '/constitution')); await page.waitForSelector('[data-replace]');
+await page.click('[data-replace] >> text=Доскаға көшіру'); await page.click('text=Иә, ауыстыру');
+await page.waitForSelector('text=Бұрынғылары себетте'); await page.reload(); await page.waitForSelector('[data-board]');
+assert.equal(await page.locator('[data-board] [data-card]').count(), 2); assert.equal(await page.locator('[data-zone]').count(), 1);
+assert.equal(await page.locator('[data-replace]').count(), 0);
+await page.fill('#c-search', 'каржы'); assert.match(await page.locator('[data-results]').innerText(), /Қаржы тәртібі/);
+ok('Зона Контроля тақтасы доскадағының орнына көшті, іздеу табады');
 await ctx.close();
 
 // Телефон: басып тұрып сүйреу, свайп айналдырады

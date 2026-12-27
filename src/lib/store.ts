@@ -114,6 +114,14 @@ export async function saveSnapshot(snap: Snapshot, overwrite = false) {
   for (const old of all.filter((s) => s.name !== snap.name).slice(13)) await request('readwrite', (s) => s.delete(old.name));
 }
 export const rawRecord = (id: string) => map.get(id);
+// бірнеше жазбаны бір транзакциямен қосу және себетке жіберу
+export function replaceMany(removeIds: string[], puts: { kind: Kind; id: string; data: unknown }[]) {
+  const incoming = new Set(puts.map((p) => p.id));
+  const gone = removeIds.filter((id) => !incoming.has(id)).flatMap((id) => { const r = map.get(id); return r && !r.deleted ? [{ ...r, deleted: true, updatedAt: stamp(id), dirty: true }] : []; });
+  keepVersions(puts.flatMap((p) => { const r = map.get(p.id); return r?.data ? [r] : []; })); // ауыстырылатын нұсқалар сақталады
+  write([...gone, ...puts.map((p) => ({ ...p, data: p.data as Rec['data'], deleted: false, updatedAt: stamp(p.id), dirty: true }))]);
+  writeListeners.forEach((l) => l());
+}
 // синхрондау мен импорт үшін: уақыт белгісін өзгертпей жазу
 export function writeRaw(recs: Rec[]) { if (recs.length) write(recs); }
 export function wipeLocal() { journalKeys().forEach((k) => localStorage.removeItem(k)); map.clear(); persist([], true); emit(); }
