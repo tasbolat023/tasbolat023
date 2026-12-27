@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutDashboard, CalendarDays, NotebookText, Target, Flag, BarChart3, Settings as Gear, Menu, Compass, KanbanSquare } from 'lucide-react';
+import { LayoutDashboard, CalendarDays, NotebookText, Target, Flag, BarChart3, Settings as Gear, Menu } from 'lucide-react';
 import { useVersion, storageError } from './lib/store';
 import Dashboard from './pages/Dashboard';
 import License from './pages/License';
@@ -21,8 +21,10 @@ import { zoneBoard } from './trello/actions';
 
 const NAV = [
   ['dashboard', 'Басты бет', LayoutDashboard], ['calendar', 'Жалпы күнтізбе', CalendarDays], ['kaizen', 'Kaizen', Target], ['archive', 'Жалпы заметки', NotebookText],
-  ['strategy', 'Стратегия', Compass], ['constitution', 'Доска контроля', KanbanSquare], ['goals', 'Мақсаттар', Flag], ['analytics', 'Архив және аналитика', BarChart3], ['settings', 'Баптаулар', Gear],
+  ['goals', 'Мақсаттар', Flag], ['analytics', 'Архив және аналитика', BarChart3], ['settings', 'Баптаулар', Gear],
 ] as const;
+// Мәзірден уақытша алынған бөлімдер: деректері мен коды сақталған, кейін қайта жүйелеп қосамыз
+const HIDDEN = ['strategy', 'constitution'];
 const MOBILE: [string, string][] = [['dashboard', 'Басты'], ['calendar', 'Күнтізбе'], ['kaizen', 'Kaizen'], ['archive', 'Заметки']];
 
 export default function App() {
@@ -38,7 +40,7 @@ export default function App() {
   }, [theme]);
   const [page = 'dashboard', a, b, c] = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   const go = (p: string) => { setMenu(false); location.hash = '/' + p; };
-  const section = page === 'cycle' ? 'goals' : page === 'board' ? 'constitution' : page === 'license' ? 'settings' : NAV.some((n) => n[0] === page) ? page : 'dashboard';
+  const section = page === 'cycle' ? 'goals' : page === 'board' ? 'constitution' : page === 'license' ? 'settings' : NAV.some((n) => n[0] === page) || HIDDEN.includes(page) ? page : 'dashboard';
   useEffect(() => { window.scrollTo(0, 0); }, [section, section === 'settings' || section === 'constitution' ? a : '', b]);
   const view = () => {
     if (page === 'cycle') return <CyclePage key={hash} q={Math.min(4, Math.max(1, Number(a) || 1))} year={Number(b) || 2027} rest={c === 'rest'} go={go} />;

@@ -41,7 +41,7 @@ export default function Analytics() {
     <>
       <Head title="Архив және аналитика" sub={`${shortDate(from)} – ${shortDate(to)} · тек сақталған деректерден`} />
       <div className="flex flex-wrap gap-2">
-        {[['archive', 'Заметкалар архиві'], ['kaizen/history', 'Kaizen тарихы'], ['kaizen/library', 'Алгоритмдер'], ['strategy/history', 'Стратегия тарихы'], ['goals', 'Мақсаттар тарихы']].map(([to, l]) => <button key={to} className="btn" onClick={() => (location.hash = '/' + to)}>{l}</button>)}
+        {[['archive', 'Заметкалар архиві'], ['kaizen/history', 'Kaizen тарихы'], ['kaizen/library', 'Алгоритмдер'], ['goals', 'Мақсаттар тарихы']].map(([to, l]) => <button key={to} className="btn" onClick={() => (location.hash = '/' + to)}>{l}</button>)}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Tabs value={p} onChange={setP} items={[['week', 'Апта'], ['month', 'Ай'], ['quarter', 'Тоқсан'], ['year', 'Жыл']]} />
