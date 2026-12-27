@@ -49,8 +49,8 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
           <button className="btn" onClick={() => go('kaizen/' + today)}><Target size={16} />Kaizen</button>
         </div>
       </Head>
-      <Today />
       <Rules go={go} />
+      <Today />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <Card title={`${parse(today).y} жыл`}>
           <div className="big-num">{y.left}<small>күн жыл соңына дейін қалды</small></div>
