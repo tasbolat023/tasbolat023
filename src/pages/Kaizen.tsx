@@ -1,42 +1,21 @@
 import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useList, remove } from '../lib/store';
-import { MONTHS, parse, iso, longDate, shortDate, calQuarter, addMonths } from '../lib/dates';
+import { MONTHS, parse, longDate, shortDate, calQuarter } from '../lib/dates';
 import { ALG_FIELDS, type Algorithm } from '../lib/types';
-import { Card, Head, Stat, Stepper, Tabs, Empty, Drawer, DeleteButton, useToday } from '../components/ui';
-import { Month, Months } from '../components/Calendar';
+import { Card, Head, Stat, Tabs, Empty, Drawer, DeleteButton, useToday } from '../components/ui';
 import { AlgorithmForm } from '../components/AlgorithmForm';
 
 export default function Kaizen({ arg, go }: { arg?: string; go: (p: string) => void }) {
-  const tab = arg === 'history' || arg === 'library' ? arg : 'calendar';
-  return (
-    <>
-      <Head title="Kaizen Session" sub="Қате тәжірибеге, мәселе шешімге, шешім алгоритмге айналады" />
-      <Tabs value={tab} onChange={(t) => go(t === 'calendar' ? 'kaizen' : 'kaizen/' + t)} items={[['calendar', 'Күнтізбе'], ['history', 'Тарих'], ['library', 'Алгоритмдер']]} />
-      {tab === 'calendar' ? <KCalendar go={go} /> : tab === 'history' ? <History go={go} /> : <Library />}
-    </>
-  );
-}
-function KCalendar({ go }: { go: (p: string) => void }) {
   const today = useToday();
-  const [cur, setCur] = useState(today < '2027-01-01' ? '2027-01-01' : today);
-  const [view, setView] = useState<'month' | 'year'>('month');
-  const sessions = useList('session');
-  const by = new Map(sessions.map((s) => [s.date, s.status]));
-  const { y, m } = parse(cur);
-  const mark = (d: string) => ({ cls: `${by.get(d) === 'done' ? 'past' : by.get(d) ? 'start' : ''} ${d === today ? 'today' : ''}`, label: by.get(d) === 'done' ? 'аяқталған' : by.get(d) ? 'орындалуда' : 'басталмаған' });
-  const open = (d: string) => go('kaizen/' + d);
+  const tab = arg === 'library' ? 'library' : 'history';
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <Tabs value={view} onChange={setView} items={[['month', 'Ай'], ['year', 'Жыл']]} />
-        {view === 'month'
-          ? <Stepper name="ай" label={`${MONTHS[m - 1]} ${y}`} onPrev={() => setCur(addMonths(iso(y, m, 1), -1))} onNext={() => setCur(addMonths(iso(y, m, 1), 1))} />
-          : <Stepper name="жыл" label={y} onPrev={() => setCur(iso(y - 1, 1, 1))} onNext={() => setCur(iso(y + 1, 1, 1))} />}
-        <button className="btn primary" onClick={() => open(today)}>Бүгінгі сессия</button>
-      </div>
-      <p className="muted">Жасыл: аяқталған · сары жиек: орындалуда · белгісіз: басталмаған</p>
-      {view === 'year' ? <Months year={y} onSelect={open} mark={mark} /> : <div className="max-w-xl"><Month big year={y} month={m} onSelect={open} mark={mark} /></div>}
+      <Head title="Kaizen Session" sub="Қате тәжірибеге, мәселе шешімге, шешім алгоритмге айналады">
+        <button className="btn primary" onClick={() => go('kaizen/' + today)}>Бүгінгі сессия</button>
+      </Head>
+      <Tabs value={tab} onChange={(t) => go('kaizen/' + t)} items={[['history', 'Сессиялар'], ['library', 'Алгоритмдер']]} />
+      {tab === 'history' ? <History go={go} /> : <Library />}
     </>
   );
 }
