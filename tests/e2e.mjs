@@ -84,7 +84,7 @@ await page.locator('summary').first().click(); assert.equal(await page.inputValu
 // 4. Dashboard, аналитика, права
 await nav(page, 'dashboard');
 for (const n of ['Бірінші іс', 'Екінші іс', 'Үшінші іс']) { await page.fill('[aria-label="Бүгінгі іс"]', n); await page.press('[aria-label="Бүгінгі іс"]', 'Enter'); }
-assert.equal(await page.locator('[data-today-task]').count(), 3); assert.equal(await page.locator('[aria-label="Бүгінгі іс"]').count(), 0);
+assert.equal(await page.locator('[data-today-task]:not([data-done] *)').count(), 3); assert.equal(await page.locator('[aria-label="Бүгінгі іс"]').count(), 0);
 await page.locator('[data-today-task="Бірінші іс"] input').check(); await page.reload(); await page.waitForSelector('[data-today-task]');
 assert.ok(await page.locator('[data-today-task="Бірінші іс"] input').isChecked());
 for (const n of ['Бірінші іс', 'Екінші іс', 'Үшінші іс']) await page.locator(`[data-today-task="${n}"] button`).click();
@@ -98,6 +98,11 @@ assert.match(a, /Жазбасы бар күн\s*1/); assert.match(a, /Өткіз
 await page.screenshot({ path: SHOTS + '/analytics.png', fullPage: true }); ok('аналитика нақты деректерден');
 await nav(page, 'license'); await page.click('text=Соңғы күн'); await page.click('[data-date="2031-01-01"]');
 assert.match(await page.innerText('[role=dialog]'), /Мерзім аяқталды[\s\S]*100,0%/); await page.keyboard.press('Escape'); ok('права: соңғы күн');
+// Көшіру
+await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+await nav(page, 'archive'); await page.click('button:has-text("Бәрін көшіру")');
+const clip = await page.evaluate(() => navigator.clipboard.readText());
+assert.ok(clip.length > 20 && /\d{2}\.\d{2}\.2027/.test(clip)); assert.match(await page.innerText('main'), /жазба көшірілді/); ok('заметкаларды бірге көшіру');
 // 5. Экспорт / импорт
 await nav(page, 'settings');
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=JSON экспорттау')]);

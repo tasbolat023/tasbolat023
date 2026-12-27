@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useList } from '../lib/store';
-import { MONTHS, WEEKDAYS, weekday, longDate, parse, calQuarter } from '../lib/dates';
+import { MONTHS, WEEKDAYS, weekday, shortDate, longDate, parse, calQuarter } from '../lib/dates';
 import { ENTRY_FIELDS, OLD_ENTRY_FIELDS, ENTRY_TYPES } from '../lib/types';
-import { Plus } from 'lucide-react';
+import { Plus, Copy } from 'lucide-react';
 import { useToday } from '../components/ui';
 import { newId } from '../lib/store';
 import { Card, Head, Empty } from '../components/ui';
@@ -23,6 +23,14 @@ export default function Archive({ go }: { go: (p: string) => void }) {
     (!from || e.date >= from) && (!to || e.date <= to) && (!year || e.date.startsWith(year)) &&
     (!month || parse(e.date).m === +month) && (!quarter || calQuarter(e.date) === +quarter) && (!type || e.type === type),
   ).sort((a, b) => b.date.localeCompare(a.date));
+  const [msg, setMsg] = useState('');
+  const asText = (e: (typeof list)[number]) => [`${shortDate(e.date)}, ${WEEKDAYS[weekday(e.date)]} · ${e.type}`, e.text,
+    ...[...ENTRY_FIELDS, ...OLD_ENTRY_FIELDS].filter(([k]) => e.fields[k]?.trim()).map(([k, label]) => `${label} ${e.fields[k]}`)].filter(Boolean).join('\n');
+  const copy = (items: typeof list) => {
+    const fail = () => setMsg('Көшіру мүмкін болмады.');
+    try { navigator.clipboard.writeText(items.map(asText).join('\n\n')).then(() => setMsg(`${items.length} жазба көшірілді.`), fail); } catch { fail(); }
+    setTimeout(() => setMsg(''), 3000);
+  };
   const reset = () => { setQ(''); setFrom(''); setTo(''); setYear(''); setMonth(''); setQuarter(''); setType(''); };
   return (
     <>
@@ -41,15 +49,20 @@ export default function Archive({ go }: { go: (p: string) => void }) {
         <select id="type" aria-label="Жазба түрі" className="input" value={type} onChange={(e) => setType(e.target.value)}><option value="">Барлық түр</option>{ENTRY_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
         <button className="self-start text-sm font-semibold text-accent" onClick={reset}>Сүзгіні тазарту</button>
       </Card>
+      {list.length > 0 && <button className="btn primary self-start" onClick={() => copy(list)}><Copy size={16} />Бәрін көшіру ({list.length})</button>}
+      {msg && <p role="status" className="banner sticky top-2 z-10">{msg}</p>}
       {!list.length && <Empty>{entries.length ? 'Сүзгіге сай жазба табылмады.' : 'Күнтізбеде жазған әр жазбаңыз осында пайда болады.'}</Empty>}
       {list.slice(0, limit).map((e) => (
-        <button key={e.id} className="card !gap-1 text-left" data-entry={e.date} onClick={() => setOpen({ date: e.date, id: e.id })}>
+        <div key={e.id} className="flex flex-col gap-1">
+        <button className="card !gap-1 text-left" data-entry={e.date} onClick={() => setOpen({ date: e.date, id: e.id })}>
           <b>{longDate(e.date)} <span className="font-normal text-mute">· {WEEKDAYS[weekday(e.date)]} · {e.type}</span></b>
           {e.text && <p className="line-clamp-4 whitespace-pre-wrap break-words">{e.text}</p>}
           {[...ENTRY_FIELDS, ...OLD_ENTRY_FIELDS].filter(([k]) => e.fields[k]?.trim()).map(([k, label]) => (
             <p key={k} className="line-clamp-2 break-words text-sm"><span className="text-mute">{label} </span>{e.fields[k]}</p>
           ))}
         </button>
+        <button className="btn self-end" onClick={() => copy([e])}><Copy size={15} />Көшіру</button>
+        </div>
       ))}
       {list.length > limit && <button className="btn self-center" onClick={() => setLimit(limit + 50)}>Тағы көрсету</button>}
       {open && <EntryDrawer date={open.date} entryId={open.id} go={go} onClose={() => setOpen(null)} />}
