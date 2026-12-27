@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import * as store from '../lib/store';
 import { byPos, type TCard } from '../trello/model';
-import { zoneBoard, addCard, uid } from '../trello/actions';
+import { zoneBoard, addCard, addList, moveCard, cardsOf, uid } from '../trello/actions';
+import { useDrag, type Drag } from '../trello/useDrag';
 import { Card } from './ui';
 
 const FOLD: Record<string, string> = { ә: 'а', ғ: 'г', қ: 'к', ң: 'н', ө: 'о', ұ: 'у', ү: 'у', һ: 'х', і: 'и', ё: 'е' };
@@ -25,13 +26,14 @@ function Adder({ label, onAdd }: { label: string; onAdd: (text: string) => void 
   );
 }
 
-function Editor({ c }: { c: C }) {
+function Editor({ c, groups }: { c: C; groups: { id: string; title: string }[] }) {
   const set = (p: Partial<TCard>) => store.patch('tcard', c.id, p);
   const setList = (id: string, items: TCard['checklists'][number]['items']) => set({ checklists: c.checklists.map((l) => (l.id === id ? { ...l, items } : l)) });
   const item = (text: string) => ({ id: uid(), text, done: false, pos: Date.now(), due: '' });
   return (
     <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-line p-3">
       <label className="lbl">Атауы<input className="input" value={c.title} onChange={(e) => set({ title: e.target.value })} /></label>
+      <label className="lbl">Категория<select className="input" value={c.listId} onChange={(e) => moveCard(c.id, e.target.value, cardsOf(e.target.value).length)}>{groups.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}</select></label>
       <label className="lbl">Мәтіні<textarea className="input" rows={Math.min(10, Math.max(2, c.desc.split('\n').length))} value={c.desc} onChange={(e) => set({ desc: e.target.value })} /></label>
       {c.checklists.map((l) => (
         <div key={l.id} className="flex flex-col gap-2">
@@ -61,11 +63,7 @@ function Editor({ c }: { c: C }) {
 }
 
 export function Rules({ go }: { go: (p: string) => void }) {
-  const lists = store.useList('tlist'), cards = store.useList('tcard');
   store.useVersion();
-  const [query, setQuery] = useState('');
-  const [open, setOpen] = useState('');
-  const [group, setGroup] = useState('');
   const board = zoneBoard();
   if (!board) return (
     <Card title="Ережелер мен алгоритмдер">
@@ -73,36 +71,79 @@ export function Rules({ go }: { go: (p: string) => void }) {
       <button className="btn self-start" onClick={() => go('settings/trello')}>Тақтаны жүктеу</button>
     </Card>
   );
-  const mine = lists.filter((l) => l.boardId === board.id && !l.closed).sort(byPos).map((l) => ({
-    l, cards: cards.filter((c) => c.listId === l.id && !c.closed && (RULE_LIST.test(l.title) || RULE_TITLE.test(c.title))).sort(byPos),
-  }));
+  return <Groups key={board.id} boardId={board.id} go={go} />;
+}
+
+function Groups({ boardId, go }: { boardId: string; go: (p: string) => void }) {
+  const lists = store.useList('tlist'), cards = store.useList('tcard');
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState('');
+  const [group, setGroup] = useState('');
+  // қосымшада ашылған тізім (src бос) — пайдаланушының жаңа категориясы
+  const all = lists.filter((l) => l.boardId === boardId && !l.closed).sort(byPos).map((l) => {
+    const category = !l.src || RULE_LIST.test(l.title);
+    return { l, category, cards: cards.filter((c) => c.listId === l.id && !c.closed && (category || RULE_TITLE.test(c.title))).sort(byPos) };
+  });
   const words = fold(query).split(/\s+/).filter(Boolean);
-  const shown = mine.map((g) => ({ ...g, cards: words.length ? g.cards.filter((c) => words.every((w) => textOf(c).includes(w))) : g.cards }));
-  const groups = shown.filter((g) => g.cards.length);
-  const row = (c: C) => (
-    <div key={c.id} className="flex min-w-0 flex-col gap-1" data-rule={c.title}>
-      <button className="row min-w-0 !items-start" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? '' : c.id)}>
-        <span aria-hidden>{open === c.id ? '▾' : '▸'}</span><span className="min-w-0 break-words">{c.title}</span>
-      </button>
-      {open === c.id && <Editor c={c} />}
-    </div>
-  );
+  const shown = all.map((g) => ({ ...g, cards: words.length ? g.cards.filter((c) => words.every((w) => textOf(c).includes(w))) : g.cards }))
+    .filter((g) => g.cards.length || (!words.length && g.category));
+  const targets = all.filter((g) => g.category || g.cards.length).map((g) => g.l);
+
+  const drop = (d: Drag) => {
+    const to = all.find((g) => g.l.id === d.listId), card = store.get<'tcard'>(d.id);
+    // категория емес тізімге қарапайым карточка түссе, көрінбей қалар еді
+    if (!to || !card || (!to.category && card.listId !== d.listId && !RULE_TITLE.test(card.title))) return;
+    const full = cardsOf(d.listId).filter((c) => c.id !== d.id);
+    const visible = (shown.find((g) => g.l.id === d.listId)?.cards ?? []).filter((c) => c.id !== d.id);
+    const expanded = !!words.length || group === d.listId;
+    const next = expanded ? visible[d.index] : undefined;
+    moveCard(d.id, d.listId, next ? full.findIndex((c) => c.id === next.id) : full.length);
+    setGroup(d.listId);
+  };
+  const { root, drag, clicked } = useDrag(drop);
+
+  const row = (c: C) => {
+    const items = c.checklists.flatMap((l) => l.items);
+    return (
+      <div key={c.id} data-card={c.id} className={`flex min-w-0 flex-col gap-1 ${drag?.id === c.id ? 'opacity-40' : ''}`} data-rule={c.title}>
+        <button data-drag={`card:${c.id}`} className="row min-w-0 select-none !items-start border border-line [-webkit-touch-callout:none]" aria-expanded={open === c.id} onClick={() => clicked() && setOpen(open === c.id ? '' : c.id)}>
+          <span aria-hidden>{open === c.id ? '▾' : '▸'}</span><span className="min-w-0 flex-1 break-words">{c.title}</span>
+          {!!items.length && <span className="muted shrink-0 tabular-nums">☑ {items.length}</span>}
+        </button>
+        {open === c.id && <Editor c={c} groups={targets} />}
+      </div>
+    );
+  };
+  const empty = all.every((g) => g.cards.every((c) => !c.checklists.length));
   return (
     <Card title="Ережелер мен алгоритмдер">
       <input className="input" type="search" placeholder="Іздеу" aria-label="Ереже іздеу" value={query} onChange={(e) => setQuery(e.target.value)} />
-      {groups.map(({ l, cards }) => {
-        const isOpen = !!words.length || group === l.id;
-        return (
-          <div key={l.id} className="flex min-w-0 flex-col gap-1">
-            <button className="row justify-between font-semibold" aria-expanded={isOpen} onClick={() => setGroup(group === l.id ? '' : l.id)}>
-              <span>{isOpen ? '▾' : '▸'} {l.title}</span><span className="muted tabular-nums">{cards.length}</span>
-            </button>
-            {isOpen && cards.map(row)}
-            {isOpen && !words.length && <Adder label="Жаңа ереже немесе алгоритм" onAdd={(t) => addCard(l.id, RULE_LIST.test(l.title) || RULE_TITLE.test(t) ? t : `Ереже: ${t}`)} />}
-          </div>
-        );
-      })}
-      {!groups.length && <p className="muted">{words.length ? 'Ештеңе табылмады' : 'Ереже немесе алгоритм жоқ'}</p>}
+      <p className="muted">Жылжыту: карточканы басып тұрып сүйреңіз.</p>
+      {empty && <p className="muted">Карточкалардың бірде-бірінде чек-лист жоқ. Trello-дан JSON файлын қайта жүктесеңіз, толады.</p>}
+      <div ref={root} data-vertical="" className="flex min-w-0 flex-col gap-1">
+        {shown.map(({ l, category, cards }) => {
+          const isOpen = !!words.length || group === l.id;
+          return (
+            <div key={l.id} data-col={l.id} data-group={l.title} className={`flex min-w-0 flex-col gap-1 rounded-lg ${drag && drag.listId === l.id ? 'bg-line' : ''}`}>
+              <button className="row justify-between font-semibold" aria-expanded={isOpen} onClick={() => setGroup(group === l.id ? '' : l.id)}>
+                <span className="min-w-0 break-words">{isOpen ? '▾' : '▸'} {l.title}</span><span className="muted tabular-nums">{cards.length}</span>
+              </button>
+              {isOpen && <div data-cards className="flex flex-col gap-1">{cards.map(row)}</div>}
+              {isOpen && !words.length && category && <Adder label="Жаңа ереже немесе алгоритм" onAdd={(t) => addCard(l.id, t)} />}
+              {isOpen && !words.length && !l.src && (
+                <div className="flex gap-2">
+                  <input className="input" aria-label="Категория атауы" value={l.title} onChange={(e) => store.patch('tlist', l.id, { title: e.target.value })} />
+                  {!cardsOf(l.id).length && <button className="btn danger" onClick={() => store.remove(l.id)}>Өшіру</button>}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {!shown.length && <p className="muted">{words.length ? 'Ештеңе табылмады' : 'Ереже немесе алгоритм жоқ'}</p>}
+      {!words.length && <Adder label="Жаңа категория" onAdd={(t) => addList(boardId, t)} />}
+      <button className="self-start text-sm font-semibold text-accent" onClick={() => go('settings/trello')}>Trello-дан жаңарту</button>
+      {drag && <div className="pointer-events-none fixed z-50 rounded-lg border border-line bg-card px-3 py-2 text-sm shadow-lg" style={{ left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.w }}>{store.get<'tcard'>(drag.id)?.title}</div>}
     </Card>
   );
 }

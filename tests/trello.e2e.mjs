@@ -124,6 +124,21 @@ await page.fill('[data-rule="Қаржы тәртібі"] label:has-text("Мәт�
 await page.waitForTimeout(500); await page.reload(); await page.fill('[aria-label="Ереже іздеу"]', 'басты беттен'); await page.click('[data-rule="Қаржы тәртібі"] > button');
 assert.equal(await page.inputValue('[data-rule="Қаржы тәртібі"] label:has-text("Мәтіні") textarea'), 'Жаңа мәтін');
 ok('басты бетте ережелер: іздеу, өзгерту, комментарий сақталады');
+await page.fill('[aria-label="Ереже іздеу"]', '');
+await page.fill('[aria-label="Жаңа категория"]', 'Менің категориям'); await page.press('[aria-label="Жаңа категория"]', 'Enter');
+await page.click('[data-group="Қаржы тізімі"] > button');
+const titlesIn = (g) => page.locator(`[data-group="${g}"] [data-rule]`).evaluateAll((e) => e.map((x) => x.dataset.rule));
+const pull = async (from, to) => {
+  if (await page.locator('[data-rule] > button[aria-expanded="true"]').count()) await page.click('[data-rule] > button[aria-expanded="true"]');
+  await page.locator(to).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  const a = await page.locator(from).boundingBox(); await page.mouse.move(a.x + 40, a.y + 10); await page.mouse.down();
+  const b = await page.locator(to).boundingBox(); await page.mouse.move(b.x + 40, b.y + 5, { steps: 8 }); await page.waitForTimeout(100); await page.mouse.up(); await page.waitForTimeout(200);
+};
+await pull('[data-rule="Екінші карточка"] > button', '[data-rule="Қаржы тәртібі"] > button');
+assert.deepEqual(await titlesIn('Қаржы тізімі'), ['Екінші карточка', 'Қаржы тәртібі']);
+await pull('[data-rule="Екінші карточка"] > button', '[data-group="Менің категориям"] > button');
+assert.deepEqual(await titlesIn('Менің категориям'), ['Екінші карточка']);
+ok('басты бетте жылжыту және жаңа категория');
 await ctx.close();
 
 // Телефон: басып тұрып сүйреу, свайп айналдырады

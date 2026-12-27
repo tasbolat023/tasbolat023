@@ -24,7 +24,9 @@ export function useDrag(onDrop: (d: Drag) => void) {
       }
       // меңзерге ең жақын баған
       let best: HTMLElement | undefined, dist = Infinity;
-      for (const c of cols) { const r = c.getBoundingClientRect(), v = x < r.left ? r.left - x : x > r.right ? x - r.right : 0; if (v < dist) { dist = v; best = c; } }
+      for (const c of cols) { const r = c.getBoundingClientRect(), h = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+        // бағандар бірінің астында тұрса (data-vertical), биіктігі де есептеледі
+        const v = 'vertical' in el.dataset ? Math.hypot(h, y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0) : h; if (v < dist) { dist = v; best = c; } }
       if (!best) return;
       d!.listId = best.dataset.col!;
       d!.index = [...best.querySelectorAll<HTMLElement>('[data-card]')].filter((c) => c.dataset.card !== d!.id && c.getBoundingClientRect().top + c.offsetHeight / 2 < y).length;
@@ -35,6 +37,7 @@ export function useDrag(onDrop: (d: Drag) => void) {
       if (d.x > r.right - edge) el.scrollLeft += 14; else if (d.x < r.left + edge) el.scrollLeft -= 14;
       const body = d.kind === 'card' ? el.querySelector<HTMLElement>(`[data-col="${d.listId}"] [data-cards]`) : null;
       if (body) { const b = body.getBoundingClientRect(); if (d.y > b.bottom - edge) body.scrollTop += 10; else if (d.y < b.top + edge) body.scrollTop -= 10; }
+      if ('vertical' in el.dataset) { if (d.y > innerHeight - 90) window.scrollBy(0, 12); else if (d.y < 70) window.scrollBy(0, -12); }
       target(d.x, d.y); setDrag({ ...d });
       frame = requestAnimationFrame(tick);
     };
