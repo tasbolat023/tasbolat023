@@ -1,0 +1,118 @@
+import { isDate } from './dates';
+
+export const ENTRY_FIELDS = [
+  ['events', 'Күннің негізгі оқиғалары'], ['did', 'Не істедім?'], ['learned', 'Не үйрендім?'], ['problem', 'Қандай мәселе болды?'], ['decision', 'Қандай шешім қабылдадым?'],
+] as const;
+// бұрынғы нұсқаның өрістері: толтырылған болса ғана көрсетіледі
+export const OLD_ENTRY_FIELDS = [['happened', 'Бүгін не болды?'], ['insights', 'Ойлар мен инсайттар'], ['worked', 'Не жақсы шықты?'], ['failed', 'Не шықпады?'], ['extra', 'Қосымша жазбалар']] as const;
+export const ENTRY_TYPES = ['Еркін заметка', 'Оқиға', 'Ой', 'Инсайт', 'Жеңіс', 'Сәтсіздік', 'Сабақ', 'Қорытынды'];
+
+export const STAGES: { title: string; fields: [string, string, boolean?][] }[] = [
+  { title: 'Өткен күнді талдау', fields: [
+    ['yesterday', 'Кеше не болды?'], ['significant', 'Қандай маңызды оқиғалар болды?'], ['lostTime', 'Уақытымды неге жоғалттым?'],
+    ['inefficient', 'Қандай әрекетім тиімсіз болды?'], ['annoyed', 'Қандай нәрсеге көңілім толмады?']] },
+  { title: 'Мәселелерді анықтау', fields: [
+    ['worries', 'Мені не мазалайды?'], ['cause', 'Оның себебі неде?'], ['control', 'Мен оған қалай әсер ете аламын?'], ['otherwise', 'Басқаша не істеуге болар еді?']] },
+  { title: 'Шешімдер', fields: [
+    ['solution', 'Мәселені қалай шешуге болады?', true], ['prevent', 'Қайталанбауы үшін не өзгерту керек?'], ['similar', 'Осындай жағдай тағы болса, не істеймін?'], ['advance', 'Қандай алдын алу шараларын қабылдаймын?']] },
+  { title: 'Алгоритм құру', fields: [] },
+  { title: 'Оптимизация', fields: [
+    ['improve', 'Нені жақсарта аламын?'], ['efficiency', 'Қалай тиімдірек жұмыс істеймін?'], ['automate', 'Қандай әрекетті автоматтандыруға болады?'],
+    ['optimize', 'Қандай артық әрекеттерді қысқартуға болады?'], ['study', 'Қандай білімді меңгеруім керек?']] },
+  { title: 'Қорытынды', fields: [
+    ['conclusion', 'Бүгінгі негізгі қорытынды', true], ['keyProblem', 'Ең маңызды мәселе', true], ['decision', 'Қабылданған шешім', true],
+    ['different', 'Ертең нені басқаша жасаймын?', true], ['tomorrow', 'Ертеңгі басты жақсарту', true], ['lifeBetter', 'Что я сегодня сделал, чтобы улучшить свою жизнь?', true]] },
+];
+
+export const ALG_FIELDS = [
+  ['problem', 'Қандай мәселені шешеді?'], ['do', 'Не істеу керек?'], ['dont', 'Не істемеу керек?'],
+  ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'],
+] as const;
+
+export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver';
+export type Status = 'todo' | 'progress' | 'done';
+export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
+
+export interface Entry { date: string; type: string; text: string; fields: Record<string, string> }
+export interface Habit { title: string; days: number[]; start: string }
+export interface Check { habitId: string; date: string }
+export interface Item { id: string; label: string; text: string }
+export interface Strategy { title: string; items: Item[] }
+export interface StrategyVersion { section: string; date: string; title: string; items: Item[] }
+export interface Node { text: string; x: number; y: number }
+export interface Edge { from: string; to: string }
+export interface Summary { period: string; text: string }
+// Жеке Конституция материалы және оның бұрынғы нұсқалары
+export interface Material { title: string; type: string; category: string; spheres: string[]; description: string; text: string; when: string; actions: string; forbidden: string; problem: string; goal: string; steps: string[]; result: string; conclusion: string; tags: string[]; links: string[]; createdAt: string; status: string; favorite: boolean; order: number; zone: string }
+export interface MaterialVersion { materialId: string; at: string; json: string }
+// Зиянды әдеттер: уақыт ISO сәтімен сақталады, таймер соған қарап есептеледі
+export interface Quit { title: string; icon: string; color: string; description: string; start: string; currency: string; note: string; order: number; archived: boolean }
+export interface QuitRelapse { quitId: string; at: string; reason: string }
+export interface QuitCost { quitId: string; from: string; amount: number }
+export interface QuitNote { quitId: string; date: string; tag: string; text: string }
+export interface Session { date: string; status: 'progress' | 'done'; minutes: number; step: number; fields: Record<string, string> }
+export interface Algorithm { title: string; category: string; fields: Record<string, string>; date: string; sessionDate: string | null }
+export interface Goal { level: 'year' | 'quarter' | 'month'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
+export interface Task { title: string; due: string; done: boolean; goalId: string | null }
+export interface Cycle { year: number; q: number; weeks: Record<string, { plan: string; result: string }>; problems: string; analysis: string; rest: Record<string, string> }
+export interface Settings { start: string; end: string }
+export interface DataMap { entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion }
+
+export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean }
+
+export const DEFAULTS: DataMap = {
+  entry: { date: '', type: 'Еркін заметка', text: '', fields: {} },
+  session: { date: '', status: 'progress', minutes: 60, step: 0, fields: {} },
+  algorithm: { title: '', category: '', fields: {}, date: '', sessionDate: null },
+  goal: { level: 'year', title: '', description: '', category: '', result: '', deadline: '', status: 'todo', progress: 0, parentId: null, quarter: 1, month: 1, year: 2027, why: '', current: 0, target: 0, unit: '' },
+  task: { title: '', due: '', done: false, goalId: null },
+  cycle: { year: 2027, q: 1, weeks: {}, problems: '', analysis: '', rest: {} },
+  settings: { start: '2024-01-01', end: '2031-01-01' },
+  habit: { title: '', days: [0, 1, 2, 3, 4, 5, 6], start: '2027-01-01' },
+  check: { habitId: '', date: '' },
+  strategy: { title: '', items: [] },
+  shist: { section: '', date: '', title: '', items: [] },
+  node: { text: '', x: 0, y: 0 },
+  edge: { from: '', to: '' },
+  summary: { period: '', text: '' },
+  quit: { title: '', icon: '🚫', color: '#2563eb', description: '', start: '', currency: 'KZT', note: '', order: 0, archived: false },
+  qrelapse: { quitId: '', at: '', reason: '' },
+  qcost: { quitId: '', from: '', amount: 0 },
+  qnote: { quitId: '', date: '', tag: 'state', text: '' },
+  material: { title: '', type: 'rule', category: '', spheres: [], description: '', text: '', when: '', actions: '', forbidden: '', problem: '', goal: '', steps: [], result: '', conclusion: '', tags: [], links: [], createdAt: '', status: 'active', favorite: false, order: 0, zone: '' },
+  mver: { materialId: '', at: '', json: '' },
+};
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+// Сырттан келген (импорт, сервер) деректі үлгіге келтіреді; жарамсызы null
+export function normalize(raw: any): Rec | null {
+  if (!isObj(raw) || typeof raw.id !== 'string' || !(String(raw.kind) in DEFAULTS)) return null;
+  const kind = raw.kind as Kind;
+  const base = { id: raw.id, kind, updatedAt: Number(raw.updatedAt) || 0, dirty: !!raw.dirty };
+  // өшірілген жазбаның мазмұны себетте сақталады
+  if (raw.deleted && !isObj(raw.data)) return { ...base, deleted: true, data: null };
+  if (!isObj(raw.data)) return null;
+  const out: any = {};
+  for (const [k, def] of Object.entries(DEFAULTS[kind])) {
+    const v = (raw.data as any)[k];
+    if (def === null) out[k] = typeof v === 'string' ? v : null;
+    else if (Array.isArray(def)) out[k] = !Array.isArray(v) ? def : ['spheres', 'steps', 'tags', 'links'].includes(k)
+      ? v.filter((x) => typeof x === 'string')
+      : k === 'days'
+      ? v.filter((n) => Number.isInteger(n) && n >= 0 && n < 7)
+      : v.filter(isObj).map((i: any) => ({ id: String(i.id ?? ''), label: String(i.label ?? ''), text: String(i.text ?? '') }));
+    else if (isObj(def)) out[k] = isObj(v) ? v : {};
+    else out[k] = typeof v === typeof def ? v : def;
+  }
+  // мәтін өрістерінің ішінде тек дұрыс түрлер қалады
+  if (out.fields) out.fields = Object.fromEntries(Object.entries(out.fields).filter(([, v]) => typeof v === 'string'));
+  if (out.rest) out.rest = Object.fromEntries(Object.entries(out.rest).filter(([, v]) => typeof v === 'string'));
+  if (out.weeks) out.weeks = Object.fromEntries(Object.entries(out.weeks as Record<string, any>).filter(([, v]) => isObj(v)).map(([k, v]) => [k, { plan: String(v.plan ?? ''), result: String(v.result ?? '') }]));
+  if ((kind === 'entry' || kind === 'session' || kind === 'check') && !isDate(out.date)) return null;
+  if (kind === 'quit' && (Number.isNaN(Date.parse(out.start)) || !/^#[0-9a-f]{6}$/i.test(out.color))) return null;
+  if (kind === 'qrelapse' && Number.isNaN(Date.parse(out.at))) return null;
+  if ((kind === 'qcost' && !(isDate(out.from) && out.amount >= 0)) || (kind === 'qnote' && !isDate(out.date))) return null;
+  if (kind === 'settings' && !(isDate(out.start) && isDate(out.end) && out.start < out.end)) return null;
+  return { ...base, deleted: !!raw.deleted, data: out };
+}

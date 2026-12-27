@@ -1,0 +1,30 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App';
+import { initStore } from './lib/store';
+import { startSync } from './lib/sync';
+import { dailySnapshot, parseBackup, exportJSON } from './lib/backup';
+import { todayKZ } from './lib/dates';
+import * as store from './lib/store';
+import './index.css';
+
+const VERSION = '2.0';
+// Жаңа нұсқа алғаш ашылғанда, ештеңе өзгертпей тұрып толық көшірме жасалады
+async function beforeUpdate() {
+  try {
+    if (localStorage.getItem('tos:ver') === VERSION) return;
+    const count = store.allRecords().filter((r) => !r.deleted).length;
+    if (count) await store.saveSnapshot({ name: `${todayKZ()} жаңарту алдында`, json: exportJSON(), count }, true);
+    localStorage.setItem('tos:ver', VERSION);
+  } catch {}
+}
+const root = createRoot(document.getElementById('root')!);
+initStore().then(
+  async () => {
+    await beforeUpdate();
+    // Жеке нұсқаға салынған бастапқы тізім: бар немесе өшірілген жазбаларға тиіспейді
+    try { const seed = document.getElementById('seed'); if (seed) store.writeRaw(parseBackup(seed.textContent!).filter((r) => !store.rawRecord(r.id)).map((r) => ({ ...r, dirty: true }))); } catch {}
+    startSync(); root.render(<App />); void dailySnapshot().catch(() => {}); },
+  () => root.render(<p style={{ padding: 24 }}>Дерекқор ашылмады. Жеке (private) режимнен шығып, бетті жаңартыңыз.</p>),
+);
+if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
