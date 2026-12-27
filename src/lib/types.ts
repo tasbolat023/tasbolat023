@@ -1,4 +1,5 @@
 import { isDate } from './dates';
+import { T_DEFAULTS, normalizeTrello, type TBoard, type TList, type TCard } from '../trello/model';
 
 export const ENTRY_FIELDS = [
   ['events', 'Күннің негізгі оқиғалары'], ['did', 'Не істедім?'], ['learned', 'Не үйрендім?'], ['problem', 'Қандай мәселе болды?'], ['decision', 'Қандай шешім қабылдадым?'],
@@ -29,7 +30,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'],
 ] as const;
 
-export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone';
+export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -37,7 +38,7 @@ export interface Entry { date: string; type: string; text: string; fields: Recor
 export interface Habit { title: string; days: number[]; start: string }
 export interface Check { habitId: string; date: string }
 export interface Item { id: string; label: string; text: string }
-export interface Strategy { title: string; items: Item[] }
+export interface Strategy { title: string; items: Item[]; order?: number }
 export interface StrategyVersion { section: string; date: string; title: string; items: Item[] }
 export interface Node { text: string; x: number; y: number }
 export interface Edge { from: string; to: string }
@@ -58,7 +59,7 @@ export interface Goal { level: 'year' | 'quarter' | 'month'; title: string; desc
 export interface Task { title: string; due: string; done: boolean; goalId: string | null; note?: string }
 export interface Cycle { year: number; q: number; weeks: Record<string, { plan: string; result: string }>; problems: string; analysis: string; rest: Record<string, string> }
 export interface Settings { start: string; end: string }
-export interface DataMap { entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone }
+export interface DataMap { entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean }
 
@@ -72,7 +73,7 @@ export const DEFAULTS: DataMap = {
   settings: { start: '2024-01-01', end: '2031-01-01' },
   habit: { title: '', days: [0, 1, 2, 3, 4, 5, 6], start: '2027-01-01' },
   check: { habitId: '', date: '' },
-  strategy: { title: '', items: [] },
+  strategy: { title: '', items: [], order: 0 },
   shist: { section: '', date: '', title: '', items: [] },
   node: { text: '', x: 0, y: 0 },
   edge: { from: '', to: '' },
@@ -84,6 +85,7 @@ export const DEFAULTS: DataMap = {
   material: { title: '', type: 'rule', category: '', spheres: [], description: '', text: '', when: '', actions: '', forbidden: '', problem: '', goal: '', steps: [], result: '', conclusion: '', tags: [], links: [], createdAt: '', status: 'active', favorite: false, order: 0, zone: '' },
   mver: { materialId: '', at: '', json: '' },
   zone: { title: '', order: 0 },
+  ...T_DEFAULTS,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -96,6 +98,7 @@ export function normalize(raw: any): Rec | null {
   // өшірілген жазбаның мазмұны себетте сақталады
   if (raw.deleted && !isObj(raw.data)) return { ...base, deleted: true, data: null };
   if (!isObj(raw.data)) return null;
+  if (kind === 'tboard' || kind === 'tlist' || kind === 'tcard') return { ...base, deleted: !!raw.deleted, data: normalizeTrello(kind, raw.data) };
   const out: any = {};
   for (const [k, def] of Object.entries(DEFAULTS[kind])) {
     const v = (raw.data as any)[k];

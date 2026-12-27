@@ -1,5 +1,5 @@
 import React, { useRef, useState, useSyncExternalStore } from 'react';
-import { Download, Upload, Copy, RefreshCw, ShieldCheck, ChevronRight } from 'lucide-react';
+import { Download, Upload, Copy, RefreshCw, ShieldCheck, ChevronRight, KanbanSquare } from 'lucide-react';
 import * as store from '../lib/store';
 import * as sync from '../lib/sync';
 import { exportJSON, parseBackup, importRecords } from '../lib/backup';
@@ -62,6 +62,10 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
       <Head title="Баптаулар" sub={`Бұл құрылғыда ${count} жазба сақталған`} />
       <button className="card !flex-row items-center justify-between text-left" onClick={() => go('settings/habits')}>
         <span className="flex items-center gap-3"><ShieldCheck className="text-accent" /><span><b className="block">Зиянды әдеттер</b><span className="muted">Бас тартқаннан бергі уақыт, үнем, жеке күнделік</span></span></span>
+        <ChevronRight size={18} className="shrink-0 text-mute" />
+      </button>
+      <button className="card !flex-row items-center justify-between text-left" onClick={() => go('settings/trello')}>
+        <span className="flex items-center gap-3"><KanbanSquare className="text-accent" /><span><b className="block">TRELLO | Менің жұмыс кеңістігім</b><span className="muted">Тақталар, тізімдер, карточкалар, чек-листтер</span></span></span>
         <ChevronRight size={18} className="shrink-0 text-mute" />
       </button>
       <Card title="Көрініс"><Tabs value={theme} onChange={setTheme} items={[['light', 'Ашық'], ['dark', 'Қараңғы']]} /></Card>

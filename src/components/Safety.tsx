@@ -5,8 +5,9 @@ import { restoreSnapshot } from '../lib/backup';
 import { versions, clearVersions } from '../lib/versions';
 import type { Rec } from '../lib/types';
 import { Card, Empty, DeleteButton } from './ui';
+import { restoreCard } from '../trello/actions';
 
-const KIND = { entry: 'Жазба', session: 'Kaizen', algorithm: 'Алгоритм', goal: 'Мақсат', task: 'Тапсырма', cycle: 'Цикл', settings: 'Баптау', habit: 'Әрекет', check: 'Белгі', strategy: 'Стратегия', shist: 'Стратегия тарихы', node: 'Карта түйіні', edge: 'Карта байланысы', summary: 'Қорытынды', quit: 'Зиянды әдет', qrelapse: 'Қайта бастау', qcost: 'Шығын', qnote: 'Әдет жазбасы', material: 'Конституция', mver: 'Нұсқа', zone: 'Бөлім' } as const;
+const KIND = { entry: 'Жазба', session: 'Kaizen', algorithm: 'Алгоритм', goal: 'Мақсат', task: 'Тапсырма', cycle: 'Цикл', settings: 'Баптау', habit: 'Әрекет', check: 'Белгі', strategy: 'Стратегия', shist: 'Стратегия тарихы', node: 'Карта түйіні', edge: 'Карта байланысы', summary: 'Қорытынды', quit: 'Зиянды әдет', qrelapse: 'Қайта бастау', qcost: 'Шығын', qnote: 'Әдет жазбасы', material: 'Конституция', mver: 'Нұсқа', zone: 'Бөлім', tboard: 'Trello тақтасы', tlist: 'Trello тізімі', tcard: 'Trello карточкасы' } as const;
 const label = (r: Rec) => {
   const d = r.data as any;
   return `${KIND[r.kind]} · ${d?.title || d?.date || d?.period || d?.at?.slice(0, 10) || ''} ${d?.text || d?.fields?.conclusion || d?.fields?.happened || (typeof d?.text === 'string' ? d.text : '')}`.slice(0, 90);
@@ -29,7 +30,7 @@ export function Safety() {
           {trash.map((r) => (
             <div key={r.id} className="row justify-between bg-soft" data-trash={r.id}>
               <span className="min-w-0 truncate text-sm">{label(r)}</span>
-              <button className="btn shrink-0" onClick={() => store.restore(r.id)}><RotateCcw size={14} />Қалпына келтіру</button>
+              <button className="btn shrink-0" onClick={() => (r.kind === 'tcard' ? restoreCard(r) : store.restore(r.id))}><RotateCcw size={14} />Қалпына келтіру</button>
             </div>
           ))}
         </div>
