@@ -310,9 +310,8 @@ if (process.env.BOARD) {
   const p = h.page;
   for (let i = 0; i < 2; i++) { await nav(p, 'settings'); await p.setInputFiles('#import', process.env.BOARD); await p.click('button:text-is("Біріктіру")'); }
   await nav(p, 'board'); assert.equal(await p.locator('[data-card]').count(), 65);
-  await nav(p, 'dashboard'); await p.fill('#home-search', 'ко'); assert.ok((await p.locator('[data-home-results] [data-mat]').count()) >= 2); await p.fill('#home-search', '');
-  assert.equal(await p.locator('[data-zone]').count(), 5); await p.locator('[data-zone=money] summary').click(); assert.equal(await p.locator('[data-zone=money] [data-card]:visible').count(), 4);
-  await p.screenshot({ path: SHOTS + '/home.png' }); await noOverflow(p, 'home'); await nav(p, 'constitution');
+  await nav(p, 'dashboard'); assert.equal(await p.locator('[data-zone]').count(), 0);
+  await noOverflow(p, 'home'); await nav(p, 'constitution');
   for (const [z, n] of [['system', 22], ['people', 12], ['health', 18], ['license', 9], ['money', 4]]) assert.equal(await p.locator(`[data-zone=${z}] [data-card]`).count(), n);
   await noOverflow(p, 'board'); await p.screenshot({ path: SHOTS + '/board.png' });
   await p.fill('[aria-label="Жаңа бөлім атауы"]', 'Жаңа бөлім'); await p.click('form:has([aria-label="Жаңа бөлім атауы"]) button');

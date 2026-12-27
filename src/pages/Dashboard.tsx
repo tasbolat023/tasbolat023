@@ -4,7 +4,6 @@ import { useList, patch } from '../lib/store';
 import { longDate, shortDate, yearStats, parse, cycles, WEEKDAYS, weekday } from '../lib/dates';
 import { progressOf, average } from '../lib/stats';
 import { Today } from '../components/Today';
-import { BoardOnHome } from './Constitution';
 import { Card, Head, Bar, Pct, Stat, Empty, useToday } from '../components/ui';
 
 export default function Dashboard({ go }: { go: (p: string) => void }) {
@@ -41,7 +40,6 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
         </div>
       </Head>
       <Today />
-      <BoardOnHome go={go} />
       <div className="grid gap-3 md:grid-cols-2">
         <Card title={`${parse(today).y} жыл`}>
           <div className="big-num">{y.left}<small>күн жыл соңына дейін қалды</small></div>
