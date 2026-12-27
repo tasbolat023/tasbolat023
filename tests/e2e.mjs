@@ -84,11 +84,11 @@ await page.locator('summary').first().click(); assert.equal(await page.inputValu
 // 4. Dashboard, аналитика, права
 await nav(page, 'dashboard');
 assert.equal(await page.locator('[aria-label="Бүгінгі іс"]').count(), 0); ok('басты бетте «Бүгін» блогы жоқ');
-for (const t of ['Ағылшынша еркін сөйлеу', 'A2 деңгейі', '200 сөз', 'Архивтен өзгертілді', 'Kaizen сағаты']) assert.match(await page.innerText('main'), new RegExp(t));
+for (const t of ['Ағылшынша еркін сөйлеу', 'A2 деңгейі', '200 сөз', 'Жылдық мақсаттар']) assert.match(await page.innerText('main'), new RegExp(t));
 await page.screenshot({ path: SHOTS + '/dash.png', fullPage: true }); ok('Dashboard');
 await nav(page, 'analytics'); await page.click('button:text-is("Жыл")'); await page.click('[aria-label="Келесі кезең"]');
 const a = await page.innerText('main');
-assert.match(a, /Жазбасы бар күн\s*1/); assert.match(a, /Өткізілген Kaizen Session\s*1/); assert.match(a, /Жасалған алгоритм\s*2/);
+assert.match(a, /Жазбасы бар күн\s*1/); assert.doesNotMatch(a, /Kaizen Session|Кайдзен сағаты/);
 await page.screenshot({ path: SHOTS + '/analytics.png', fullPage: true }); ok('аналитика нақты деректерден');
 await nav(page, 'license'); await page.click('text=Соңғы күн'); await page.click('[data-date="2031-01-01"]');
 assert.match(await page.innerText('[role=dialog]'), /Мерзім аяқталды[\s\S]*100,0%/); await page.keyboard.press('Escape'); ok('права: соңғы күн');
@@ -114,7 +114,7 @@ assert.equal(await gl.locator('textarea[aria-label^="Комментарий"]').
 assert.equal(await gl.locator('input[aria-label="Мерзімі"]').last().inputValue(), '2027-03-05');
 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'көлденең шығып тұр'); ok('мақсат чек-листі: дата, комментарий, телефон енінде сыяды');
 await page.setViewportSize({ width: 1280, height: 800 });
-await nav(page, 'settings'); await page.click('button:has-text("Құқықтар күнтізбесін ашу")'); assert.match(await page.innerText('main'), /Құқықтар күнтізбесі/);
+await nav(page, 'settings'); assert.equal(await page.locator('button:has-text("Құқықтар күнтізбесін ашу")').count(), 0); await nav(page, 'license');
 assert.equal(await page.locator('aside >> text=Құқықтар күнтізбесі').count(), 0); ok('құқықтар күнтізбесі баптаулар ішінде');
 // 5. Экспорт / импорт
 await nav(page, 'settings');

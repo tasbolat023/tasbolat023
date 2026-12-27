@@ -28,7 +28,8 @@ const card = async (t) => { await page.locator('[data-card]', { hasText: t }).fi
 const reopen = async () => { await page.waitForTimeout(400); await page.reload(); await page.waitForSelector('main h1'); };
 const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-await page.goto(URL_); await page.click('nav[aria-label="Мәзір"] >> text=Тақталар');
+await page.goto(URL_); assert.equal(await page.locator('nav[aria-label="Мәзір"] >> text=/Тақталар|Күнтізбе|Kaizen/').count(), 0); ok('мәзірде тақта, күнтізбе, Kaizen жоқ');
+await page.goto(URL_ + '#/settings/trello');
 await add('Жаңа тақта', 'Тақта атауы', 'Бірінші тақта'); await page.waitForSelector('.tboard');
 const first = page.url();
 await page.click('[aria-label="Тақталарға оралу"]'); await add('Жаңа тақта', 'Тақта атауы', 'Екінші тақта'); await page.waitForSelector('.tboard');

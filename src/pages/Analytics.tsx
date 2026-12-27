@@ -17,7 +17,6 @@ export default function Analytics() {
   const within = (d: string) => d >= from && d <= to;
   const diary = entries.filter((e) => within(e.date));
   const done = sessions.filter((s) => s.status === 'done' && within(s.date));
-  const filled = new Set([...diary.map((e) => e.date), ...sessions.filter((s) => within(s.date)).map((s) => s.date)]);
   const levels = (['month', 'quarter', 'year'] as const).map((level) => {
     const list = goalsIn(goals, level, from, to);
     return { level, list, avg: average(list.map((g) => progressOf(g, goals, tasks))) };
@@ -32,16 +31,14 @@ export default function Analytics() {
   const data = keys.map((k) => ({
     name: byDay ? (p === 'week' ? WD[weekday(k)] : String(parse(k).d)) : MONTHS[+k.slice(5) - 1].slice(0, 3),
     'Жазбасы бар күн': new Set(diary.filter((e) => e.date.startsWith(k)).map((e) => e.date)).size,
-    'Kaizen сессиясы': done.filter((s) => s.date.startsWith(k)).length,
-    'Алгоритм': algorithms.filter((a) => a.date.startsWith(k)).length,
   }));
-  const hasData = data.some((d) => d['Жазбасы бар күн'] || d['Kaizen сессиясы'] || d['Алгоритм']);
+  const hasData = data.some((d) => d['Жазбасы бар күн']);
   const label = p === 'year' ? from.slice(0, 4) : p === 'month' ? `${MONTHS[parse(from).m - 1]} ${parse(from).y}` : p === 'quarter' ? `${Math.ceil(parse(from).m / 3)}-тоқсан ${parse(from).y}` : `${shortDate(from).slice(0, 5)}–${shortDate(to).slice(0, 5)}`;
   return (
     <>
       <Head title="Архив және аналитика" sub={`${shortDate(from)} – ${shortDate(to)} · тек сақталған деректерден`} />
       <div className="flex flex-wrap gap-2">
-        {[['archive', 'Заметкалар архиві'], ['kaizen/history', 'Kaizen тарихы'], ['kaizen/library', 'Алгоритмдер'], ['goals', 'Мақсаттар тарихы']].map(([to, l]) => <button key={to} className="btn" onClick={() => (location.hash = '/' + to)}>{l}</button>)}
+        {[['archive', 'Заметкалар архиві'], ['goals', 'Мақсаттар тарихы']].map(([to, l]) => <button key={to} className="btn" onClick={() => (location.hash = '/' + to)}>{l}</button>)}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Tabs value={p} onChange={setP} items={[['week', 'Апта'], ['month', 'Ай'], ['quarter', 'Тоқсан'], ['year', 'Жыл']]} />
@@ -49,11 +46,7 @@ export default function Analytics() {
         <button className="btn" onClick={() => setAnchor(today)}>Бүгін</button>
       </div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
-        <Stat label="Толтырылған күн (жазба не Kaizen)" value={filled.size} />
         <Stat label="Жазбасы бар күн" value={new Set(diary.map((e) => e.date)).size} />
-        <Stat good label="Өткізілген Kaizen Session" value={done.length} />
-        <Stat label="Кайдзен сағаты" value={+(done.reduce((a, s) => a + s.minutes, 0) / 60).toFixed(1)} />
-        <Stat label="Жасалған алгоритм" value={algorithms.filter((a) => within(a.date)).length} />
         <Stat good label="Аяқталған мақсат" value={completed} />
       </div>
       {(p === 'month' || p === 'quarter') && <PeriodSummary key={p + from} period={p === 'month' ? from.slice(0, 7) : `${from.slice(0, 4)}-T${Math.ceil(parse(from).m / 3)}`} title={p === 'month' ? 'Айлық қорытынды' : 'Тоқсандық қорытынды'} />}
@@ -66,8 +59,6 @@ export default function Analytics() {
                 <CartesianGrid vertical={false} stroke="var(--line)" /><XAxis dataKey="name" stroke="var(--mute)" tickLine={false} /><YAxis allowDecimals={false} stroke="var(--mute)" tickLine={false} />
                 <Tooltip contentStyle={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 10 }} cursor={{ fill: 'var(--soft)' }} /><Legend />
                 <Bar dataKey="Жазбасы бар күн" fill="var(--accent)" isAnimationActive={false} />
-                <Bar dataKey="Kaizen сессиясы" fill="var(--ok)" isAnimationActive={false} />
-                <Bar dataKey="Алгоритм" fill="var(--warn)" isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
