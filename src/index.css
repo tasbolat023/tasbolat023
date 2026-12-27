@@ -22,10 +22,6 @@ button:disabled{opacity:.45}
   .row:hover{background:var(--soft)}
   .chip{@apply rounded-full bg-soft px-3 py-1 text-xs font-semibold}
   .banner{@apply rounded-xl bg-ok-soft px-4 py-2.5 font-semibold text-ok}
-  .tboard{@apply relative flex items-start gap-3 overflow-x-auto pb-3;height:calc(100dvh - 190px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:360px;overscroll-behavior-x:contain}
-  .tlist{@apply flex w-[78vw] max-w-[17rem] shrink-0 flex-col gap-2 rounded-xl bg-soft p-2;max-height:100%;border:1px solid var(--line)}
-  .tcard{@apply shrink-0 cursor-pointer select-none rounded-lg border border-line bg-card px-2.5 py-2 shadow-sm;-webkit-touch-callout:none}
-  .tcard:hover{border-color:var(--accent)}
   .big-num{@apply text-5xl font-extrabold tracking-tight tabular-nums}
   .big-num small{@apply block text-sm font-medium tracking-normal text-mute}
   .day{@apply relative aspect-square min-h-[34px] rounded-lg bg-soft text-[13px] tabular-nums;border:2px solid transparent}
@@ -42,10 +38,13 @@ button:disabled{opacity:.45}
   .day.today .dots i{background:#fff}
 }
 .main{padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(88px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-@media(min-width:768px){.main{padding:24px}.tboard{height:calc(100dvh - 130px)}}
+@media(min-width:768px){.main{padding:24px}}
 .tabbar{padding-bottom:env(safe-area-inset-bottom,0px)}
 .safe-menu{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 .safe-top{padding-top:calc(14px + env(safe-area-inset-top,0px))}
 .safe-bottom{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 /* телефонда мәтіндік батырмалар да саусаққа ыңғайлы болсын */
 @media(max-width:767px){.main button,.main summary{min-height:32px}.main button:has(>svg:only-child){min-width:32px}}
+
+/* ұзын мәтін картаны экраннан шығармасын */
+.card { min-width: 0; }

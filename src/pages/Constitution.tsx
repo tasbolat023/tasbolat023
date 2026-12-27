@@ -202,6 +202,30 @@ function Zones({ docs, t, go, open }: { docs: Doc[]; t: T; go: Go; open: boolean
   );
 }
 
+// Басты беттегі «Доска контроля»
+export function BoardOnHome({ go }: { go: Go }) {
+  const { t } = useLang();
+  const { all } = useDocs();
+  const [q, setQ] = useState('');
+  const found = q.trim() ? search(q, all.filter(isLive)).slice(0, 20) : [];
+  return (
+    <Card title="Доска контроля" action={<button className="text-sm font-semibold text-accent" onClick={() => go(BASE)}>{t('Толық ашу', 'Открыть всё')}</button>}>
+      <input id="home-search" type="search" className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Ереже мен алгоритм іздеу: кола, ақша, права…', 'Поиск правил и алгоритмов: кола, деньги, права…')} aria-label={t('Доска контроля бойынша іздеу', 'Поиск по доске контроля')} />
+      <div className="flex flex-wrap gap-2">
+        <button className="btn" onClick={() => go(`${BASE}/ask`)}><HelpCircle size={16} />{t('Не істеуім керек?', 'Что мне делать?')}</button>
+        <button className="btn" onClick={() => go(`${BASE}/new`)}><Plus size={16} />{t('Материал қосу', 'Добавить материал')}</button>
+      </div>
+      {q.trim() ? (
+        <div className="flex flex-col gap-2" data-home-results>
+          <p className="muted">{t('Табылды', 'Найдено')}: {found.length}</p>
+          {found.map((x) => <Item key={x.doc.id} doc={x.doc} t={t} go={go} />)}
+          {!found.length && <Empty>{t('Бұл бойынша сақталған материал жоқ.', 'Сохранённых материалов по запросу нет.')}</Empty>}
+        </div>
+      ) : <Zones docs={all} t={t} go={go} open={false} />}
+    </Card>
+  );
+}
+
 function Ask({ t, go }: { t: T; go: Go }) {
   const { all } = useDocs();
   const [text, setText] = useState(() => { try { return sessionStorage.getItem('tos:cask') || ''; } catch { return ''; } });

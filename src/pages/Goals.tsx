@@ -87,6 +87,7 @@ export function TaskList({ tasks, goalId, defaultDue = '', showGoal }: { tasks: 
               <input type="date" aria-label="Мерзімі" className="bg-transparent" value={t.due} onChange={(e) => store.patch('task', t.id, { due: e.target.value })} />
               {showGoal && goals.find((g) => g.id === t.goalId)?.title}
             </span>
+            <textarea className="input mt-1 w-full text-sm" rows={t.note ? 2 : 1} aria-label={'Комментарий: ' + t.title} placeholder="Комментарий…" value={t.note ?? ''} onChange={(e) => store.patch('task', t.id, { note: e.target.value })} />
           </span>
           <DeleteButton label="" onDelete={() => store.remove(t.id)} />
         </div>
@@ -141,7 +142,7 @@ function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
                 : <button className="btn self-start" onClick={() => setChild(true)}><Plus size={16} />{LEVEL[childLevel]} қосу</button>}
             </div>
           )}
-          <h3 className="font-semibold">Негізгі әрекеттер</h3>
+          <h3 className="font-semibold">Чек-лист</h3>
           <TaskList tasks={tasks.filter((t) => t.goalId === g.id)} goalId={g.id} />
         </>
       )}

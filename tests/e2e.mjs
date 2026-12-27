@@ -104,6 +104,21 @@ const clip = await page.evaluate(() => navigator.clipboard.readText());
 assert.ok(clip.length > 20 && /\d{2}\.\d{2}\.2027/.test(clip)); assert.match(await page.innerText('main'), /жазба көшірілді/); ok('заметкаларды бірге көшіру');
 await page.locator('[data-pick]').first().check(); await page.click('button:has-text("Таңдалғанын көшіру (1)")');
 const one = await page.evaluate(() => navigator.clipboard.readText()); assert.ok(one.length > 10 && one.length <= clip.length); await page.click('button:text-is("Белгіні алу")'); ok('таңдалған заметканы көшіру');
+// Мақсат чек-листі
+await nav(page, 'goals'); await page.evaluate(() => 0);
+await page.setViewportSize({ width: 390, height: 800 });
+await nav(page, 'dashboard');
+const gl = page.locator('[data-goal]').first();
+assert.ok(await page.locator('[data-goal]').count() > 0, 'бас бетте мақсат бар');
+await gl.locator('button:has-text("Чек-лист")').click();
+await gl.locator('#task-title').fill('Чек пункті ' + 'ұзынсөз'.repeat(20)); await gl.locator('#task-due').fill('2027-03-05'); await gl.locator('#task-title').press('Enter');
+await gl.locator('textarea[aria-label^="Комментарий"]').last().fill('менің комментарийім');
+await page.waitForTimeout(900); await page.reload(); await page.waitForSelector('[data-goal]');
+await gl.locator('button:has-text("Чек-лист")').click();
+assert.equal(await gl.locator('textarea[aria-label^="Комментарий"]').last().inputValue(), 'менің комментарийім');
+assert.equal(await gl.locator('input[aria-label="Мерзімі"]').last().inputValue(), '2027-03-05');
+assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'көлденең шығып тұр'); ok('мақсат чек-листі: дата, комментарий, телефон енінде сыяды');
+await page.setViewportSize({ width: 1280, height: 800 });
 // 5. Экспорт / импорт
 await nav(page, 'settings');
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=JSON экспорттау')]);
@@ -310,8 +325,9 @@ if (process.env.BOARD) {
   const p = h.page;
   for (let i = 0; i < 2; i++) { await nav(p, 'settings'); await p.setInputFiles('#import', process.env.BOARD); await p.click('button:text-is("Біріктіру")'); }
   await nav(p, 'board'); assert.equal(await p.locator('[data-card]').count(), 65);
-  await nav(p, 'dashboard'); assert.equal(await p.locator('[data-zone]').count(), 0);
-  await noOverflow(p, 'home'); await nav(p, 'constitution');
+  await nav(p, 'dashboard'); await p.fill('#home-search', 'ко'); assert.ok((await p.locator('[data-home-results] [data-mat]').count()) >= 2); await p.fill('#home-search', '');
+  assert.equal(await p.locator('[data-zone]').count(), 5); await p.locator('[data-zone=money] summary').click(); assert.equal(await p.locator('[data-zone=money] [data-card]:visible').count(), 4);
+  await p.screenshot({ path: SHOTS + '/home.png' }); await noOverflow(p, 'home'); await nav(p, 'constitution');
   for (const [z, n] of [['system', 22], ['people', 12], ['health', 18], ['license', 9], ['money', 4]]) assert.equal(await p.locator(`[data-zone=${z}] [data-card]`).count(), n);
   await noOverflow(p, 'board'); await p.screenshot({ path: SHOTS + '/board.png' });
   await p.fill('[aria-label="Жаңа бөлім атауы"]', 'Жаңа бөлім'); await p.click('form:has([aria-label="Жаңа бөлім атауы"]) button');

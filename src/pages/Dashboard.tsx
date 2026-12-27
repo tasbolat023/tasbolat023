@@ -1,13 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowRight, Plus, Target } from 'lucide-react';
 import { useList, patch } from '../lib/store';
 import { longDate, shortDate, yearStats, parse, cycles, WEEKDAYS, weekday } from '../lib/dates';
 import { progressOf, average } from '../lib/stats';
+import { TaskList } from './Goals';
 import { Today } from '../components/Today';
+import { BoardOnHome } from './Constitution';
 import { Card, Head, Bar, Pct, Stat, Empty, useToday } from '../components/ui';
 
 export default function Dashboard({ go }: { go: (p: string) => void }) {
   const today = useToday();
+  const [openGoal, setOpenGoal] = useState('');
   const goals = useList('goal'), tasks = useList('task'), entries = useList('entry'), sessions = useList('session');
   const y = yearStats(today);
   const planYear = Math.max(parse(today).y, 2027);
@@ -23,11 +26,18 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
   const last = [...sessions].sort((a, b) => b.date.localeCompare(a.date))[0];
   const goalList = (list: typeof goals) => list.slice(0, 5).map((g) => {
     const pr = progressOf(g, goals, tasks);
+    const mine = tasks.filter((t) => t.goalId === g.id), open = openGoal === g.id;
     return (
-      <button key={g.id} className="row flex-col !items-stretch" onClick={() => go('goals/' + g.id)}>
-        <span className="flex justify-between gap-2"><span className="truncate">{g.title}</span><b className="tabular-nums">{pr}%</b></span>
-        <Bar pct={pr} label={g.title} />
-      </button>
+      <div key={g.id} className="flex min-w-0 flex-col gap-1" data-goal={g.title}>
+        <button className="row flex-col !items-stretch" onClick={() => go('goals/' + g.id)}>
+          <span className="flex justify-between gap-2"><span className="line-clamp-3 min-w-0 break-words">{g.title}</span><b className="tabular-nums">{pr}%</b></span>
+          <Bar pct={pr} label={g.title} />
+        </button>
+        <button className="self-start text-sm font-semibold text-accent" aria-expanded={open} onClick={() => setOpenGoal(open ? '' : g.id)}>
+          {open ? '▾' : '▸'} Чек-лист{mine.length ? ` (${mine.filter((t) => t.done).length}/${mine.length})` : ''}
+        </button>
+        {open && <TaskList tasks={mine} goalId={g.id} />}
+      </div>
     );
   });
   const more = (to: string) => <button className="text-sm font-semibold text-accent" onClick={() => go(to)} aria-label="Ашу"><ArrowRight size={18} /></button>;
@@ -40,7 +50,8 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
         </div>
       </Head>
       <Today />
-      <div className="grid gap-3 md:grid-cols-2">
+      <BoardOnHome go={go} />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <Card title={`${parse(today).y} жыл`}>
           <div className="big-num">{y.left}<small>күн жыл соңына дейін қалды</small></div>
           <Bar pct={y.pct} label="Жыл прогресі" /><Pct pct={y.pct} />

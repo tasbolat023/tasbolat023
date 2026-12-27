@@ -15,7 +15,6 @@ import StrategyPage from './pages/Strategy';
 import QuitPage from './pages/Quit';
 import Constitution from './pages/Constitution';
 import { isDate } from './lib/dates';
-import Trello from './trello/Workspace';
 
 const NAV = [
   ['dashboard', 'Басты бет', LayoutDashboard], ['calendar', 'Жалпы күнтізбе', CalendarDays], ['kaizen', 'Kaizen', Target], ['archive', 'Жалпы заметки', NotebookText],
@@ -49,7 +48,7 @@ export default function App() {
       case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} go={go} />;
       case 'goals': return <Goals key={a === 'tasks' ? 'tasks' : 'goals'} arg={a} go={go} />;
       case 'analytics': return <Analytics />;
-      case 'settings': return a === 'trello' ? <Trello boardId={b} cardId={c} go={go} /> : a === 'habits' ? <QuitPage key={b ?? ''} id={b} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
+      case 'settings': return a === 'habits' ? <QuitPage key={b ?? ''} id={b} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
       default: return <Dashboard go={go} />;
     }
   };
@@ -65,7 +64,7 @@ export default function App() {
         <div className="px-3 py-3 font-extrabold tracking-tight">TASBOLAT <span className="text-accent">SuperApp</span></div>
         <nav className="flex flex-col gap-1">{NAV.map(item)}</nav>
       </aside>
-      <main className={`main mx-auto flex w-full min-w-0 flex-col gap-4 ${section === 'settings' && a === 'trello' && b ? '' : 'max-w-5xl'}`}>
+      <main className="main mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-4">
         {storageError() && <div className="banner !bg-soft !text-bad">{storageError()}</div>}
         {view()}
       </main>
