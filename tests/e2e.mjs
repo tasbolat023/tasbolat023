@@ -119,6 +119,8 @@ assert.equal(await gl.locator('textarea[aria-label^="Комментарий"]').
 assert.equal(await gl.locator('input[aria-label="Мерзімі"]').last().inputValue(), '2027-03-05');
 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'көлденең шығып тұр'); ok('мақсат чек-листі: дата, комментарий, телефон енінде сыяды');
 await page.setViewportSize({ width: 1280, height: 800 });
+await nav(page, 'settings'); await page.click('button:has-text("Құқықтар күнтізбесін ашу")'); assert.match(await page.innerText('main'), /Құқықтар күнтізбесі/);
+assert.equal(await page.locator('aside >> text=Құқықтар күнтізбесі').count(), 0); ok('құқықтар күнтізбесі баптаулар ішінде');
 // 5. Экспорт / импорт
 await nav(page, 'settings');
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=JSON экспорттау')]);

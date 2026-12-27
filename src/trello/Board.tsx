@@ -95,7 +95,7 @@ export default function Board({ id, cardId, go }: { id: string; cardId?: string;
     await store.saveSnapshot({ name: `${todayKZ()} бөлімге көшіру алдында`, json: exportJSON(), count }, true).catch(() => {});
     writes.forEach((w) => store.put(w.kind, w.id, w.data as never));
     const n = writes.filter((w) => w.kind !== 'zone').length;
-    setSent(!n ? 'Жаңа ештеңе жоқ: бәрі бұрын көшірілген.' : target === 'strategy' ? `Стратегияға көшірілді: ${n} бөлім.` : `Доска контроляға көшірілді: ${n} карточка.`);
+    setSent(!n ? (target === 'control' ? 'Жаңа ереже не алгоритм жоқ.' : 'Жаңа ештеңе жоқ: бәрі бұрын көшірілген.') : target === 'strategy' ? `Стратегияға көшірілді: ${n} бөлім.` : `Доска контроляға көшірілді: ${n} карточка.`);
   };
   const menuList = lists.find((l) => l.id === panel), menuIndex = lists.findIndex((l) => l.id === panel);
 
@@ -140,7 +140,7 @@ export default function Board({ id, cardId, go }: { id: string; cardId?: string;
           </div>
           <section className="flex flex-col gap-2 border-t border-line pt-3">
             <h3 className="font-semibold">Қосымшаның бөліміне көшіру</h3>
-            <p className="muted">Тізімдер бөлімдерге, карточкалар тармақтарға айналады. Trello бөліміндегі түпнұсқа өзгермейді.</p>
+            <p className="muted">Тізімдер бөлімдерге, карточкалар тармақтарға айналады. Доска контроляға тек ережелер мен алгоритмдер өтеді (тізім не карточка атауында «ереже», «правило» не «алгоритм» болуы керек). Trello бөліміндегі түпнұсқа өзгермейді.</p>
             <div className="flex flex-wrap gap-2">
               <button className="btn primary" onClick={() => send('strategy')}>Стратегия бөліміне</button>
               <button className="btn primary" onClick={() => send('control')}>Доска контроляға</button>

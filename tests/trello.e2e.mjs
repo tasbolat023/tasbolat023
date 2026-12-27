@@ -89,7 +89,7 @@ await page.click('main header >> button:has-text("Тақта")');
 await page.getByRole('button', { name: 'Стратегия бөліміне' }).click();
 await page.waitForSelector('text=Стратегияға көшірілді');
 await page.getByRole('button', { name: 'Доска контроляға' }).click();
-await page.waitForSelector('text=Доска контроляға көшірілді');
+await page.waitForSelector('text=Жаңа ереже не алгоритм жоқ');
 await page.keyboard.press('Escape');
 await page.evaluate(() => (location.hash = '/strategy'));
 await page.reload();
@@ -99,7 +99,7 @@ assert.equal(await page.locator('textarea[aria-label="Тармақ атауы"]'
 await page.screenshot({ path: `${SHOTS}/trello-strategy.png` });
 await page.evaluate(() => (location.hash = '/constitution'));
 await page.waitForSelector('[data-board]');
-assert.match(await page.locator('[data-board]').innerText(), /Жоспар/);
+assert.doesNotMatch(await page.locator('[data-board]').innerText(), /Жоспар/);
 await page.screenshot({ path: `${SHOTS}/trello-control.png` });
 ok('Стратегия және Доска контроля бөлімдеріне көшіру');
 await ctx.close();

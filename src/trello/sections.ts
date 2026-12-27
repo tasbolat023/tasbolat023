@@ -36,8 +36,9 @@ const typeOf = (list: string, title: string) =>
 export function toControlBoard(boardTitle: string, lists: L[], cards: C[], get: Get): Write[] {
   const out: Write[] = [], taken = new Set<string>();
   lists.slice().sort(byPos).forEach((l, n) => {
-    const mine = cards.filter((c) => c.listId === l.id).sort(byPos);
-    if (!mine.length && l.closed) return;
+    // Доскаға тек ережелер мен алгоритмдер өтеді
+    const mine = cards.filter((c) => c.listId === l.id && ['rule', 'algorithm'].includes(typeOf(l.title, c.title))).sort(byPos);
+    if (!mine.length) return;
     // бес негізгі бөлімнің әрқайсысына тек бір тізім сәйкес келеді
     let zone = KNOWN.find(([re, z]) => !taken.has(z) && re.test(l.title))?.[1];
     if (zone) taken.add(zone);

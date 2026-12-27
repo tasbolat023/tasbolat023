@@ -144,8 +144,10 @@ test('Trello: Стратегия мен Доска контроляға көші
   const s = toStrategy(b.lists, b.cards, get);
   assert.deepEqual(s.map((w: any) => [w.data.title, w.data.items.length]), [['Жоспар', 2], ['Орындалуда', 0], ['Бос тізім', 0]]);
   assert.match((s[0] as any).data.items[1].text, /☑ бір\n☐ екі/);
+  assert.equal(toControlBoard(b.title, b.lists, b.cards, get).length, 0); // ереже не алгоритм жоқ тізімдер өтпейді
+  b.lists[0].title = 'Правила';
   const c = toControlBoard(b.title, b.lists, b.cards, get);
-  assert.equal(c.filter((w) => w.kind === 'material').length, 4);
+  assert.equal(c.filter((w) => w.kind === 'material').length, 2);
   assert.ok(c.every((w) => normalize({ ...w, updatedAt: 1 })));
   [...s, ...c].forEach((w) => db.set(w.id, { data: w.data, deleted: false }));
   assert.equal(toStrategy(b.lists, b.cards, get).length, 0);

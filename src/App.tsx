@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutDashboard, Car, CalendarDays, NotebookText, Target, Flag, BarChart3, Settings as Gear, Menu, Compass, KanbanSquare } from 'lucide-react';
+import { LayoutDashboard, CalendarDays, NotebookText, Target, Flag, BarChart3, Settings as Gear, Menu, Compass, KanbanSquare } from 'lucide-react';
 import { useVersion, storageError } from './lib/store';
 import Dashboard from './pages/Dashboard';
 import License from './pages/License';
@@ -19,7 +19,7 @@ import Trello from './trello/Workspace';
 
 const NAV = [
   ['dashboard', 'Басты бет', LayoutDashboard], ['calendar', 'Жалпы күнтізбе', CalendarDays], ['kaizen', 'Kaizen', Target], ['archive', 'Жалпы заметки', NotebookText],
-  ['strategy', 'Стратегия', Compass], ['constitution', 'Доска контроля', KanbanSquare], ['goals', 'Мақсаттар', Flag], ['license', 'Құқықтар күнтізбесі', Car], ['analytics', 'Архив және аналитика', BarChart3], ['settings', 'Баптаулар', Gear],
+  ['strategy', 'Стратегия', Compass], ['constitution', 'Доска контроля', KanbanSquare], ['goals', 'Мақсаттар', Flag], ['analytics', 'Архив және аналитика', BarChart3], ['settings', 'Баптаулар', Gear],
 ] as const;
 const MOBILE: [string, string][] = [['dashboard', 'Басты'], ['calendar', 'Күнтізбе'], ['kaizen', 'Kaizen'], ['archive', 'Заметки']];
 
@@ -36,20 +36,19 @@ export default function App() {
   }, [theme]);
   const [page = 'dashboard', a, b, c] = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   const go = (p: string) => { setMenu(false); location.hash = '/' + p; };
-  const section = page === 'cycle' ? 'goals' : page === 'board' ? 'constitution' : NAV.some((n) => n[0] === page) ? page : 'dashboard';
+  const section = page === 'cycle' ? 'goals' : page === 'board' ? 'constitution' : page === 'license' ? 'settings' : NAV.some((n) => n[0] === page) ? page : 'dashboard';
   useEffect(() => { window.scrollTo(0, 0); }, [section, section === 'settings' || section === 'constitution' ? a : '', b]);
   const view = () => {
     if (page === 'cycle') return <CyclePage key={hash} q={Math.min(4, Math.max(1, Number(a) || 1))} year={Number(b) || 2027} rest={c === 'rest'} go={go} />;
     switch (section) {
       case 'strategy': return <StrategyPage key={a === 'map' || a === 'history' ? a : 'work'} arg={a} go={go} />;
       case 'constitution': return <Constitution key={`${a}/${b}`} arg={a} sub={b} go={go} />;
-      case 'license': return <License />;
       case 'calendar': return <CalendarPage arg={a} go={go} />;
       case 'archive': return <Archive go={go} />;
       case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} go={go} />;
       case 'goals': return <Goals key={a === 'tasks' ? 'tasks' : 'goals'} arg={a} go={go} />;
       case 'analytics': return <Analytics />;
-      case 'settings': return a === 'trello' ? <Trello boardId={b} cardId={c} go={go} /> : a === 'habits' ? <QuitPage key={b ?? ''} id={b} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
+      case 'settings': return a === 'license' || page === 'license' ? <License /> : a === 'trello' ? <Trello boardId={b} cardId={c} go={go} /> : a === 'habits' ? <QuitPage key={b ?? ''} id={b} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
       default: return <Dashboard go={go} />;
     }
   };
