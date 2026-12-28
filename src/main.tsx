@@ -4,12 +4,13 @@ import App from './App';
 import Lock from './components/Lock';
 import { initStore } from './lib/store';
 import { startSync } from './lib/sync';
-import { dailySnapshot, parseBackup, exportJSON } from './lib/backup';
+import { parseBackup, exportJSON } from './lib/backup';
+import { startBackups } from './lib/protect';
 import { todayKZ } from './lib/dates';
 import * as store from './lib/store';
 import './index.css';
 
-const VERSION = '10.14';
+const VERSION = '11.0';
 // Жаңа нұсқа алғаш ашылғанда, ештеңе өзгертпей тұрып толық көшірме жасалады
 async function beforeUpdate() {
   try {
@@ -25,7 +26,7 @@ initStore().then(
     await beforeUpdate();
     // Жеке нұсқаға салынған бастапқы тізім: бар немесе өшірілген жазбаларға тиіспейді
     try { const seed = document.getElementById('seed'); if (seed) store.writeRaw(parseBackup(seed.textContent!).filter((r) => !store.rawRecord(r.id)).map((r) => ({ ...r, dirty: true }))); } catch {}
-    startSync(); root.render(<Lock><App /></Lock>); void dailySnapshot().catch(() => {}); },
+    startSync(); root.render(<Lock><App /></Lock>); startBackups(); },
   () => root.render(<p style={{ padding: 24 }}>Дерекқор ашылмады. Жеке (private) режимнен шығып, бетті жаңартыңыз.</p>),
 );
 if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

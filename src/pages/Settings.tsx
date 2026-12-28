@@ -8,6 +8,8 @@ import { DEFAULTS, type Rec } from '../lib/types';
 import { todayKZ, isDate } from '../lib/dates';
 import { Card, Head, Tabs, DeleteButton } from '../components/ui';
 import { Safety } from '../components/Safety';
+import BackupCard, { HistoryCard } from '../components/BackupCard';
+import { isEncrypted, decrypt } from '../lib/protect';
 import schema from '../../supabase/schema.sql?raw';
 
 export default function Settings({ theme, setTheme, go }: { theme: string; setTheme: (t: string) => void; go: (p: string) => void }) {
@@ -17,6 +19,7 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
   const [start, setStart] = useState(term.start), [end, setEnd] = useState(term.end);
   const [msg, setMsg] = useState('');
   const [incoming, setIncoming] = useState<Rec[] | null>(null);
+  const [lockedFile, setLockedFile] = useState(''), [filePass, setFilePass] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const cfg = sync.getConfig();
   const [url, setUrl] = useState(cfg?.url ?? ''), [key, setKey] = useState(cfg?.key ?? '');
@@ -44,8 +47,12 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
   const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
-    try { setIncoming(parseBackup(await f.text())); setMsg(''); } catch { setIncoming(null); setMsg('Файл TASBOLAT көшірмесі емес немесе бүлінген. Ештеңе өзгерген жоқ.'); }
+    const text = await f.text();
+    if (isEncrypted(text)) { setIncoming(null); setLockedFile(text); return setMsg('Файл шифрланған. Құпиясөзін жазыңыз.'); }
+    open(text);
   };
+  const open = (text: string) => { try { setIncoming(parseBackup(text)); setLockedFile(''); setMsg(''); } catch { setIncoming(null); setMsg('Файл TASBOLAT көшірмесі емес немесе бүлінген. Ештеңе өзгерген жоқ.'); } };
+  const unlockFile = async (e: React.FormEvent) => { e.preventDefault(); try { open(await decrypt(lockedFile, filePass)); setFilePass(''); } catch { setMsg('Құпиясөз қате немесе файл бүлінген.'); } };
   const run = async (mode: 'merge' | 'replace') => {
     // импорт алдында қазіргі күйдің көшірмесі
     await store.saveSnapshot({ name: `${todayKZ()} импорт алдында`, json: exportJSON(), count }, true).catch(() => {});
@@ -75,6 +82,8 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
           <button className="btn primary">Сақтау</button>
         </form>
       </Card>
+      <BackupCard />
+      <HistoryCard />
       <Card title="Резервтік көшірме">
         <div className="flex flex-wrap gap-2">
           <button className="btn primary" onClick={download}><Download size={16} />JSON экспорттау</button>
@@ -82,6 +91,12 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
           <button className="btn" onClick={() => file.current?.click()}><Upload size={16} />Импорттау</button>
           <input id="import" ref={file} type="file" accept=".json,application/json" hidden onChange={pick} />
         </div>
+        {lockedFile && (
+          <form className="flex gap-2" onSubmit={unlockFile}>
+            <input id="dec" type="password" className="input min-w-0 flex-1" aria-label="Шифр құпиясөзі" value={filePass} onChange={(e) => setFilePass(e.target.value)} />
+            <button className="btn primary shrink-0">Ашу</button>
+          </form>
+        )}
         {incoming && (
           <div className="flex flex-col gap-2 rounded-xl bg-soft p-3">
             <p>Көшірмеде {incoming.filter((r) => !r.deleted).length} жазба (себетте: {incoming.filter((r) => r.deleted).length}). «Біріктіру» жаңарақ нұсқаны қалдырады.</p>

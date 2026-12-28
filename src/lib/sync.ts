@@ -5,6 +5,7 @@ import { DEFAULTS, normalize, type Rec } from './types';
 import { todayKZ } from './dates';
 import { exportJSON } from './backup';
 import { versions, keepVersions, clearVersions } from './versions';
+import { log } from './log';
 
 const CFG = 'tos:supabase', META = 'tos:sync';
 const read = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || '') as T; } catch { return d; } };
@@ -61,7 +62,7 @@ export function startSync() {
 export async function signIn(email: string, password: string, register: boolean) {
   if (!client) return 'Алдымен Supabase мәліметтерін сақтаңыз.';
   const { data, error } = register ? await client.auth.signUp({ email, password }) : await client.auth.signInWithPassword({ email, password });
-  if (error) return error.message;
+  if (error) { log('Аккаунтқа кіру сәтсіз'); return error.message; }
   if (register && !data.session) return 'Тіркелдіңіз. Поштаңыздағы растау сілтемесін басып, содан кейін кіріңіз.';
   return '';
 }
@@ -127,8 +128,17 @@ export async function syncNow(): Promise<void> {
     set({ last, error: '' });
   } catch (e: any) {
     set({ error: e?.message || 'Синхрондау қатесі' });
+    if (navigator.onLine) log('Синхрондау қатесі');
   } finally {
     running = false; set({ busy: false });
     if (again) { again = false; void syncNow(); }
   }
+}
+
+export interface HistoryRow { n: number; id: string; kind: string; data: any; updated_at: number; saved_at: string }
+export async function history(): Promise<HistoryRow[]> {
+  if (!client || !userId) throw new Error('Алдымен синхрондауға кіріңіз.');
+  const { data, error } = await client.from('records_history').select('n,id,kind,data,updated_at,saved_at').order('n', { ascending: false }).limit(100);
+  if (error) throw new Error('Серверден тарих алынбады. Интернетті тексеріңіз.');
+  return data as HistoryRow[];
 }

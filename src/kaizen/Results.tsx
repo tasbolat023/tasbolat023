@@ -7,6 +7,7 @@ import { MONTHS, longDate, shortDate } from '../lib/dates';
 import { Card, Drawer, Field, Empty, Stat } from '../components/ui';
 import { fold } from '../reflect/themes';
 import { CopyButton } from './parts';
+import { when } from '../lib/log';
 import { DKEYS, entries, digestSections, totals, asText, byDay, dayText, type Entry } from './results';
 
 const DIR = { problem: 'Проблеманы шешу', opt: 'Оптимизация' };
@@ -62,6 +63,7 @@ export function DayCards({ list, go }: { list: Entry[]; go: (p: string) => void 
                   <summary className="cursor-pointer text-sm font-semibold text-accent">Толығырақ</summary>
                   {DKEYS.slice(2).map(([k, l]) => <p key={k} className="mt-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]"><span className="text-mute">{l}: </span>{e.d[k] || '—'}</p>)}
                 </details>
+                <p className="text-xs text-mute">Жаңартылды: {when(store.rawRecord(e.id)?.updatedAt ?? 0)}</p>
                 <button className="btn self-start" onClick={() => setEdit(e.id)}><Pencil size={14} />Өзгерту</button>
               </div>
             ))}

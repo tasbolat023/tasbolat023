@@ -18,7 +18,7 @@ export function Safety() {
   const [snaps, setSnaps] = useState<store.Snapshot[]>([]);
   const [, refresh] = useState(0);
   const [msg, setMsg] = useState('');
-  const load = () => store.snapshots().then(setSnaps, () => {});
+  const load = () => store.snapshots().then((l) => setSnaps(l.sort((a, b) => (b.at ?? 0) - (a.at ?? 0))), () => {});
   useEffect(() => { void load(); }, []);
   const trash = store.allRecords().filter((r) => r.deleted && r.data && r.kind !== 'check' && r.kind !== 'edge' && r.kind !== 'qcost' && r.kind !== 'mver').sort((a, b) => b.updatedAt - a.updatedAt);
   const old = versions();
@@ -36,7 +36,7 @@ export function Safety() {
         </div>
       </Card>
       <Card title="Авто-көшірмелер">
-        <p className="muted">Күн сайын алғаш ашқанда жасалады, соңғы 14-і осы құрылғыда тұрады. Бұл JSON файлын бөлек сақтауды алмастырмайды.</p>
+        <p className="muted">Өзгеріс болса әр 5 минут сайын, оған қоса күндік, апталық, айлық көшірме жасалады. Апталық пен айлық архив өшірілмейді. Бәрі осы құрылғыда тұрады, сондықтан файлды бөлек сақтауды алмастырмайды.</p>
         {!snaps.length && <Empty>Әзірге көшірме жоқ.</Empty>}
         {snaps.map((s) => (
           <div key={s.name} className="row justify-between bg-soft">

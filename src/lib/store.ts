@@ -100,7 +100,8 @@ export function restore(id: string) {
 export const allRecords = () => [...map.values()];
 
 // Күндік авто-көшірмелер (осы құрылғыда)
-export interface Snapshot { name: string; json: string; count: number }
+export interface Snapshot { name: string; json: string; count: number; sha?: string; at?: number }
+export const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((x) => x.toString(16).padStart(2, '0')).join('');
 const request = <T,>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>) => new Promise<T>((ok, fail) => {
   const tx = db!.transaction(SNAP, mode), r = run(tx.objectStore(SNAP));
   tx.oncomplete = () => ok(r.result); tx.onabort = tx.onerror = () => fail(tx.error);
@@ -110,8 +111,11 @@ export async function saveSnapshot(snap: Snapshot, overwrite = false) {
   if (!db) return;
   const all = await snapshots();
   if (!overwrite && all.some((s) => s.name === snap.name)) return;
-  await request('readwrite', (s) => s.put(snap));
-  for (const old of all.filter((s) => s.name !== snap.name).slice(13)) await request('readwrite', (s) => s.delete(old.name));
+  const full = { ...snap, sha: await sha256(snap.json), at: Date.now() };
+  await request('readwrite', (s) => s.put(full));
+  // апталық, айлық архивтер мен соңғы көшірме ешқашан өшірілмейді; күндіктердің соңғы 30-ы қалады
+  const daily = all.filter((s) => s.name !== snap.name && /^\d{4}-/.test(s.name));
+  for (const old of daily.slice(29)) await request('readwrite', (s) => s.delete(old.name));
 }
 export const rawRecord = (id: string) => map.get(id);
 // синхрондау мен импорт үшін: уақыт белгісін өзгертпей жазу
