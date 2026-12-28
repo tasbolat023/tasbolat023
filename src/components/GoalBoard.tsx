@@ -11,6 +11,7 @@ import { Bar, Stepper } from './ui';
 type G = Goal & { id: string };
 export type BoardLevel = 'year' | 'quarter' | 'month' | 'week';
 const byPlace = (a: G, b: G) => (a.order || 1e9) - (b.order || 1e9) || a.deadline.localeCompare(b.deadline) || a.title.localeCompare(b.title);
+const TERM_COLORS = ['var(--accent)', 'var(--ok)', 'var(--warn)', '#8b5cf6'];
 const sunday = (d: string) => addDays(d, 6 - weekday(d));
 // апта мен айдың мақсатында жыл/ай датадан шығады
 export const withDate = (level: Goal['level'], d: string) =>
@@ -25,7 +26,7 @@ function columnsFor(level: BoardLevel, year: number, month: number, goals: G[], 
     create: { status: s, deadline: `${year}-12-31` }, move: () => ({ status: s }),
   }));
   if (level === 'quarter') { const t = cycles(year); return t.map((c) => ({
-    key: String(c.q), title: `${c.q}-цикл`, sub: `${shortDate(c.start).slice(0, 5)} – ${shortDate(c.end).slice(0, 5)}`,
+    key: String(c.q), title: `${c.q}-цикл`, sub: `${MONTHS[c.q * 3 - 3]} – ${MONTHS[c.q * 3 - 1]} · ${shortDate(c.start).slice(0, 5)}–${shortDate(c.end).slice(0, 5)}`,
     items: mine.filter((g) => g.year === year && g.quarter === c.q),
     create: { quarter: c.q, deadline: c.workEnd },
     // қолмен қойылған дата сақталады; бос не циклдің өз мерзімі болса ғана жаңа циклге ауысады
@@ -93,11 +94,7 @@ export default function GoalBoard({ level, year, go }: { level: BoardLevel; year
     );
   };
   const held = drag && goals.find((g) => g.id === drag.id);
-  return (
-    <>
-      {level === 'week' && <div className="self-start"><Stepper name="ай" label={MONTHS[month - 1]} onPrev={() => setMonth(month === 1 ? 12 : month - 1)} onNext={() => setMonth(month === 12 ? 1 : month + 1)} /></div>}
-      <div ref={root} data-vertical="" className={`grid items-start gap-3 sm:grid-cols-2 ${level === 'year' ? 'lg:grid-cols-3' : level === 'month' ? 'lg:grid-cols-3 xl:grid-cols-4' : level === 'week' ? 'lg:grid-cols-3 xl:grid-cols-5' : 'xl:grid-cols-4'}`}>
-        {cols.map((c) => {
+  const column = (c: Col) => {
           const items = [...c.items].sort(byPlace), rest = items.filter((g) => g.id !== drag?.id), nodes = items.map(card);
           if (drag && drag.listId === c.key) { const before = rest[drag.index]; nodes.splice(before ? items.indexOf(before) : items.length, 0, <div key="ph" className="shrink-0 rounded-xl border-2 border-dashed border-accent bg-accent-soft" style={{ height: drag.h }} />); }
           return (
@@ -111,6 +108,24 @@ export default function GoalBoard({ level, year, go }: { level: BoardLevel; year
                 <form onSubmit={(e) => add(e, c)} className="flex gap-2"><input autoFocus className="input" aria-label={`${c.title}: жаңа мақсат`} placeholder="Мақсат атауы" value={title} onChange={(e) => setTitle(e.target.value)} /><button className="btn primary">Қосу</button></form>
               ) : <button className="btn self-start !bg-transparent text-mute" aria-label={`${c.title}: қосу`} onClick={() => { setAdding(c.key); setTitle(''); }}><Plus size={16} />Қосу</button>}
             </section>
+          );
+        };
+  return (
+    <>
+      {level === 'week' && <div className="self-start"><Stepper name="ай" label={MONTHS[month - 1]} onPrev={() => setMonth(month === 1 ? 12 : month - 1)} onNext={() => setMonth(month === 12 ? 1 : month + 1)} /></div>}
+      {level === 'week' && <b className="text-accent">{Math.ceil(month / 3)}-тоқсан</b>}
+      <div ref={root} data-vertical="" className={`grid items-start gap-3 ${level === 'month' ? '' : level === 'year' ? 'sm:grid-cols-2 lg:grid-cols-3' : level === 'week' ? 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5' : 'sm:grid-cols-2 xl:grid-cols-4'}`}>
+        {level !== 'month' ? cols.map(column) : TERM_COLORS.map((color, i) => {
+          const months = cols.slice(i * 3, i * 3 + 3), terms = goals.filter((g) => g.level === 'quarter' && g.year === year && g.quarter === i + 1).sort(byPlace);
+          return (
+            <div key={i} data-term={i + 1} className="col-span-full flex flex-col gap-2 rounded-2xl border border-line bg-card p-2 sm:p-3" style={{ borderTop: `4px solid ${color}` }}>
+              <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
+                <h2 className="text-lg font-bold" style={{ color }}>{i + 1}-тоқсан</h2>
+                <span className="text-sm text-mute">{months[0].title} – {months[2].title} · {months.reduce((n, c) => n + c.items.length, 0)} айлық мақсат</span>
+                {terms.map((t) => <button key={t.id} className="rounded-md bg-soft px-2 py-1 text-left text-xs font-semibold [overflow-wrap:anywhere]" onClick={() => go('goals/' + t.id)}>◎ {t.title}</button>)}
+              </header>
+              <div className="grid items-start gap-2 sm:grid-cols-3">{months.map(column)}</div>
+            </div>
           );
         })}
         {drag && held && <div className="pointer-events-none fixed z-50 rotate-2 rounded-xl border border-accent bg-card p-3 font-bold shadow-xl" style={{ left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.w }}>{held.title}</div>}
