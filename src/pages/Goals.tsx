@@ -5,7 +5,7 @@ import { useList } from '../lib/store';
 import { MONTHS, cycles, shortDate, longDate, iso, daysInMonth, todayKZ, addDays } from '../lib/dates';
 import { DEFAULTS, STATUS, type Goal, type Task, type Status } from '../lib/types';
 import { progressOf, autoProgress } from '../lib/stats';
-import GoalBoard, { withDate } from '../components/GoalBoard';
+import GoalBoard, { startOf, withDate } from '../components/GoalBoard';
 import { Card, Head, Bar, Tabs, Empty, Drawer, DeleteButton, Stepper, useToday } from '../components/ui';
 
 type G = Goal & { id: string };
@@ -58,6 +58,7 @@ export function GoalForm({ id, preset, onDone }: { id?: string; preset: Partial<
         {g.level === 'month' && <label className="lbl">Ай<select id="g-m" className="input" value={g.month} onChange={(e) => { const next = { ...g, month: +e.target.value }; set({ month: next.month, deadline: deadlineFor(next) }); }}>{MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select></label>}
         {g.level !== 'year' && <label className="lbl">Байланысты мақсат
           <select id="g-parent" className="input" value={g.parentId ?? ''} onChange={(e) => set({ parentId: e.target.value || null })}><option value="">Байланыссыз</option>{parents.map((p) => <option key={p.id} value={p.id}>{LEVEL[p.level].split(' ')[0]}: {p.title}</option>)}</select></label>}
+        {g.level !== 'day' && <label className="lbl">Басталуы<input id="g-start" type="date" className="input" value={startOf(g)} onChange={(e) => set({ start: e.target.value })} /></label>}
         <label className="lbl">{g.level === 'day' ? 'Күні' : g.level === 'week' ? 'Апта соңы' : 'Мерзімі'}<input id="g-deadline" type="date" className="input" value={g.deadline} onChange={(e) => { const d = e.target.value; set(dated(g.level) && d ? { deadline: d, year: +d.slice(0, 4), month: +d.slice(5, 7) } : { deadline: d }); }} /></label>
         <label className="lbl">Күйі<select id="g-status" className="input" value={g.status} onChange={(e) => set({ status: e.target.value as Status })}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       </div>
@@ -123,7 +124,7 @@ export function GoalRow({ g, go, depth = 0 }: { g: G; go: (p: string) => void; d
     <button className="row flex-col !items-stretch text-left" style={{ marginLeft: depth * 16 }} onClick={() => go('goals/' + g.id)}>
       <span className="flex justify-between gap-2"><span className="min-w-0 break-words"><b>{g.title}</b></span><b className="tabular-nums">{pr}%</b></span>
       <Bar pct={pr} label={g.title} />
-      <span className="text-xs text-mute">{dated(g.level) ? '' : g.level === 'month' ? MONTHS[g.month - 1] + ' · ' : g.level === 'quarter' ? g.quarter + '-цикл · ' : g.category ? g.category + ' · ' : ''}{STATUS[g.status]} · мерзімі {shortDate(g.deadline)}</span>
+      <span className="text-xs text-mute">{dated(g.level) ? '' : g.level === 'month' ? MONTHS[g.month - 1] + ' · ' : g.level === 'quarter' ? g.quarter + '-цикл · ' : g.category ? g.category + ' · ' : ''}{STATUS[g.status]} · {g.level === 'day' ? 'күні ' : shortDate(startOf(g)) + ' – '}{shortDate(g.deadline)}</span>
     </button>
   );
 }
@@ -155,7 +156,8 @@ function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
           <Bar pct={pr} label="Прогресс" /><b>{pr}%</b>
           <label className="lbl">Жазбалар<textarea id="g-notes" className="input grow-area" rows={4} placeholder="Осында жазыңыз…" value={g.description} onChange={(e) => store.patch('goal', g.id, { description: e.target.value })} /></label>
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className="lbl">Мерзімі<input id="g-date" type="date" className="input" value={g.deadline} onChange={(e) => store.patch('goal', g.id, withDate(g.level, e.target.value))} /></label>
+            <label className="lbl">Басталуы<input id="g-start-date" type="date" className="input" value={startOf(g)} onChange={(e) => store.patch('goal', g.id, { start: e.target.value })} /></label>
+            <label className="lbl">Аяқталуы<input id="g-date" type="date" className="input" value={g.deadline} onChange={(e) => store.patch('goal', g.id, withDate(g.level, e.target.value))} /></label>
             <label className="lbl">Күйі<select id="g-state" className="input" value={g.status} onChange={(e) => store.patch('goal', g.id, { status: e.target.value as Status })}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             {g.level === 'quarter' && <label className="lbl">Цикл<select id="g-cycle" className="input" value={g.quarter} onChange={(e) => store.patch('goal', g.id, { quarter: +e.target.value, order: 0 })}>{cycles(g.year).map((c) => <option key={c.q} value={c.q}>{c.q}-цикл</option>)}</select></label>}
             {g.level === 'month' && <label className="lbl">Ай<select id="g-month" className="input" value={g.month} onChange={(e) => { const m = +e.target.value; store.patch('goal', g.id, { month: m, order: 0, deadline: iso(g.year, m, daysInMonth(g.year, m)) }); }}>{MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select></label>}

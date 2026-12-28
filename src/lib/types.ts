@@ -55,7 +55,7 @@ export interface QuitCost { quitId: string; from: string; amount: number }
 export interface QuitNote { quitId: string; date: string; tag: string; text: string }
 export interface Session { date: string; status: 'progress' | 'done'; minutes: number; step: number; fields: Record<string, string> }
 export interface Algorithm { title: string; category: string; fields: Record<string, string>; date: string; sessionDate: string | null }
-export interface Goal { order?: number; level: 'year' | 'quarter' | 'month' | 'week' | 'day'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
+export interface Goal { start?: string; order?: number; level: 'year' | 'quarter' | 'month' | 'week' | 'day'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
 export interface Task { title: string; due: string; done: boolean; goalId: string | null; note?: string }
 export interface Cycle { year: number; q: number; weeks: Record<string, { plan: string; result: string }>; problems: string; analysis: string; rest: Record<string, string> }
 // таңдаулы карточка; карточканың өз мазмұнына тиіспейді
@@ -75,7 +75,7 @@ export const DEFAULTS: DataMap = {
   entry: { date: '', type: 'Еркін заметка', text: '', fields: {} },
   session: { date: '', status: 'progress', minutes: 60, step: 0, fields: {} },
   algorithm: { title: '', category: '', fields: {}, date: '', sessionDate: null },
-  goal: { level: 'year', title: '', description: '', category: '', result: '', deadline: '', status: 'todo', progress: 0, parentId: null, quarter: 1, month: 1, year: 2027, why: '', current: 0, target: 0, unit: '', order: 0 },
+  goal: { level: 'year', title: '', description: '', category: '', result: '', deadline: '', status: 'todo', progress: 0, parentId: null, quarter: 1, month: 1, year: 2027, why: '', current: 0, target: 0, unit: '', order: 0, start: '' },
   task: { note: '', title: '', due: '', done: false, goalId: null },
   cycle: { year: 2027, q: 1, weeks: {}, problems: '', analysis: '', rest: {} },
   settings: { start: '2024-01-01', end: '2031-01-01' },

@@ -17,6 +17,9 @@ const sunday = (d: string) => addDays(d, 6 - weekday(d));
 export const withDate = (level: Goal['level'], d: string) =>
   level === 'year' || level === 'quarter' || !d ? { deadline: d } : { deadline: d, year: +d.slice(0, 4), month: +d.slice(5, 7) };
 
+// басталу күні қолмен қойылмаса, кезеңнің бірінші күні көрсетіледі
+export const startOf = (g: Goal) => g.start || (g.level === 'year' ? iso(g.year, 1, 1) : g.level === 'quarter' ? cycles(g.year)[g.quarter - 1].start : g.level === 'month' ? iso(g.year, g.month, 1)
+  : !isDate(g.deadline) ? '' : g.level === 'week' ? addDays(sunday(g.deadline), -6) : g.deadline);
 interface Col { key: string; title: string; sub?: string; items: G[]; create: Partial<Goal>; move: (g: G) => Partial<Goal>; extra?: React.ReactNode }
 
 // галочка қойылса — орындалды; алынса — қайта жұмысқа
@@ -70,8 +73,9 @@ export default function GoalBoard({ level, year, go }: { level: BoardLevel; year
     if (!g || !col) return;
     const rest = col.items.filter((x) => x.id !== id).sort(byPlace);
     rest.splice(index, 0, g);
-    rest.forEach((x, i) => store.patch('goal', x.id, x.id === id ? { order: i + 1, ...col.move(g) } : { order: i + 1 }));
+    rest.forEach((x, i) => store.patch('goal', x.id, x.id === id ? { order: i + 1, ...shifted(g, col.move(g)) } : { order: i + 1 }));
   };
+  const shifted = (g: G, p: Partial<Goal>) => ((p.deadline !== undefined && p.deadline !== g.deadline) ? { ...p, start: '' } : p);
   const { root, drag, clicked } = useDrag((d) => move(d.id, d.listId, d.index));
   const [adding, setAdding] = useState(''), [title, setTitle] = useState('');
   const add = (e: React.FormEvent, c: Col) => {
@@ -97,9 +101,14 @@ export default function GoalBoard({ level, year, go }: { level: BoardLevel; year
         {g.status === 'done' && (level === 'month' || level === 'quarter') && <span className="text-xs font-semibold text-ok">{level === 'month' ? `${Math.ceil(g.month / 3)}-тоқсан · ${MONTHS[g.month - 1]}` : `${g.quarter}-цикл`}</span>}
         {parent && <span className="self-start rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">↑ {parent.title}</span>}
         <span className="text-xs text-mute">{below.map(([l, name]) => `${n(l)} ${name} · `).join('')}пункт {own.filter((t) => t.done).length}/{own.length}</span>
-        <label className="flex items-center gap-1.5 text-xs text-mute" onClick={(e) => e.stopPropagation()}><CalendarDays size={14} />
-          <input type="date" aria-label={'Мерзімі: ' + g.title} className="bg-transparent" value={g.deadline} onChange={(e) => store.patch('goal', g.id, withDate(level, e.target.value))} />
-        </label>
+        <div className="flex flex-col gap-0.5 text-xs text-mute" onClick={(e) => e.stopPropagation()}>
+          <label className="flex items-center gap-1.5"><CalendarDays size={14} /><span className="w-16">Басталуы</span>
+            <input type="date" aria-label={'Басталуы: ' + g.title} className="min-w-0 bg-transparent" value={startOf(g)} onChange={(e) => store.patch('goal', g.id, { start: e.target.value })} />
+          </label>
+          <label className="flex items-center gap-1.5"><CalendarDays size={14} /><span className="w-16">Аяқталуы</span>
+            <input type="date" aria-label={'Мерзімі: ' + g.title} className="min-w-0 bg-transparent" value={g.deadline} onChange={(e) => store.patch('goal', g.id, withDate(level, e.target.value))} />
+          </label>
+        </div>
       </div>
     );
   };

@@ -46,6 +46,7 @@ for (const span of ['week', 'month', 'quarter']) {
   if (!(await page.locator('[aria-label="Қорытынды мәтіні"]').count())) await page.click('[aria-label="Алдыңғы кезең"]');
   const box = page.locator('[aria-label="Қорытынды мәтіні"]'); assert.match(await box.inputValue(), /күн жазылды/);
   await box.fill('Өзім жазған ' + span); await page.reload();
+  await page.waitForSelector('[aria-label="Алдыңғы кезең"]');
   if (!(await box.count())) await page.click('[aria-label="Алдыңғы кезең"]');
   assert.equal(await box.inputValue(), 'Өзім жазған ' + span);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), span);
