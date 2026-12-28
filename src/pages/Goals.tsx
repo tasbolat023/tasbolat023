@@ -5,6 +5,7 @@ import { useList } from '../lib/store';
 import { MONTHS, cycles, shortDate, longDate, iso, daysInMonth, todayKZ, addDays } from '../lib/dates';
 import { DEFAULTS, STATUS, type Goal, type Task, type Status } from '../lib/types';
 import { progressOf, autoProgress, shareOf } from '../lib/stats';
+import { AddEnglish, EnglishPanel } from '../components/English';
 import ShiftAsk, { patchGoal } from '../components/ShiftAsk';
 import { UP, fits, sunday, weeksIn } from '../lib/goals';
 import GoalBoard, { startOf, withDate } from '../components/GoalBoard';
@@ -112,6 +113,8 @@ export function TaskList({ tasks, goalId, defaultDue = '', showGoal, noAdd }: { 
               <input type="date" aria-label="Мерзімі" className="bg-transparent" value={t.due} onChange={(e) => store.patch('task', t.id, { due: e.target.value })} />
               {showGoal && goals.find((g) => g.id === t.goalId)?.title}
             </span>
+            {!!t.minutes && <label className="mt-1 flex items-center gap-2 text-xs text-mute">Нақты уақыт
+              <input type="number" min={0} inputMode="numeric" className="input !min-h-[32px] w-20 !py-1" aria-label={'Нақты минут: ' + t.title} placeholder={t.done ? String(t.minutes) : '0'} value={t.spent || ''} onChange={(e) => store.patch('task', t.id, { spent: Math.max(0, Number(e.target.value)) })} />мин</label>}
             <textarea className="input mt-1 w-full text-sm" rows={t.note ? 2 : 1} aria-label={'Комментарий: ' + t.title} placeholder="Комментарий…" value={t.note ?? ''} onChange={(e) => store.patch('task', t.id, { note: e.target.value })} />
           </span>
           <DeleteButton label="" onDelete={() => store.remove(t.id)} />
@@ -204,6 +207,7 @@ function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
           {g.result && <p className="whitespace-pre-wrap break-words"><span className="text-mute">Нәтиже: </span>{g.result}</p>}
           {g.target > 0 && <p><span className="text-mute">Өлшем: </span>{g.current} / {g.target} {g.unit}</p>}
           <button className="btn self-start" onClick={() => setEdit(true)}>Өзгерту</button>
+          <EnglishPanel g={g} />
           {(DOWN[g.level].length > 0 || kids.length > 0) && (
             <div className="flex flex-col gap-2">
               <h3 className="font-semibold">Байланысты мақсаттар</h3>
@@ -236,6 +240,7 @@ export default function Goals({ arg, go }: { arg?: string; go: (p: string) => vo
       <Tabs value={tab} onChange={(t) => { setTab(t); setForm(false); }} items={[['year', 'Жылдық'], ['quarter', 'Тоқсандық'], ['month', 'Айлық'], ['week', 'Апталық'], ['day', 'Күнделікті']]} />
       {tab !== 'day' && (form ? <Card title={'Жаңа: ' + LEVEL[tab]}><GoalForm preset={{ level: tab, year }} onDone={() => setForm(false)} /></Card>
         : <button className="btn primary self-start" onClick={() => setForm(true)}><Plus size={16} />{LEVEL[tab]} қосу</button>)}
+      {tab === 'year' && year === 2027 && !form && <AddEnglish />}
       {tab !== 'day' ? <GoalBoard key={tab + year} level={tab} year={year} go={go} /> : (
         <>
           <Card title="Күнделікті әрекеттер"><TaskList tasks={tasks.filter((t) => !t.done)} showGoal />
