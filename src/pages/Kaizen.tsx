@@ -12,7 +12,8 @@ import Results, { DayCards, useEntries } from '../kaizen/Results';
 import { Choose, ImproveList, ImproveSession } from '../kaizen/Improve';
 import { WorkBoard } from '../kaizen/WorkBoard';
 import { CATS, PSTATUS, sessionStats, heldStats, hours, isSolved, type S } from '../kaizen/model';
-import { ProblemRow, ProblemView, ResourceList, addProblem } from '../kaizen/parts';
+import { ProblemRow, ProblemView, ResourceList, addProblem, CopyButton } from '../kaizen/parts';
+import { asText } from '../kaizen/results';
 
 type Go = (p: string) => void;
 const span = (s: 'month', a: string): [string, string] => range(s, a);
@@ -74,6 +75,7 @@ function Home({ today, go }: { today: string; go: Go }) {
       <p className="muted">Қою жасыл: аяқталған. Ашық жасыл: аяқталмаған. Күнді басса, сол күннің жазбасы ашылады.</p>
       <h2 className="font-semibold">Осы айдағы нәтижелер</h2>
       {!records.length && <Empty>Бұл айда сессия жоқ.</Empty>}
+      {records.length > 0 && <CopyButton label="Бәрін көшіру" done="Көшірілді." text={() => asText(spanLabel('month', from), records)} />}
       <DayCards list={records} go={go} />
       {solved.length > 0 && <><h2 className="font-semibold">Шешілген проблемалар</h2>{solved.map((p) => <ProblemRow key={p.id} p={p} onOpen={setOpen} />)}</>}
       <button className="btn self-start" onClick={() => go('kaizen/stats')}>Толық аналитика</button>
