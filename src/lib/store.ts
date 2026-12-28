@@ -132,3 +132,6 @@ export function useList<K extends Kind>(kind: K) {
   }, [v, kind]);
 }
 export function useRec<K extends Kind>(id: string) { useVersion(); return get<K>(id); }
+export function list<K extends Kind>(kind: K): (DataMap[K] & { id: string })[] {
+  return [...map.values()].filter((r) => r.kind === kind && !r.deleted).map((r) => ({ ...(r.data as DataMap[K]), id: r.id }));
+}

@@ -1,16 +1,42 @@
-import { calQuarter, parse, cycles, addDays, weekday } from './dates';
+import { calQuarter, parse, cycles, addDays, weekday, isDate } from './dates';
+import { sunday, weeksIn } from './goals';
 import type { Goal, Task, Habit, Check } from './types';
 type G = Goal & { id: string }; type T = Task & { id: string };
 
-// Бағынышты элементі болса прогресс солардан есептеледі, болмаса қолмен енгізілгені
-export function progressOf(g: G, goals: G[], tasks: T[]): number {
+// Жыл — 4 тоқсан, тоқсан — 3 ай, ай — апталар бойынша есептеледі: бос кезең 0%.
+// Апта мен күнде әр әрекет бір рет саналады. Бағыныштысы жоқ болса — қолмен енгізілгені.
+const mean = (n: number[]) => n.reduce((a, b) => a + b, 0) / n.length;
+function slotOf(g: G, k: G): string {
+  if (g.level === 'year') return String(k.level === 'quarter' ? k.quarter : Math.ceil(k.month / 3));
+  const end = k.level === 'week' && isDate(k.deadline) ? sunday(k.deadline) : '';
+  if (g.level === 'quarter') return String(end ? +end.slice(5, 7) : k.month);
+  return end || k.id;
+}
+function slotsOf(g: G): string[] {
+  if (g.level === 'year') return ['1', '2', '3', '4'];
+  if (g.level === 'quarter') return [1, 2, 3].map((i) => String((g.quarter - 1) * 3 + i));
+  return weeksIn(g.year, g.month);
+}
+function raw(g: G, goals: G[], tasks: T[], zero: string): number {
+  if (g.id === zero) return 0;
   if (g.status === 'done') return 100;
   const kids = goals.filter((x) => x.parentId === g.id && x.level !== g.level);
-  const own = tasks.filter((t) => t.goalId === g.id);
+  const own = tasks.filter((t) => t.goalId === g.id).map((t) => (t.done ? 100 : 0));
   const metric = g.target > 0 ? [Math.min(100, Math.max(0, Math.round((g.current / g.target) * 100)))] : [];
-  const parts = [...kids.map((k) => progressOf(k, goals, tasks)), ...own.map((t) => (t.done ? 100 : 0)), ...metric];
-  return parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : g.progress;
+  const periodic = g.level === 'year' || g.level === 'quarter' || g.level === 'month';
+  let parts = [...kids.map((k) => raw(k, goals, tasks, zero)), ...own, ...metric];
+  if (periodic && kids.length) {
+    const slots = [...new Set([...slotsOf(g), ...kids.map((k) => slotOf(g, k))])];
+    const periods = mean(slots.map((s) => { const v = kids.filter((k) => slotOf(g, k) === s).map((k) => raw(k, goals, tasks, zero)); return v.length ? mean(v) : 0; }));
+    parts = [periods, ...(own.length ? [mean(own)] : []), ...metric];
+  }
+  return parts.length ? mean(parts) : g.progress;
 }
+export function progressOf(g: G, goals: G[], tasks: T[]): number {
+  return Math.round(raw(g, goals, tasks, ''));
+}
+// бұл мақсат жоғарғы мақсатқа қанша пайыз қосып тұр
+export const shareOf = (child: G, parent: G, goals: G[], tasks: T[]) => Math.round((raw(parent, goals, tasks, '') - raw(parent, goals, tasks, child.id)) * 10) / 10;
 export const autoProgress = (g: G, goals: G[], tasks: T[]) => goals.some((x) => x.parentId === g.id) || tasks.some((t) => t.goalId === g.id);
 export const average = (n: number[]) => (n.length ? Math.round(n.reduce((a, b) => a + b, 0) / n.length) : null);
 

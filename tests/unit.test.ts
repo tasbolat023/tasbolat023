@@ -51,7 +51,11 @@ test('мақсат иерархиясының прогресі', () => {
   const g = (id: string, level: any, parentId: string | null) => ({ id, level, parentId, title: id, status: 'todo' as const, progress: 10, year: 2027, quarter: 1, month: 2, description: '', category: '', result: '', deadline: '' });
   const goals = [g('y', 'year', null), g('q', 'quarter', 'y'), g('m', 'month', 'q')];
   const tasks = [{ id: '1', title: '', due: '', done: true, goalId: 'm' }, { id: '2', title: '', due: '', done: false, goalId: 'm' }];
-  assert.equal(progressOf(goals[0], goals, tasks), 50);
+  // ай 50% → тоқсанның 3 айының біреуі → жылдың 4 тоқсанының біреуі
+  assert.deepEqual(goals.map((x) => progressOf(x, goals, tasks)), [4, 17, 50]);
+  // бір аптаның толық орындалуы жоғарғыларды 100% етпейді
+  const w = [...goals, { ...g('w', 'week', 'm'), deadline: '2027-02-07', status: 'done' as const }];
+  assert.deepEqual(w.map((x) => progressOf(x, w, [])), [2, 8, 25, 100]);
   assert.equal(goalsIn(goals, 'month', '2027-02-01', '2027-02-28').length, 1);
   assert.equal(goalsIn(goals, 'quarter', '2027-04-01', '2027-06-30').length, 0);
 });

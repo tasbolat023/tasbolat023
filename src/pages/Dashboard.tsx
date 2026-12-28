@@ -19,7 +19,16 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
   const month = today.startsWith(String(planYear)) ? parse(today).m : 1;
   const mGoals = goals.filter((g) => g.level === 'month' && g.year === planYear && g.month === month);
   const pct = (list: typeof goals) => { const v = average(list.map((g) => progressOf(g, goals, tasks))); return v === null ? '—' : v + '%'; };
-  const upcoming = tasks.filter((t) => !t.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9')).slice(0, 6);
+  const open = tasks.filter((t) => !t.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  const now = open.filter((t) => t.due && t.due <= today), later = open.filter((t) => !t.due || t.due > today).slice(0, Math.max(0, 6 - now.length));
+  const oldDay = goals.filter((g) => g.level === 'day' && g.status !== 'done' && g.deadline && g.deadline <= today);
+  const action = (t: (typeof tasks)[number]) => (
+    <label key={t.id} className="row">
+      <input type="checkbox" className="h-5 w-5 shrink-0" checked={false} onChange={() => patch('task', t.id, { done: true })} />
+      <span className="min-w-0 flex-1"><span className="block truncate">{t.title}</span>{goals.some((g) => g.id === t.goalId) && <span className="block truncate text-xs text-mute">↑ {goals.find((g) => g.id === t.goalId)!.title}</span>}</span>
+      {t.due && <span className={`text-xs ${t.due < today ? 'text-bad' : 'text-mute'}`}>{shortDate(t.due)}</span>}
+    </label>
+  );
   const goalList = (list: typeof goals) => list.slice(0, 5).map((g) => {
     const pr = progressOf(g, goals, tasks);
     const mine = tasks.filter((t) => t.goalId === g.id), open = openGoal === g.id;
@@ -59,14 +68,11 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
         <Card title={`${quarter}-цикл мақсаттары`} action={more('cycle/' + quarter)}>
           {qGoals.length ? goalList(qGoals) : <Empty>Тоқсандық мақсат әлі жоқ. Цикл {shortDate(cy[quarter - 1].start)} басталады.</Empty>}
         </Card>
-        <Card title="Жақын тапсырмалар" action={more('goals/tasks')}>
-          {upcoming.length ? upcoming.map((t) => (
-            <label key={t.id} className="row">
-              <input type="checkbox" className="h-5 w-5" checked={false} onChange={() => patch('task', t.id, { done: true })} />
-              <span className="min-w-0 flex-1 truncate">{t.title}</span>
-              {t.due && <span className={`text-xs ${t.due < today ? 'text-bad' : 'text-mute'}`}>{shortDate(t.due)}</span>}
-            </label>
-          )) : <Empty>Ашық тапсырма жоқ.</Empty>}
+        <Card title="Бүгін" action={more('goals/tasks')}>
+          {oldDay.map((g) => <label key={g.id} className="row"><input type="checkbox" className="h-5 w-5 shrink-0" checked={false} onChange={() => patch('goal', g.id, { status: 'done' })} /><span className="min-w-0 flex-1 truncate">{g.title}</span></label>)}
+          {now.map(action)}
+          {!now.length && !oldDay.length && <Empty>Бүгінге әрекет жоқ.</Empty>}
+          {later.length > 0 && <><b className="text-sm text-mute">Алда</b>{later.map(action)}</>}
         </Card>
       </div>
     </>

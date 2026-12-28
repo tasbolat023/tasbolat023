@@ -7,6 +7,7 @@ import type { Cycle } from '../lib/types';
 import { progressOf, average } from '../lib/stats';
 import { Card, Head, Field, Stat, Tabs, Empty, useToday } from '../components/ui';
 import { GoalForm, GoalRow } from './Goals';
+import { sunday } from '../lib/goals';
 
 const REST: [string, string][] = [['wins', 'Бұл циклда не жетістікке жеттім?'], ['lessons', 'Қандай сабақ алдым?'], ['rest', 'Қалай демаламын және қалпыма келемін?'], ['next', 'Келесі циклге дайындық']];
 const empty = (c: Cycle) => !c.problems.trim() && !c.analysis.trim() && !Object.values(c.rest).some((v) => v.trim()) && !Object.values(c.weeks).some((w) => w.plan.trim() || w.result.trim());
@@ -62,6 +63,7 @@ export default function CyclePage({ q, year, rest, go }: { q: number; year: numb
               return (
                 <details key={w.n} className={`rounded-xl border p-3 ${now ? 'border-accent' : 'border-line'}`} open={now || undefined}>
                   <summary className="cursor-pointer font-semibold">{w.n}-апта <span className="font-normal text-mute">{shortDate(w.start).slice(0, 5)}–{shortDate(w.end).slice(0, 5)}{d?.result ? ' · нәтиже бар' : d?.plan ? ' · жоспар бар' : ''}</span></summary>
+                  {goals.filter((g) => g.level === 'week' && g.deadline && sunday(g.deadline) === w.end).map((g) => <div key={g.id} className="mt-2"><GoalRow g={g} go={go} /></div>)}
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
                     <Field id={`plan-${w.n}`} label="Жоспар" rows={3} value={d?.plan ?? ''} onChange={(v) => week(w.n, 'plan', v)} />
                     <Field id={`result-${w.n}`} label="Нәтиже" rows={3} value={d?.result ?? ''} onChange={(v) => week(w.n, 'result', v)} />

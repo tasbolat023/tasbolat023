@@ -5,6 +5,8 @@ import { useList } from '../lib/store';
 import { MONTHS, addDays, cycles, daysInMonth, iso, isDate, shortDate, todayKZ, weekday } from '../lib/dates';
 import { DEFAULTS, STATUS, type Goal, type Status } from '../lib/types';
 import { progressOf } from '../lib/stats';
+import { sunday } from '../lib/goals';
+import { patchGoal } from './ShiftAsk';
 import { useDrag } from '../trello/useDrag';
 import { Bar, Stepper } from './ui';
 
@@ -12,7 +14,6 @@ type G = Goal & { id: string };
 export type BoardLevel = 'year' | 'quarter' | 'month' | 'week';
 const byPlace = (a: G, b: G) => (a.order || 1e9) - (b.order || 1e9) || a.deadline.localeCompare(b.deadline) || a.title.localeCompare(b.title);
 const TERM_COLORS = ['var(--accent)', 'var(--ok)', 'var(--warn)', '#8b5cf6'];
-const sunday = (d: string) => addDays(d, 6 - weekday(d));
 // апта мен айдың мақсатында жыл/ай датадан шығады
 export const withDate = (level: Goal['level'], d: string) =>
   level === 'year' || level === 'quarter' || !d ? { deadline: d } : { deadline: d, year: +d.slice(0, 4), month: +d.slice(5, 7) };
@@ -73,7 +74,7 @@ export default function GoalBoard({ level, year, go }: { level: BoardLevel; year
     if (!g || !col) return;
     const rest = col.items.filter((x) => x.id !== id).sort(byPlace);
     rest.splice(index, 0, g);
-    rest.forEach((x, i) => store.patch('goal', x.id, x.id === id ? { order: i + 1, ...shifted(g, col.move(g)) } : { order: i + 1 }));
+    rest.forEach((x, i) => x.id === id ? patchGoal(x.id, { order: i + 1, ...shifted(g, col.move(g)) }) : store.patch('goal', x.id, { order: i + 1 }));
   };
   const shifted = (g: G, p: Partial<Goal>) => ((p.deadline !== undefined && p.deadline !== g.deadline) ? { ...p, start: '' } : p);
   const { root, drag, clicked } = useDrag((d) => move(d.id, d.listId, d.index));
@@ -106,7 +107,7 @@ export default function GoalBoard({ level, year, go }: { level: BoardLevel; year
             <input type="date" aria-label={'Басталуы: ' + g.title} className="min-w-0 bg-transparent" value={startOf(g)} onChange={(e) => store.patch('goal', g.id, { start: e.target.value })} />
           </label>
           <label className="flex items-center gap-1.5"><CalendarDays size={14} /><span className="w-16">Аяқталуы</span>
-            <input type="date" aria-label={'Мерзімі: ' + g.title} className="min-w-0 bg-transparent" value={g.deadline} onChange={(e) => store.patch('goal', g.id, withDate(level, e.target.value))} />
+            <input type="date" aria-label={'Мерзімі: ' + g.title} className="min-w-0 bg-transparent" value={g.deadline} onChange={(e) => patchGoal(g.id, withDate(level, level === 'week' && e.target.value ? sunday(e.target.value) : e.target.value))} />
           </label>
         </div>
       </div>

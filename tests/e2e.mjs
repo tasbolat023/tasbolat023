@@ -74,15 +74,15 @@ assert.equal(await page.locator('[role=dialog] input[type=checkbox]').count(), 2
 await nav(page, 'goals');
 await page.click('text=Жылдық мақсат қосу'); await page.fill('#g-title', 'Ағылшынша еркін сөйлеу'); await page.click('button:text-is("Сақтау")');
 await page.click('main >> text=Ағылшынша еркін сөйлеу');
-await page.click('text=Тоқсандық мақсат қосу'); await page.fill('#g-title', 'A2 деңгейі'); await page.click('[role=dialog] button:text-is("Сақтау")');
-await page.click('[role=dialog] >> text=A2 деңгейі');
-await page.click('text=Айлық мақсат қосу'); await page.fill('#g-title', '300 сөз'); await page.click('[role=dialog] button:text-is("Сақтау")');
-await page.click('[role=dialog] >> text=300 сөз');
+await page.click('button:has-text("Тоқсандық мақсат қосу")'); await page.fill('#g-title', 'A2 деңгейі'); await page.click('[role=dialog] button:text-is("Сақтау")');
+await page.click('[role=dialog] button.row:has-text("A2 деңгейі")');
+await page.click('button:has-text("Айлық мақсат қосу")'); await page.fill('#g-title', '300 сөз'); await page.click('[role=dialog] button:text-is("Сақтау")');
+await page.click('[role=dialog] button.row:has-text("300 сөз")');
 await page.waitForSelector('[role=dialog] >> text=Айлық мақсат ·');
 for (const t of ['100 сөз', '200 сөз']) { await page.fill('#task-title', t); await page.press('#task-title', 'Enter'); }
 await page.click('[role=dialog] input[type=checkbox][aria-label="100 сөз"]');
 await nav(page, 'goals');
-assert.match(await page.innerText('main'), /Ағылшынша еркін сөйлеу\s*50%/); ok('Жыл → Тоқсан → Ай → Тапсырма байланысы, прогресс 50%');
+assert.match(await page.innerText('main'), /Ағылшынша еркін сөйлеу\s*4%/); ok('Жыл → Тоқсан → Ай → Тапсырма байланысы, прогресс 4% (кезең бойынша)');
 await nav(page, 'cycle/1'); await page.locator('summary').first().click(); await page.fill('#plan-1', 'Күнде 10 сөз');
 await nav(page, 'cycle/1/2027/rest'); await page.fill('#rest-wins', 'Үлгердім'); await nav(page, 'cycle/1/2027');
 await page.locator('summary').first().click(); assert.equal(await page.inputValue('#plan-1'), 'Күнде 10 сөз'); ok('12+1 цикл және 13-апта');
