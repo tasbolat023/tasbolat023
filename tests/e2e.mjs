@@ -60,7 +60,7 @@ await stepTo('4. Ресурстар'); await page.click('text=Жеке алго�
 await stepTo('5. Қорытынды');
 assert.match(await page.locator('[data-counts]').innerText(), /Оқиға\s*2[\s\S]*Проблема\s*1[\s\S]*Шешім\s*1[\s\S]*Алгоритм\s*2[\s\S]*Ереже\s*1/);
 await page.fill('#minutes', '90'); await page.click('text=Сессияны аяқтау'); await page.waitForSelector('[data-month-stats]'); assert.equal(await page.locator('text=Осы айдағы алгоритмдер').count(), 0);
-await page.evaluate(() => { location.hash = '#/kaizen/results'; }); await page.waitForSelector('[data-day="2027-01-15"]');
+await page.evaluate(() => { location.hash = '#/kaizen/results'; }); await page.selectOption('#r-year', '2027'); await page.waitForSelector('[data-day="2027-01-15"]');
 assert.match(await page.locator('[data-day="2027-01-15"]').innerText(), /Проблеманы шешу[\s\S]*Аяқталған/); ok('Kaizen Hour: сессия, проблема, алгоритм, ресурс, қорытынды');
 await nav(page, 'kaizen/2027-01-16'); await page.fill('#k1', 'бітпеген'); await stepTo('2. Проблемалар');
 await page.fill('[aria-label="Жаңа проблема"]', 'Тағы таңертең кеш тұрдым'); await page.press('[aria-label="Жаңа проблема"]', 'Enter');
