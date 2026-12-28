@@ -180,6 +180,8 @@ function Analytics({ today, go }: { today: string; go: Go }) {
 }
 function Library() {
   const algorithms = useList('algorithm');
+  const [col, setCol] = useState<'alg' | 'rule'>('alg');
+  const rules = useList('resource').length;
   const [q, setQ] = useState(''), [form, setForm] = useState(false), [open, setOpen] = useState<string | null>(null), [cat, setCat] = useState('');
   const cats = [...new Set(algorithms.map((a) => a.category).filter(Boolean))].sort();
   const needle = q.trim().toLowerCase();
@@ -188,20 +190,28 @@ function Library() {
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <input id="asearch" type="search" className="input min-w-0 flex-1" placeholder="Алгоритм іздеу…" aria-label="Іздеу" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input id="asearch" type="search" className="input min-w-0 flex-1 basis-full sm:basis-0" placeholder="Алгоритм мен ереже іздеу…" aria-label="Іздеу" value={q} onChange={(e) => setQ(e.target.value)} />
         <select id="acat" aria-label="Санат" className="input !w-auto" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">Барлық санат</option>{cats.map((c) => <option key={c}>{c}</option>)}</select>
         <button className="btn primary" onClick={() => setForm(true)}><Plus size={16} />Жаңа алгоритм</button>
       </div>
       {form && <AlgorithmForm onDone={() => setForm(false)} />}
+      <div className="grid grid-cols-2 gap-2 lg:hidden" role="tablist" aria-label="Колонка">
+        {([['alg', `Алгоритмдер (${algorithms.length})`], ['rule', `Ережелер (${rules})`]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={col === k} className={'btn justify-center' + (col === k ? ' primary' : '')} onClick={() => setCol(k)}>{l}</button>)}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <section aria-label="Алгоритмдер" className={'min-w-0 flex-col gap-3 lg:flex ' + (col === 'alg' ? 'flex' : 'hidden')}>
+      <h2 className="hidden font-semibold lg:block">Алгоритмдер ({list.length})</h2>
       {!list.length && <Empty>Алгоритм жоқ. Kaizen Session ішінде немесе осы жерде жасаңыз.</Empty>}
-      <div className="grid gap-3 md:grid-cols-2">
         {list.map((a) => (
           <button key={a.id} className="card !gap-1 text-left" onClick={() => setOpen(a.id)}>
             <b className="break-words">{a.title}</b><p className="muted line-clamp-2">{a.fields.problem || a.fields.do || a.fields.note}</p><p className="text-xs text-mute">{a.category ? a.category + ' · ' : ''}{shortDate(a.date)}</p>
           </button>
         ))}
+      </section>
+      <section aria-label="Ережелер" className={'min-w-0 flex-col gap-3 lg:flex ' + (col === 'rule' ? 'flex' : 'hidden')}>
+        <ResourceList q={q} />
+      </section>
       </div>
-      <ResourceList q={q} />
       {current && <AlgorithmView a={current} onClose={() => setOpen(null)} />}
     </>
   );

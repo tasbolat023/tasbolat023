@@ -128,7 +128,7 @@ export function ResourceList({ q = '' }: { q?: string }) {
   const list = resources.filter((r) => (!type || r.type === type) && (r.title + '\n' + r.text).toLowerCase().includes(needle)).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
   return (
     <>
-      <h2 className="font-semibold">Ережелер мен басқа ресурстар ({list.length})</h2>
+      <h2 className="font-semibold">Ережелер ({list.length})</h2>
       <select aria-label="Ресурс түрі бойынша сүзу" className="input" value={type} onChange={(e) => setType(e.target.value)}><option value="">Барлық түрі</option>{RTYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
       {!list.length && <Empty>Ереже, әдет, инсайт проблеманың ішінен қосылады.</Empty>}
       {list.map((r) => <ResourceItem key={r.id} r={r} />)}
