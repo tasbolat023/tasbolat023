@@ -5,6 +5,7 @@ import * as store from '../lib/store';
 import { DEFAULTS, type Quit, type QuitCost, type QuitRelapse, type QuitNote } from '../lib/types';
 import { MONTHS, shortDate, isDate } from '../lib/dates';
 import { DAY, localDate, localTime, toMs, periods, length, fullDays, split, costOn, savings, sum, span, inSpan, type Span } from '../lib/quit';
+import { Slips } from '../components/Slips';
 import { useLang, type T } from '../lib/lang';
 import { Card, Head, Stat, Tabs, Stepper, Empty, DeleteButton } from '../components/ui';
 
@@ -233,6 +234,7 @@ function Detail({ row, t, go }: { row: Row; t: T; go: (p: string) => void }) {
         <p className="muted">{t('Қазіргі кезең басталды', 'Текущий период с')}: {dt(row.current.from)}</p>
         {q.note && <p className="whitespace-pre-wrap break-words text-sm">{q.note}</p>}
       </section>
+      <Slips quitId={q.id} title={q.title} icon={q.icon} t={t} />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label={t('Үздік нәтиже', 'Лучший результат')} value={dur(row.best, t)} />
         <Stat label={t('Барлық ұстамдылық', 'Всего воздержания')} value={dur(row.ps.reduce((a, p) => a + length(p), 0), t)} />
