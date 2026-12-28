@@ -53,7 +53,7 @@ export interface Quit { title: string; icon: string; color: string; description:
 export interface QuitRelapse { quitId: string; at: string; reason: string }
 export interface QuitCost { quitId: string; from: string; amount: number }
 export interface QuitNote { quitId: string; date: string; tag: string; text: string }
-export interface Session { date: string; status: 'progress' | 'done'; minutes: number; step: number; fields: Record<string, string> }
+export interface Session { date: string; status: 'progress' | 'done'; minutes: number; step: number; fields: Record<string, string>; digest: Record<string, string> }
 export interface Algorithm { title: string; category: string; fields: Record<string, string>; date: string; sessionDate: string | null }
 export interface Goal { start?: string; order?: number; level: 'year' | 'quarter' | 'month' | 'week' | 'day'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
 export interface Task { title: string; due: string; done: boolean; goalId: string | null; note?: string }
@@ -67,7 +67,7 @@ export interface Pin { cardId: string }
 // күнделікті рефлексия: бір күнге бір жазба (id = reflect:күні); add/drop — қолмен түзетілген тақырыптар
 export interface Reflect { date: string; fields: Record<string, string>; done: boolean; doneAt: string; add: string[]; drop: string[] }
 export interface Settings { start: string; end: string }
-export interface Improve { date: string; status: 'progress' | 'done'; answers: Record<string, string>; more: Record<string, string>; title: string; current: string; weak: string; options: string; chosen: string; expected: string; stage: string; evaluation: string; score: number; minutes: number }
+export interface Improve { date: string; status: 'progress' | 'done'; answers: Record<string, string>; more: Record<string, string>; title: string; current: string; weak: string; options: string; chosen: string; expected: string; stage: string; evaluation: string; score: number; minutes: number; digest: Record<string, string> }
 export interface Idea { date: string; title: string; category: string; current: string; better: string; change: string; how: string; tool: string; saving: string; result: string; firstStep: string; done: boolean }
 export interface DataMap { entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
@@ -75,7 +75,7 @@ export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap
 
 export const DEFAULTS: DataMap = {
   entry: { date: '', type: 'Еркін заметка', text: '', fields: {} },
-  session: { date: '', status: 'progress', minutes: 60, step: 0, fields: {} },
+  session: { date: '', status: 'progress', minutes: 60, step: 0, fields: {}, digest: {} },
   algorithm: { title: '', category: '', fields: {}, date: '', sessionDate: null },
   goal: { level: 'year', title: '', description: '', category: '', result: '', deadline: '', status: 'todo', progress: 0, parentId: null, quarter: 1, month: 1, year: 2027, why: '', current: 0, target: 0, unit: '', order: 0, start: '' },
   task: { note: '', title: '', due: '', done: false, goalId: null },
@@ -91,7 +91,7 @@ export const DEFAULTS: DataMap = {
   quit: { title: '', icon: '🚫', color: '#2563eb', description: '', start: '', currency: 'KZT', note: '', order: 0, archived: false },
   qrelapse: { quitId: '', at: '', reason: '' },
   qslip: { quitId: '', at: '', litres: 0, money: 0, place: '', note: '' },
-  improve: { date: '', status: 'progress', answers: {}, more: {}, title: '', current: '', weak: '', options: '', chosen: '', expected: '', stage: 'plan', evaluation: '', score: 0, minutes: 60 },
+  improve: { date: '', status: 'progress', answers: {}, more: {}, title: '', current: '', weak: '', options: '', chosen: '', expected: '', stage: 'plan', evaluation: '', score: 0, minutes: 60, digest: {} },
   idea: { date: '', title: '', category: '', current: '', better: '', change: '', how: '', tool: '', saving: '', result: '', firstStep: '', done: false },
   qcost: { quitId: '', from: '', amount: 0 },
   qnote: { quitId: '', date: '', tag: 'state', text: '' },

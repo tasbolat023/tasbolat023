@@ -8,6 +8,7 @@ import { Month } from '../components/Calendar';
 import { AlgorithmForm } from '../components/AlgorithmForm';
 import { range, spanLabel } from '../reflect/stats';
 import Analytics from '../kaizen/Analytics';
+import Results from '../kaizen/Results';
 import { Choose, ImproveList, ImproveSession } from '../kaizen/Improve';
 import { WorkBoard } from '../kaizen/WorkBoard';
 import { CATS, PSTATUS, sessionStats, heldStats, hours, isSolved, type S } from '../kaizen/model';
@@ -15,7 +16,7 @@ import { ProblemRow, ProblemView, ResourceList, addProblem } from '../kaizen/par
 
 type Go = (p: string) => void;
 const span = (s: 'month', a: string): [string, string] => range(s, a);
-const TABS: [string, string][] = [['home', 'Басты'], ['board', 'Доска'], ['problems', 'Проблемалар'], ['improve', 'Оптимизация'], ['library', 'Алгоритмдер'], ['stats', 'Аналитика']];
+const TABS: [string, string][] = [['home', 'Басты'], ['results', 'Нәтижелер'], ['board', 'Доска'], ['problems', 'Проблемалар'], ['improve', 'Оптимизация'], ['library', 'Алгоритмдер'], ['stats', 'Аналитика']];
 
 export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; go: Go }) {
   const today = useToday();
@@ -27,6 +28,7 @@ export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; g
       <Head title="Kaizen Hour" sub="Оқиға → талдау → шешім → алгоритм → тұрақты ресурс" />
       <Tabs value={tab} onChange={(t) => go(t === 'home' ? 'kaizen' : 'kaizen/' + t)} items={TABS} />
       {tab === 'home' && <Home today={today} go={go} />}
+      {tab === 'results' && <Results go={go} />}
       {tab === 'board' && <WorkBoard cardId={sub} go={go} />}
       {tab === 'problems' && <Problems />}
       {tab === 'library' && <Library />}
