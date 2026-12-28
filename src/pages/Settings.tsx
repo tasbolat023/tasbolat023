@@ -66,7 +66,8 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
       </button>
       <Card title="Көрініс"><Tabs value={theme} onChange={setTheme} items={[['light', 'Ашық'], ['dark', 'Қараңғы']]} /></Card>
       <Card title="Құқықтар мерзімі">
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (isDate(start) && isDate(end) && start < end) { store.put('settings', 'settings', { start, end }); setMsg('Мерзім сақталды.'); } else setMsg('Аяқталу күні басталу күнінен кейін болуы керек.'); }}>
+        <button type="button" className="btn primary self-start" onClick={() => go('settings/license')}>Күнтізбені ашу</button>
+        <form className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); if (isDate(start) && isDate(end) && start < end) { store.put('settings', 'settings', { start, end }); setMsg('Мерзім сақталды.'); } else setMsg('Аяқталу күні басталу күнінен кейін болуы керек.'); }}>
           <label className="lbl">Басталуы<input id="t-start" type="date" className="input" value={start} onChange={(e) => setStart(e.target.value)} /></label>
           <label className="lbl">Аяқталуы<input id="t-end" type="date" className="input" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
           <button className="btn primary">Сақтау</button>

@@ -58,3 +58,6 @@ button:disabled{opacity:.45}
 /* display:flex «hidden»-ді басып кетпесін */
 .tboard[hidden] { display: none; }
 .tlist [data-cards][hidden] { display: none; }
+
+/* iPhone: дата өрісі картадан шықпасын */
+input[type='date'] { min-width: 0; max-width: 100%; -webkit-appearance: none; }
