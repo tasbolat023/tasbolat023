@@ -15,7 +15,7 @@ export function AddEnglish() {
   const goals = useList('goal');
   const [open, setOpen] = useState(false), [to, setTo] = useState('');
   if (goals.some((g) => g.plan?.startsWith(PLAN))) return null;
-  const years = goals.filter((g) => g.level === 'year' && g.year === 2027);
+  const years = goals.filter((g) => g.level === 'year' && g.year === 2027 && !g.plan);
   if (!open) return <button className="btn self-start" onClick={() => setOpen(true)}><Plus size={16} />English 2027 дайын жоспары</button>;
   return (
     <Card title="English 2027 дайын жоспары">

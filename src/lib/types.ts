@@ -30,7 +30,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'], ['note', 'Толық жазбалар'],
 ] as const;
 
-export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea';
+export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -69,7 +69,9 @@ export interface Reflect { date: string; fields: Record<string, string>; done: b
 export interface Settings { start: string; end: string }
 export interface Improve { date: string; status: 'progress' | 'done'; answers: Record<string, string>; more: Record<string, string>; title: string; current: string; weak: string; options: string; chosen: string; expected: string; stage: string; evaluation: string; score: number; minutes: number; digest: Record<string, string> }
 export interface Idea { date: string; title: string; category: string; current: string; better: string; change: string; how: string; tool: string; saving: string; result: string; firstStep: string; done: boolean }
-export interface DataMap { entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
+// турник жаттығуы; sets — «3,2,2» түрінде, band — резинкамен
+export interface Workout { date: string; band: boolean; help: string; sets: string; note: string; test: boolean }
+export interface DataMap { workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean }
 
@@ -98,6 +100,7 @@ export const DEFAULTS: DataMap = {
   material: { title: '', type: 'rule', category: '', spheres: [], description: '', text: '', when: '', actions: '', forbidden: '', problem: '', goal: '', steps: [], result: '', conclusion: '', tags: [], links: [], createdAt: '', status: 'active', favorite: false, order: 0, zone: '' },
   mver: { materialId: '', at: '', json: '' },
   zone: { title: '', order: 0 },
+  workout: { date: '', band: false, help: '', sets: '', note: '', test: false },
   pin: { cardId: '' },
   problem: { date: '', title: '', what: '', why: '', root: '', effect: '', chance: '', category: 'Басқа', status: 'new', solution: '', prevent: '', ifAgain: '', precaution: '', stop: '', parentId: null, algorithmId: null },
   resource: { date: '', type: 'rule', title: '', text: '', problemId: null },

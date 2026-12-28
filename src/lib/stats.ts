@@ -23,6 +23,8 @@ function raw(g: G, goals: G[], tasks: T[], zero: string): number {
   const kids = goals.filter((x) => x.parentId === g.id && x.level !== g.level);
   const own = tasks.filter((t) => t.goalId === g.id).map((t) => (t.done ? 100 : 0));
   const metric = g.target > 0 ? [Math.min(100, Math.max(0, Math.round((g.current / g.target) * 100)))] : [];
+  // турник: тек нақты орындалған таза тартылу саналады
+  if (g.plan?.startsWith('turnik') && g.target > 0) return metric[0];
   const periodic = g.level === 'year' || g.level === 'quarter' || g.level === 'month';
   let parts = [...kids.map((k) => raw(k, goals, tasks, zero)), ...own, ...metric];
   if (periodic && kids.length) {

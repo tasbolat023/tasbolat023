@@ -11,3 +11,4 @@ node tests/features.e2e.mjs
 node tests/reflect.e2e.mjs
 node tests/safety.e2e.mjs
 node tests/english.e2e.mjs
+node tests/turnik.e2e.mjs

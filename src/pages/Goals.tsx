@@ -6,6 +6,7 @@ import { MONTHS, cycles, shortDate, longDate, iso, daysInMonth, todayKZ, addDays
 import { DEFAULTS, STATUS, type Goal, type Task, type Status } from '../lib/types';
 import { progressOf, autoProgress, shareOf } from '../lib/stats';
 import { AddEnglish, EnglishPanel } from '../components/English';
+import { AddTurnik, TurnikPanel } from '../components/Turnik';
 import ShiftAsk, { patchGoal } from '../components/ShiftAsk';
 import { UP, fits, sunday, weeksIn } from '../lib/goals';
 import GoalBoard, { startOf, withDate } from '../components/GoalBoard';
@@ -208,6 +209,7 @@ function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
           {g.target > 0 && <p><span className="text-mute">Өлшем: </span>{g.current} / {g.target} {g.unit}</p>}
           <button className="btn self-start" onClick={() => setEdit(true)}>Өзгерту</button>
           <EnglishPanel g={g} />
+          <TurnikPanel g={g} />
           {(DOWN[g.level].length > 0 || kids.length > 0) && (
             <div className="flex flex-col gap-2">
               <h3 className="font-semibold">Байланысты мақсаттар</h3>
@@ -241,6 +243,7 @@ export default function Goals({ arg, go }: { arg?: string; go: (p: string) => vo
       {tab !== 'day' && (form ? <Card title={'Жаңа: ' + LEVEL[tab]}><GoalForm preset={{ level: tab, year }} onDone={() => setForm(false)} /></Card>
         : <button className="btn primary self-start" onClick={() => setForm(true)}><Plus size={16} />{LEVEL[tab]} қосу</button>)}
       {tab === 'year' && year === 2027 && !form && <AddEnglish />}
+      {tab === 'year' && year === 2027 && !form && <AddTurnik />}
       {tab !== 'day' ? <GoalBoard key={tab + year} level={tab} year={year} go={go} /> : (
         <>
           <Card title="Күнделікті әрекеттер"><TaskList tasks={tasks.filter((t) => !t.done)} showGoal />
