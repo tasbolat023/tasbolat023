@@ -183,7 +183,19 @@ test('рефлексия: статистика', () => {
   assert.equal(RS.streak(days, '2027-01-04'), 1);
   assert.equal(RS.longest(days), 2);
   assert.deepEqual(RS.range('week', '2027-01-01'), ['2026-12-28', '2027-01-03']);
-  assert.deepEqual(RS.fill(days, '2026-12-28', '2027-01-03', '2027-01-03'), { has: 3, of: 4, pct: 75 });
+  assert.deepEqual(RS.periodStats(days, '2026-12-28', '2027-01-03', '2027-01-03'), { has: 3, total: 7, elapsed: 7, done: 0, pct: 43 });
   assert.equal(RS.topicsOf({ ...r('2027-01-01'), drop: ['Энергия'], add: ['Менің тақырыбым'] }).map((t) => t.topic).join(), 'Менің тақырыбым');
   assert.ok(normalize({ id: 'reflect:2027-01-01', kind: 'reflect', data: { date: '2027-01-01', fields: { q1: 'x' }, add: ['а'] }, updatedAt: 1 }));
+});
+
+test('рефлексия календары: кезең есебі', () => {
+  const n = (a: string, b: string, today = '2029-01-01', days: { date: string; done?: boolean }[] = []) => RS.periodStats(days, a, b, today);
+  assert.equal(n('2028-02-01', '2028-02-29').total, 29);
+  assert.deepEqual(RS.range('month', '2027-02-10'), ['2027-02-01', '2027-02-28']);
+  assert.deepEqual([1, 4, 7, 10].map((m) => n(...RS.range('quarter', `2027-${String(m).padStart(2, '0')}-01`)).total), [90, 91, 92, 92]);
+  assert.equal(n('2028-01-01', '2028-12-31').total, 366);
+  // бүгін жазылмаса есепке кірмейді, жазылса кіреді; болашақ кірмейді
+  assert.equal(n('2027-01-01', '2027-01-31', '2027-01-11').elapsed, 10);
+  assert.deepEqual(n('2027-01-01', '2027-01-31', '2027-01-11', [{ date: '2027-01-11', done: true }]), { has: 1, total: 31, elapsed: 11, done: 1, pct: 9 });
+  assert.equal(n('2027-03-01', '2027-03-31', '2027-01-11').elapsed, 0);
 });

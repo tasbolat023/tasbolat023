@@ -4,10 +4,11 @@ import * as store from '../lib/store';
 import { DEFAULTS, type Reflect } from '../lib/types';
 import { addDays, addMonths, isDate, longDate, shortDate, weekday, parse, WEEKDAYS, MONTHS } from '../lib/dates';
 import { Card, Head, Stat, Stepper, Tabs, Empty, useToday } from '../components/ui';
+import ReflectCalendar from './ReflectCalendar';
 import { CATEGORIES } from '../reflect/themes';
-import { QUESTIONS, PROBLEMS, written, topicsOf, prepare, between, rank, streak, longest, fill, range, spanLabel, goalStep, answers, compare, summarize, claudePrompt, type Day, type Span } from '../reflect/stats';
+import { QUESTIONS, PROBLEMS, written, topicsOf, prepare, between, rank, streak, longest, periodStats, overall, range, spanLabel, goalStep, answers, compare, summarize, claudePrompt, type Day, type Span } from '../reflect/stats';
 
-const TABS: [string, string][] = [['today', 'Бүгін'], ['archive', 'Архив'], ['week', 'Апта'], ['month', 'Ай'], ['quarter', 'Тоқсан'], ['topics', 'Тақырыптар'], ['stats', 'Аналитика']];
+const TABS: [string, string][] = [['today', 'Бүгін'], ['calendar', 'Күнтізбе'], ['archive', 'Архив'], ['week', 'Апта'], ['month', 'Ай'], ['quarter', 'Тоқсан'], ['topics', 'Тақырыптар'], ['stats', 'Аналитика']];
 type Go = (p: string) => void;
 
 export default function ReflectPage({ arg, sub, go }: { arg?: string; sub?: string; go: Go }) {
@@ -21,6 +22,7 @@ export default function ReflectPage({ arg, sub, go }: { arg?: string; sub?: stri
       <Head title="Рефлексия" sub="Сіз тек жазасыз, қалғанын қосымша реттейді" />
       <Tabs value={tab} onChange={(t) => go(t === 'today' ? 'reflect' : 'reflect/' + t)} items={TABS} />
       {tab === 'today' && <Form key={date} date={date} today={today} days={days} go={go} />}
+      {tab === 'calendar' && <ReflectCalendar days={days} today={today} go={go} />}
       {tab === 'archive' && <ArchiveList days={days} today={today} go={go} />}
       {(tab === 'week' || tab === 'month' || tab === 'quarter') && <Period key={tab} span={tab} days={days} today={today} go={go} />}
       {tab === 'topics' && <Topics days={days} today={today} go={go} />}
@@ -40,7 +42,7 @@ function Panel({ days, today }: { days: Day[]; today: string }) {
       <Stat label="Осы ай" value={`${mo}/${parse(range('month', today)[1]).d}`} />
       <Stat label="Жалпы" value={days.length} />
       <Stat label="Қатарынан" value={`${streak(days, today)} күн`} />
-      <Stat label="Толтыру" value={`${fill(days, '2000-01-01', today, today).pct}%`} />
+      <Stat label="Толтыру" value={`${overall(days, today)}%`} />
     </div>
   );
 }
@@ -185,7 +187,7 @@ function Period({ span, days, today, go }: { span: Span; days: Day[]; today: str
   const shift = (n: number) => setAnchor(span === 'week' ? addDays(from, 7 * n) : addMonths(from, n * (span === 'month' ? 1 : 3)));
   const mine = between(days, from, to);
   const before = between(days, ...range(span, addDays(from, -1)));
-  const f = fill(days, from, to, today), pf = fill(days, ...range(span, addDays(from, -1)), today);
+  const f = periodStats(days, from, to, today), pf = periodStats(days, ...range(span, addDays(from, -1)), today);
   const c = compare(mine, before);
   const sid = `summary:ref:${span}:${from}`;
   const stored = store.useRec<'summary'>(sid)?.text;
@@ -306,8 +308,8 @@ function Analytics({ days, today }: { days: Day[]; today: string }) {
   return (
     <>
       <Chart title="Рефлексия жазу (ай бойынша)" unit="күн" data={per((d) => d.length)} />
-      <Chart title="Апталық толтыру, %" unit="%" data={weeks.map((w) => ({ name: shortDate(w).slice(0, 5), v: fill(days, w, addDays(w, 6), today).pct }))} />
-      <Chart title="Айлық толтыру, %" unit="%" data={per((_, a, b) => fill(days, a, b, today).pct)} />
+      <Chart title="Апталық толтыру, %" unit="%" data={weeks.map((w) => ({ name: shortDate(w).slice(0, 5), v: periodStats(days, w, addDays(w, 6), today).pct }))} />
+      <Chart title="Айлық толтыру, %" unit="%" data={per((_, a, b) => periodStats(days, a, b, today).pct)} />
       <Ranking title="Ең жиі тақырыптар" rows={rank(days)} />
       <Ranking title="Энергияны алатын факторлар" rows={rank(days, ['q1'])} />
       <Ranking title="Энергия беретін факторлар" rows={rank(days, ['q2'])} />

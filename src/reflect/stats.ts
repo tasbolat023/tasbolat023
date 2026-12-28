@@ -51,16 +51,15 @@ export function longest(days: { date: string }[]) {
   for (const { date } of days) { run = prev && diffDays(prev, date) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = date; }
   return best;
 }
-// толтыру пайызы: алғашқы жазбадан бастап өткен күндер ғана есептеледі; бүгін жазылмаса, есепке кірмейді
-export function fill(days: { date: string }[], from: string, to: string, today: string) {
-  const first = days[0]?.date, has = between(days, from, to).length;
-  if (!first) return { has: 0, of: 0, pct: 0 };
-  const a = from > first ? from : first;
-  const last = days.some((d) => d.date === today) ? today : addDays(today, -1);
-  const b = to < last ? to : last;
-  const of = Math.max(0, diffDays(a, b) + 1);
-  return { has, of, pct: of ? Math.round((has / of) * 100) : 0 };
+// толтыру пайызы = жазылған күн / кезеңнің өткен күндері. Болашақ кірмейді; бүгін тек жазылса ғана есептеледі.
+export function periodStats(days: { date: string; done?: boolean }[], from: string, to: string, today: string) {
+  const mine = days.filter((d) => d.date >= from && d.date <= to && d.date <= today);
+  const last = mine.some((d) => d.date === today) ? today : addDays(today, -1);
+  const elapsed = Math.max(0, diffDays(from, to < last ? to : last) + 1);
+  return { has: mine.length, total: diffDays(from, to) + 1, elapsed, done: mine.filter((d) => d.done).length, pct: elapsed ? Math.round((mine.length / elapsed) * 100) : 0 };
 }
+// жалпы көрсеткіш алғашқы жазбадан бастап саналады
+export const overall = (days: { date: string }[], today: string) => (days.length ? periodStats(days, days[0].date, today, today).pct : 0);
 
 export type Span = 'week' | 'month' | 'quarter';
 export function range(span: Span, anchor: string): [string, string] {

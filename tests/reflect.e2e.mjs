@@ -54,6 +54,19 @@ for (const span of ['week', 'month', 'quarter']) {
 ok('апта, ай, тоқсан: қорытынды сақталады');
 await go('stats'); await page.waitForSelector('text=Айлық толтыру'); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 await page.screenshot({ path: SHOTS + '/r-stats.png' }); ok('аналитика');
+// календарь: 5 масштаб
+await go('calendar'); const mon = await page.locator('[data-day]').count(); assert.ok(mon >= 28 && mon <= 31);
+assert.match(await page.locator('[data-summary]').innerText(), /2\/\d\d күн/); await page.screenshot({ path: SHOTS + '/c-month.png' });
+const tabs = async (n) => page.click(`button[aria-pressed]:text-is("${n}")`);
+await tabs('Жылдық'); assert.equal(await page.locator('[data-month]').count(), 12); await page.screenshot({ path: SHOTS + '/c-year.png' });
+await tabs('Тоқсандық'); await page.click('[data-quarter="4"] button'); assert.equal(await page.locator('[data-quarter="4"] [data-month]').count(), 3);
+await page.screenshot({ path: SHOTS + '/c-quarter.png' });
+await tabs('Апталық'); const wk = page.locator('[data-week]').last(); await wk.locator('button').first().click(); assert.ok(await page.locator('[data-week-entry]').count() >= 1);
+await page.screenshot({ path: SHOTS + '/c-week.png' });
+await tabs('Күндік'); assert.match(await page.locator('[data-day-status]').innerText(), /аяқталған/); assert.match(await page.innerText('main'), /2\/8 · 25%/);
+await page.click('button:has-text("Ашу және өңдеу")'); await page.waitForSelector('#q8'); await go('calendar'); await page.waitForSelector('[data-day-status]');
+assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); ok('календарь: жыл, тоқсан, ай, апта, күн');
+
 // дата: сағатты жылжытып тексереміз; құрылғы белдеуі басқа болса да Қазақстан уақыты қолданылады
 const c2 = await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, timezoneId: 'America/New_York' });
 page = await c2.newPage(); watch(page);
