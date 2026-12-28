@@ -5,12 +5,14 @@ import { useList } from '../lib/store';
 import { MONTHS, cycles, shortDate, longDate, iso, daysInMonth, todayKZ, addDays } from '../lib/dates';
 import { DEFAULTS, STATUS, type Goal, type Task, type Status } from '../lib/types';
 import { progressOf, autoProgress } from '../lib/stats';
+import QuarterBoard from '../components/QuarterBoard';
 import { Card, Head, Bar, Tabs, Empty, Drawer, DeleteButton, Stepper, useToday } from '../components/ui';
 
 type G = Goal & { id: string };
 const LEVEL = { year: 'Жылдық мақсат', quarter: 'Тоқсандық мақсат', month: 'Айлық мақсат', week: 'Апталық мақсат', day: 'Күндік мақсат' } as const;
-const PARENT = { year: null, quarter: 'year', month: 'quarter', week: 'month', day: 'week' } as const;
-const CHILD = { year: 'quarter', quarter: 'month', month: 'week', week: 'day', day: null } as const;
+// қай деңгей қайсысына байланыса алады
+const UP: Record<Goal['level'], Goal['level'][]> = { year: [], quarter: ['year'], month: ['quarter', 'year'], week: ['month', 'quarter'], day: ['week'] };
+const DOWN: Record<Goal['level'], Goal['level'][]> = { year: ['quarter', 'month'], quarter: ['month', 'week'], month: ['week'], week: ['day'], day: [] };
 const dated = (l: Goal['level']) => l === 'week' || l === 'day';
 const byTime = (a: Goal, b: Goal) => (dated(a.level) || dated(b.level) ? a.deadline.localeCompare(b.deadline) : a.quarter - b.quarter || a.month - b.month);
 const deadlineFor = (g: Goal) => dated(g.level) ? todayKZ() : g.level === 'year' ? `${g.year}-12-31` : g.level === 'quarter' ? cycles(g.year)[g.quarter - 1].workEnd : iso(g.year, g.month, daysInMonth(g.year, g.month));
@@ -29,7 +31,7 @@ export function GoalForm({ id, preset, onDone }: { id?: string; preset: Partial<
     return { ...base, deadline: base.deadline || deadlineFor(base) };
   });
   const set = (p: Partial<Goal>) => setG({ ...g, ...p });
-  const parents = goals.filter((x) => x.level === PARENT[g.level] && x.year === g.year);
+  const parents = goals.filter((x) => UP[g.level].includes(x.level) && x.year === g.year);
   const auto = !!id && autoProgress({ ...g, id }, goals, tasks);
   const save = (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,8 +56,8 @@ export function GoalForm({ id, preset, onDone }: { id?: string; preset: Partial<
       <div className="grid grid-cols-2 gap-2">
         {g.level === 'quarter' && <label className="lbl">Цикл<select id="g-q" className="input" value={g.quarter} onChange={(e) => { const next = { ...g, quarter: +e.target.value }; set({ quarter: next.quarter, deadline: deadlineFor(next) }); }}>{cycles(g.year).map((c) => <option key={c.q} value={c.q}>{c.q}-цикл · {shortDate(c.start).slice(0, 5)}–{shortDate(c.end).slice(0, 5)}</option>)}</select></label>}
         {g.level === 'month' && <label className="lbl">Ай<select id="g-m" className="input" value={g.month} onChange={(e) => { const next = { ...g, month: +e.target.value }; set({ month: next.month, deadline: deadlineFor(next) }); }}>{MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select></label>}
-        {g.level !== 'year' && <label className="lbl">{LEVEL[PARENT[g.level]!]}
-          <select id="g-parent" className="input" value={g.parentId ?? ''} onChange={(e) => set({ parentId: e.target.value || null })}><option value="">Байланыссыз</option>{parents.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>}
+        {g.level !== 'year' && <label className="lbl">Байланысты мақсат
+          <select id="g-parent" className="input" value={g.parentId ?? ''} onChange={(e) => set({ parentId: e.target.value || null })}><option value="">Байланыссыз</option>{parents.map((p) => <option key={p.id} value={p.id}>{LEVEL[p.level].split(' ')[0]}: {p.title}</option>)}</select></label>}
         <label className="lbl">{g.level === 'day' ? 'Күні' : g.level === 'week' ? 'Апта соңы' : 'Мерзімі'}<input id="g-deadline" type="date" className="input" value={g.deadline} onChange={(e) => { const d = e.target.value; set(dated(g.level) && d ? { deadline: d, year: +d.slice(0, 4), month: +d.slice(5, 7) } : { deadline: d }); }} /></label>
         <label className="lbl">Күйі<select id="g-status" className="input" value={g.status} onChange={(e) => set({ status: e.target.value as Status })}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       </div>
@@ -128,29 +130,40 @@ export function GoalRow({ g, go, depth = 0 }: { g: G; go: (p: string) => void; d
 
 function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
   const goals = useList('goal'), tasks = useList('task');
-  const [edit, setEdit] = useState(false), [child, setChild] = useState(false);
+  const [edit, setEdit] = useState(false), [child, setChild] = useState<Goal['level'] | null>(null);
   const kids = goals.filter((x) => x.parentId === g.id).sort(byTime);
   const parent = goals.find((x) => x.id === g.parentId);
   const pr = progressOf(g, goals, tasks);
-  const childLevel = CHILD[g.level];
+  const ups = goals.filter((x) => UP[g.level].includes(x.level) && x.year === g.year);
+  const free = goals.filter((x) => DOWN[g.level].includes(x.level) && x.year === g.year && !x.parentId);
   return (
-    <Drawer title={g.title} sub={`${LEVEL[g.level]} · ${STATUS[g.status]} · ${longDate(g.deadline)} дейін`} onClose={() => go('goals')}>
+    <Drawer title={g.title} sub={`${LEVEL[g.level]} · ${STATUS[g.status]} · ${g.deadline ? longDate(g.deadline) + ' дейін' : 'күні қойылмаған'}`} onClose={() => go('goals')}>
       {edit ? <GoalForm id={g.id} preset={g} onDone={() => setEdit(false)} /> : (
         <>
           {parent && <button className="self-start text-sm font-semibold text-accent" onClick={() => go('goals/' + parent.id)}>↑ {parent.title}</button>}
           <Bar pct={pr} label="Прогресс" /><b>{pr}%</b>
-          <label className="lbl">Жазбалар<textarea id="g-notes" className="input grow-area" rows={3} placeholder="Осында жазыңыз…" value={g.description} onChange={(e) => store.patch('goal', g.id, { description: e.target.value })} /></label>
+          <label className="lbl">Жазбалар<textarea id="g-notes" className="input grow-area" rows={4} placeholder="Осында жазыңыз…" value={g.description} onChange={(e) => store.patch('goal', g.id, { description: e.target.value })} /></label>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="lbl">Мерзімі<input id="g-date" type="date" className="input" value={g.deadline} onChange={(e) => store.patch('goal', g.id, { deadline: e.target.value })} /></label>
+            <label className="lbl">Күйі<select id="g-state" className="input" value={g.status} onChange={(e) => store.patch('goal', g.id, { status: e.target.value as Status })}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            {g.level === 'quarter' && <label className="lbl">Цикл<select id="g-cycle" className="input" value={g.quarter} onChange={(e) => store.patch('goal', g.id, { quarter: +e.target.value, order: 0 })}>{cycles(g.year).map((c) => <option key={c.q} value={c.q}>{c.q}-цикл</option>)}</select></label>}
+            {UP[g.level].length > 0 && <label className="lbl">{g.level === 'quarter' ? 'Жылдық мақсатпен байланыс' : 'Байланысты мақсат'}
+              <select id="g-up" className="input" value={g.parentId ?? ''} onChange={(e) => store.patch('goal', g.id, { parentId: e.target.value || null })}><option value="">Байланыссыз</option>{ups.map((p) => <option key={p.id} value={p.id}>{LEVEL[p.level].split(' ')[0]}: {p.title}</option>)}</select></label>}
+          </div>
           {g.category && <p><span className="text-mute">Санаты: </span>{g.category}</p>}
           {g.why && <p className="whitespace-pre-wrap break-words"><span className="text-mute">Неге маңызды: </span>{g.why}</p>}
           {g.result && <p className="whitespace-pre-wrap break-words"><span className="text-mute">Нәтиже: </span>{g.result}</p>}
           {g.target > 0 && <p><span className="text-mute">Өлшем: </span>{g.current} / {g.target} {g.unit}</p>}
           <button className="btn self-start" onClick={() => setEdit(true)}>Өзгерту</button>
-          {childLevel && (
+          {DOWN[g.level].length > 0 && (
             <div className="flex flex-col gap-2">
-              <h3 className="font-semibold">{childLevel === 'quarter' ? 'Тоқсандық және айлық мақсаттар' : LEVEL[childLevel].replace('мақсат', 'мақсаттар')}</h3>
+              <h3 className="font-semibold">Байланысты мақсаттар</h3>
               {kids.map((k) => <React.Fragment key={k.id}><GoalRow g={k} go={go} />{goals.filter((x) => x.parentId === k.id).map((m) => <GoalRow key={m.id} g={m} go={go} depth={1} />)}</React.Fragment>)}
-              {child ? <GoalForm preset={{ level: childLevel, parentId: g.id, year: g.year, quarter: g.quarter, month: g.level === 'quarter' ? Number(cycles(g.year)[g.quarter - 1].start.slice(5, 7)) : g.month, ...(dated(childLevel) && { deadline: childDate(g) }) }} onDone={() => setChild(false)} />
-                : <button className="btn self-start" onClick={() => setChild(true)}><Plus size={16} />{LEVEL[childLevel]} қосу</button>}
+              {!kids.length && <Empty>Әзірге байланысқан мақсат жоқ.</Empty>}
+              {child ? <GoalForm key={child} preset={{ level: child, parentId: g.id, year: g.year, quarter: g.quarter, month: g.level === 'quarter' ? Number(cycles(g.year)[g.quarter - 1].start.slice(5, 7)) : g.month, ...(dated(child) && { deadline: childDate(g) }) }} onDone={() => setChild(null)} />
+                : <div className="flex flex-wrap gap-2">{DOWN[g.level].map((l) => <button key={l} className="btn" onClick={() => setChild(l)}><Plus size={16} />{LEVEL[l]} қосу</button>)}</div>}
+              {free.length > 0 && <select aria-label="Бар мақсатты байланыстыру" className="input" value="" onChange={(e) => e.target.value && store.patch('goal', e.target.value, { parentId: g.id })}>
+                <option value="">Бар мақсатты байланыстыру…</option>{free.map((x) => <option key={x.id} value={x.id}>{LEVEL[x.level].split(' ')[0]}: {x.title}</option>)}</select>}
             </div>
           )}
           <h3 className="font-semibold">Чек-лист</h3>
@@ -172,16 +185,7 @@ export default function Goals({ arg, go }: { arg?: string; go: (p: string) => vo
     <>
       <Head title="Мақсаттар" sub="Жыл → Тоқсан → Ай → Апта → Күн"><Stepper name="жыл" label={year} onPrev={() => setYear(year - 1)} onNext={() => setYear(year + 1)} /></Head>
       <Tabs value={tab} onChange={(t) => { setTab(t); setForm(false); }} items={[['year', 'Жылдық'], ['quarter', 'Тоқсандық'], ['month', 'Айлық'], ['week', 'Апталық'], ['day', 'Күндік'], ['tasks', 'Тапсырмалар']]} />
-      {tab === 'quarter' && (
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {cycles(year).map((c) => (
-            <button key={c.q} className="card !gap-1 text-left" onClick={() => go(`cycle/${c.q}/${year}`)}>
-              <b>{c.q}-цикл · 12+1</b><span className="muted">{shortDate(c.start)} – {shortDate(c.end)}</span><span className="text-sm font-semibold text-accent">Цикл бетін ашу →</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {tab === 'tasks' ? <Card><TaskList tasks={tasks} showGoal /></Card> : (
+      {tab === 'tasks' ? <Card><TaskList tasks={tasks} showGoal /></Card> : tab === 'quarter' ? <QuarterBoard year={year} go={go} /> : (
         <>
           {form ? <Card title={'Жаңа: ' + LEVEL[tab]}><GoalForm preset={{ level: tab, year }} onDone={() => setForm(false)} /></Card>
             : <button className="btn primary self-start" onClick={() => setForm(true)}><Plus size={16} />{LEVEL[tab]} қосу</button>}

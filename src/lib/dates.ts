@@ -40,8 +40,8 @@ export function yearStats(today: string) {
   return { total, passed, left: total - passed, pct: (passed / total) * 100 };
 }
 export const fmtPct = (p: number) => p.toFixed(1).replace('.', ',') + '%';
-export const longDate = (s: string) => { const { y, m, d } = parse(s); return `${d} ${MONTHS[m - 1].toLowerCase()} ${y}`; };
-export const shortDate = (s: string) => { const { y, m, d } = parse(s); return `${pad(d)}.${pad(m)}.${y}`; };
+export const longDate = (s: string) => { if (!isDate(s)) return 'күні қойылмаған'; const { y, m, d } = parse(s); return `${d} ${MONTHS[m - 1].toLowerCase()} ${y}`; };
+export const shortDate = (s: string) => { if (!isDate(s)) return '—'; const { y, m, d } = parse(s); return `${pad(d)}.${pad(m)}.${y}`; };
 
 // 12+1 жүйесі: жылдың алғашқы дүйсенбісінен бастап 4 × 13 апта
 export function cycles(year = 2027) {
