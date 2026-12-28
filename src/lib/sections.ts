@@ -3,6 +3,7 @@ import * as store from './store';
 import { ALG_FIELDS, ENTRY_FIELDS, OLD_ENTRY_FIELDS, STAGES, STATUS, type DataMap, type Kind } from './types';
 import { DEFAULT_SECTIONS } from './strategy';
 import { csv } from './export';
+import { KQ } from '../kaizen/model';
 import { TYPES, SPHERES, STATUSES } from './constitution';
 
 const list = <K extends Kind>(k: K) => store.allRecords().filter((r) => r.kind === k && !r.deleted).map((r) => ({ ...(r.data as DataMap[K]), id: r.id }));
@@ -15,7 +16,7 @@ function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
     return { head: ['Күні', 'Түрі', 'Мәтін', ...f.map((x) => x[1])], rows: list('entry').sort((a, b) => a.date.localeCompare(b.date)).map((e) => [e.date, e.type, e.text, ...f.map(([k]) => e.fields[k])]) };
   }
   if (key === 'kaizen') {
-    const f = STAGES.flatMap((s) => s.fields);
+    const f: [string, string, boolean?][] = [...KQ, ['summary', 'Қорытынды'], ['next', 'Келесі әрекеттер'], ...STAGES.flatMap((s) => s.fields)];
     return { head: ['Күні', 'Күйі', 'Минут', ...f.map((x) => x[1])], rows: list('session').sort((a, b) => a.date.localeCompare(b.date)).map((s) => [s.date, STATUS[s.status], s.minutes, ...f.map(([k]) => s.fields[k])]) };
   }
   if (key === 'algorithms') return { head: ['Атауы', 'Санаты', 'Күні', ...ALG_FIELDS.map((x) => x[1])], rows: list('algorithm').map((a) => [a.title, a.category, a.date, ...ALG_FIELDS.map(([k]) => a.fields[k])]) };

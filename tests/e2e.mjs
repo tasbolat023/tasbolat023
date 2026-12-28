@@ -44,26 +44,30 @@ await page.click('[data-entry="2027-01-15"]');
 await page.fill('#entry-text', 'Архивтен өзгертілді'); await page.keyboard.press('Escape');
 await nav(page, 'calendar/2027-01-15');
 assert.equal(await page.inputValue('#entry-text'), 'Архивтен өзгертілді'); ok('архивтегі өзгеріс күнтізбеде көрінеді, дубликат жоқ');
-// 2. Kaizen
+// 2. Kaizen Hour
 await nav(page, 'kaizen/2027-01-15');
 assert.match(await page.innerText('header p'), /Басталмаған/);
-await page.fill('#s-yesterday', 'Кеш тұрдым');
-await page.click('text=4. Алгоритм құру'); await page.click('text=Алгоритм қосу');
-await page.fill('#alg-title', 'Ерте тұру'); await page.click('text=Алгоритмді сақтау');
+await page.fill('#k1', 'Кеш тұрдым. Жиналысқа кешіктім'); await page.click('button:text-is("Келесі сұрақ")'); await page.fill('#k2', 'телефон');
+const stepTo = (n) => page.click(`nav[aria-label="Кезеңдер"] >> text=${n}`);
+await stepTo('2. Проблемалар'); await page.fill('[aria-label="Жаңа проблема"]', 'Таңертең кеш тұру'); await page.press('[aria-label="Жаңа проблема"]', 'Enter');
+await page.fill('#p-what', 'Оятқышты өшірдім'); await page.fill('#p-solution', 'Телефонды алысқа қою'); assert.equal(await page.inputValue('#p-status'), 'decided');
+await page.click('[role=dialog] button:has-text("Алгоритм жасау")'); await page.fill('#alg-title', 'Ерте тұру'); await page.click('text=Алгоритмді сақтау');
 assert.ok(await page.isVisible('text=сөзінен басталуы керек'));
-for (const t of ['Как рано вставать', 'Как экономить время?']) {
-  if (!(await page.isVisible('#alg-title'))) await page.click('text=Алгоритм қосу');
-  await page.fill('#alg-title', t); await page.fill('#alg-steps', 'Оятқыш қою\nТелефонды алысқа қою'); await page.click('text=Алгоритмді сақтау');
-}
-await page.click('text=6. Қорытынды'); await page.click('text=Kaizen Session аяқтау');
-assert.ok(await page.isVisible('text=қорытындыны толтырыңыз'));
-for (const k of ['conclusion', 'keyProblem', 'decision', 'different', 'tomorrow', 'lifeBetter']) await page.fill('#s-' + k, 'Ерте жату керек'); await page.fill('#minutes', '90'); await page.click('text=Kaizen Session аяқтау');
-await page.waitForSelector('text=Кайдзен сағаты');
-assert.match(await page.innerText('main'), /1\.5[\s\S]*Аяқталған · 90 мин/);
-await nav(page, 'kaizen/2027-01-16'); await page.fill('#s-yesterday', 'бітпеген'); await nav(page, 'kaizen/history');
-assert.match(await page.innerText('main'), /Кайдзен сағаты\s*1\.5/); ok('Kaizen: аяқтау, сағат есебі, аяқталмағаны есептелмейді');
+await page.fill('#alg-title', 'Как рано вставать'); await page.fill('#alg-steps', 'Оятқыш қою\nТелефонды алысқа қою'); await page.click('text=Алгоритмді сақтау');
+await page.fill('[aria-label="Ресурс атауы"]', 'Ұйқы ережесі'); await page.click('text=Ресурсты сақтау');
+assert.equal(await page.inputValue('#p-status'), 'algorithm'); await page.click('[role=dialog] button:text-is("Дайын")');
+await stepTo('4. Ресурстар'); await page.click('text=Жеке алгоритм қосу'); await page.fill('#alg-title', 'Как экономить время?'); await page.click('text=Алгоритмді сақтау');
+await stepTo('5. Қорытынды');
+assert.match(await page.locator('[data-counts]').innerText(), /Оқиға\s*2[\s\S]*Проблема\s*1[\s\S]*Шешім\s*1[\s\S]*Алгоритм\s*2[\s\S]*Ереже\s*1/);
+await page.fill('#minutes', '90'); await page.click('text=Сессияны аяқтау'); await page.waitForSelector('[data-session="2027-01-15"]');
+assert.match(await page.locator('[data-session="2027-01-15"]').innerText(), /90 мин[\s\S]*1 проблема/); ok('Kaizen Hour: сессия, проблема, алгоритм, ресурс, қорытынды');
+await nav(page, 'kaizen/2027-01-16'); await page.fill('#k1', 'бітпеген'); await stepTo('2. Проблемалар');
+await page.fill('[aria-label="Жаңа проблема"]', 'Тағы таңертең кеш тұрдым'); await page.press('[aria-label="Жаңа проблема"]', 'Enter');
+await page.waitForSelector('[data-similar] >> text=Телефонды алысқа қою'); await page.click('text=Осымен байланыстыру'); await page.waitForSelector('text=Тарихы: тағы 1 рет'); await page.click('[role=dialog] button:text-is("Дайын")'); ok('қайталанған проблема танылды, ескі шешім көрсетілді');
+await nav(page, 'kaizen/problems'); assert.equal(await page.locator('[data-problem]').count(), 2); await page.fill('[aria-label="Проблема іздеу"]', 'Тағы'); assert.equal(await page.locator('[data-problem]').count(), 1);
+await nav(page, 'kaizen/stats'); assert.match(await page.locator('[data-total]').innerText(), /Kaizen жасаған күн\s*1[\s\S]*Сағат\s*1\.5[\s\S]*Проблема\s*2[\s\S]*Алгоритм\s*2/); ok('Kaizen: проблема сүзгісі мен жинақ');
 await nav(page, 'kaizen/library');
-assert.match(await page.innerText('main'), /Как рано вставать[\s\S]*|Как экономить/); await page.click('text=Как рано вставать');
+assert.match(await page.innerText('main'), /Как рано вставать/); assert.equal(await page.locator('[data-resource]').count(), 1); await page.click('text=Как рано вставать');
 assert.equal(await page.locator('[role=dialog] input[type=checkbox]').count(), 2); await page.keyboard.press('Escape'); ok('алгоритм кітапханасы');
 // 3. Мақсаттар
 await nav(page, 'goals');
@@ -366,7 +370,7 @@ if (process.env.BOARD) {
   const all = await open({ serviceWorkers: 'block', viewport: { width: 375, height: 740 } });
   const q = all.page; q.on('download', () => {});
   await nav(q, 'settings'); await q.setInputFiles('#import', backup); await q.click('button:text-is("Біріктіру")');
-  const routes = ['dashboard', 'calendar', 'calendar/2027', 'kaizen', 'kaizen/history', 'kaizen/library', 'kaizen/2027-01-15', 'archive', 'strategy', 'strategy/map', 'strategy/history', 'goals', 'goals/tasks', 'cycle/1', 'license', 'analytics', 'settings', 'settings/habits', 'constitution', 'constitution/ask', 'constitution/new'];
+  const routes = ['dashboard', 'calendar', 'calendar/2027', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'archive', 'strategy', 'strategy/map', 'strategy/history', 'goals', 'goals/tasks', 'cycle/1', 'license', 'analytics', 'settings', 'settings/habits', 'constitution', 'constitution/ask', 'constitution/new'];
   let clicks = 0;
   for (const r of routes) {
     for (let i = 0; i < 40; i++) {
@@ -396,7 +400,7 @@ if (process.env.BOARD) {
 // 8. iPhone өлшемі
 const m = await open({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true });
 await nav(m.page, 'settings'); await m.page.setInputFiles('#import', backup); await m.page.click('button:text-is("Біріктіру")');
-for (const h of ['dashboard', 'license', 'calendar', 'archive', 'kaizen', 'kaizen/history', 'kaizen/library', 'kaizen/2027-01-15', 'goals', 'goals/tasks', 'cycle/1', 'strategy', 'strategy/map', 'strategy/history', 'analytics', 'settings', 'settings/habits', 'constitution', 'constitution/ask', 'constitution/new', 'board']) { await nav(m.page, h); await noOverflow(m.page, h); }
+for (const h of ['dashboard', 'license', 'calendar', 'archive', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'goals', 'goals/tasks', 'cycle/1', 'strategy', 'strategy/map', 'strategy/history', 'analytics', 'settings', 'settings/habits', 'constitution', 'constitution/ask', 'constitution/new', 'board']) { await nav(m.page, h); await noOverflow(m.page, h); }
 await nav(m.page, 'dashboard'); await m.page.screenshot({ path: SHOTS + '/m1.png' });
 await nav(m.page, 'calendar/2027-01-15'); await noOverflow(m.page, 'entry'); await m.page.screenshot({ path: SHOTS + '/m2.png' });
 await nav(m.page, 'kaizen/2027-01-15'); await m.page.screenshot({ path: SHOTS + '/m3.png' });

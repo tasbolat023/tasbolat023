@@ -30,7 +30,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'],
 ] as const;
 
-export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect';
+export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -59,11 +59,14 @@ export interface Goal { level: 'year' | 'quarter' | 'month'; title: string; desc
 export interface Task { title: string; due: string; done: boolean; goalId: string | null; note?: string }
 export interface Cycle { year: number; q: number; weeks: Record<string, { plan: string; result: string }>; problems: string; analysis: string; rest: Record<string, string> }
 // таңдаулы карточка; карточканың өз мазмұнына тиіспейді
+// Kaizen проблемасы және одан шыққан ресурс (алгоритм бөлек сақталады)
+export interface Problem { date: string; title: string; what: string; why: string; root: string; effect: string; chance: string; category: string; status: string; solution: string; prevent: string; ifAgain: string; precaution: string; stop: string; parentId: string | null; algorithmId: string | null }
+export interface Resource { date: string; type: string; title: string; text: string; problemId: string | null }
 export interface Pin { cardId: string }
 // күнделікті рефлексия: бір күнге бір жазба (id = reflect:күні); add/drop — қолмен түзетілген тақырыптар
 export interface Reflect { date: string; fields: Record<string, string>; done: boolean; doneAt: string; add: string[]; drop: string[] }
 export interface Settings { start: string; end: string }
-export interface DataMap { entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect }
+export interface DataMap { entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean }
 
@@ -90,6 +93,8 @@ export const DEFAULTS: DataMap = {
   mver: { materialId: '', at: '', json: '' },
   zone: { title: '', order: 0 },
   pin: { cardId: '' },
+  problem: { date: '', title: '', what: '', why: '', root: '', effect: '', chance: '', category: 'Басқа', status: 'new', solution: '', prevent: '', ifAgain: '', precaution: '', stop: '', parentId: null, algorithmId: null },
+  resource: { date: '', type: 'rule', title: '', text: '', problemId: null },
   reflect: { date: '', fields: {}, done: false, doneAt: '', add: [], drop: [] },
   ...T_DEFAULTS,
 };
@@ -121,7 +126,7 @@ export function normalize(raw: any): Rec | null {
   if (out.fields) out.fields = Object.fromEntries(Object.entries(out.fields).filter(([, v]) => typeof v === 'string'));
   if (out.rest) out.rest = Object.fromEntries(Object.entries(out.rest).filter(([, v]) => typeof v === 'string'));
   if (out.weeks) out.weeks = Object.fromEntries(Object.entries(out.weeks as Record<string, any>).filter(([, v]) => isObj(v)).map(([k, v]) => [k, { plan: String(v.plan ?? ''), result: String(v.result ?? '') }]));
-  if ((kind === 'entry' || kind === 'session' || kind === 'check' || kind === 'reflect') && !isDate(out.date)) return null;
+  if ((kind === 'entry' || kind === 'session' || kind === 'check' || kind === 'reflect' || kind === 'problem' || kind === 'resource') && !isDate(out.date)) return null;
   if (kind === 'quit' && (Number.isNaN(Date.parse(out.start)) || !/^#[0-9a-f]{6}$/i.test(out.color))) return null;
   if (kind === 'qrelapse' && Number.isNaN(Date.parse(out.at))) return null;
   if ((kind === 'qcost' && !(isDate(out.from) && out.amount >= 0)) || (kind === 'qnote' && !isDate(out.date))) return null;

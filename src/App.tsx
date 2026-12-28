@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutDashboard, NotebookText, Flag, BarChart3, Settings as Gear, Menu, PenLine } from 'lucide-react';
+import { LayoutDashboard, NotebookText, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target } from 'lucide-react';
 import { useVersion, storageError } from './lib/store';
 import Dashboard from './pages/Dashboard';
 import License from './pages/License';
@@ -21,12 +21,12 @@ import Board from './trello/Board';
 import { zoneBoard } from './trello/actions';
 
 const NAV = [
-  ['dashboard', 'Басты бет', LayoutDashboard], ['reflect', 'Рефлексия', PenLine], ['archive', 'Жалпы заметки', NotebookText],
+  ['dashboard', 'Басты бет', LayoutDashboard], ['reflect', 'Рефлексия', PenLine], ['kaizen', 'Kaizen Hour', Target], ['archive', 'Жалпы заметки', NotebookText],
   ['goals', 'Мақсаттар', Flag], ['analytics', 'Архив және аналитика', BarChart3], ['settings', 'Баптаулар', Gear],
 ] as const;
 // Мәзірден уақытша алынған бөлімдер: деректері мен коды сақталған, кейін қайта жүйелеп қосамыз
-const HIDDEN = ['strategy', 'constitution', 'boards', 'calendar', 'kaizen'];
-const MOBILE: [string, string][] = [['dashboard', 'Басты'], ['reflect', 'Рефлексия'], ['goals', 'Мақсаттар'], ['archive', 'Заметки']];
+const HIDDEN = ['strategy', 'constitution', 'boards', 'calendar'];
+const MOBILE: [string, string][] = [['dashboard', 'Басты'], ['reflect', 'Рефлексия'], ['kaizen', 'Kaizen'], ['goals', 'Мақсаттар'], ['archive', 'Заметки']];
 
 export default function App() {
   useVersion();

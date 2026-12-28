@@ -5,8 +5,8 @@ import { todayKZ } from '../lib/dates';
 import { Field } from './ui';
 
 export const validTitle = (t: string) => /^как\s+\S/i.test(t.trim());
-export function AlgorithmForm({ id, initial, sessionDate, onDone }: { id?: string; initial?: Algorithm; sessionDate?: string | null; onDone: () => void }) {
-  const draftKey = 'tos:alg-draft:' + (id ?? sessionDate ?? 'new');
+export function AlgorithmForm({ id, initial, sessionDate, onDone, onSaved }: { id?: string; initial?: Algorithm; sessionDate?: string | null; onDone: () => void; onSaved?: (id: string) => void }) {
+  const draftKey = 'tos:alg-draft:' + (id ?? sessionDate ?? (initial ? 'p:' + initial.fields.problem : 'new'));
   const [a, setA] = useState<Algorithm>(() => {
     try { const d = JSON.parse(localStorage.getItem(draftKey) || ''); if (d?.fields) return d; } catch {}
     return initial ?? { title: 'Как ', category: '', fields: {}, date: sessionDate ?? todayKZ(), sessionDate: sessionDate ?? null };
@@ -17,7 +17,9 @@ export function AlgorithmForm({ id, initial, sessionDate, onDone }: { id?: strin
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!validTitle(a.title)) return setError('Алгоритм атауы «Как» сөзінен басталуы керек.');
-    store.put('algorithm', id ?? store.newId('algorithm'), { title: a.title.trim(), category: (a.category ?? '').trim(), fields: a.fields, date: a.date, sessionDate: a.sessionDate });
+    const key = id ?? store.newId('algorithm');
+    store.put('algorithm', key, { title: a.title.trim(), category: (a.category ?? '').trim(), fields: a.fields, date: a.date, sessionDate: a.sessionDate });
+    onSaved?.(key);
     close();
   };
   return (

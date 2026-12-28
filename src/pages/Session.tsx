@@ -1,77 +1,104 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Plus } from 'lucide-react';
-import { useDraft } from '../lib/useDraft';
-import { useList, useRec, remove } from '../lib/store';
-import { STAGES, type Session } from '../lib/types';
-import { longDate, addDays, WEEKDAYS, weekday } from '../lib/dates';
-import { Card, Head, Field, DeleteButton } from '../components/ui';
+import * as store from '../lib/store';
+import { DEFAULTS, STAGES, type Session } from '../lib/types';
+import { longDate, WEEKDAYS, weekday } from '../lib/dates';
+import { Card, Head, Field, Stat, Empty, DeleteButton, useToday } from '../components/ui';
 import { AlgorithmForm } from '../components/AlgorithmForm';
+import { KQ, dayCounts, daySummary } from '../kaizen/model';
+import { ProblemRow, ProblemView, addProblem, CopyButton } from '../kaizen/parts';
+import { claudeText } from '../kaizen/model';
 
-const empty = (s: Session) => s.status !== 'done' && !Object.values(s.fields).some((v) => v.trim());
+const STEPS = ['Талдау', 'Проблемалар', 'Шешімдер', 'Ресурстар', 'Қорытынды'];
 
 export default function SessionPage({ date, go }: { date: string; go: (p: string) => void }) {
-  const { value, update, flush, discard, exists } = useDraft('session', 'session:' + date, { date }, empty);
-  const step = Math.min(value.step, STAGES.length - 1);
-  const [local, setStep] = useState(step);
+  const today = useToday();
+  const id = 'session:' + date;
+  const rec = store.useRec<'session'>(id);
+  const s: Session = rec ?? { ...DEFAULTS.session, date };
+  const problems = store.useList('problem'), algorithms = store.useList('algorithm'), resources = store.useList('resource');
+  const mine = problems.filter((p) => p.date === date);
+  const [step, setStep] = useState(() => (rec?.status === 'done' ? 4 : Math.min(rec?.step ?? 0, 4)));
+  const [q, setQ] = useState(() => { const i = KQ.findIndex(([k]) => !rec?.fields[k]?.trim()); return i < 0 ? 0 : i; });
+  const [open, setOpen] = useState<string | null>(null);
+  const [title, setTitle] = useState('');
   const [form, setForm] = useState(() => !!localStorage.getItem('tos:alg-draft:' + date));
-  const [editing, setEditing] = useState<string | null>(null);
-  const [error, setError] = useState('');
-  const algorithms = useList('algorithm').filter((a) => a.sessionDate === date);
-  const yesterday = useRec<'entry'>('entry:' + addDays(date, -1));
-  useEffect(() => { window.scrollTo(0, 0); }, [local]);
-  const goStep = (i: number) => { setStep(i); if (exists) update({ step: i }); };
-  const status = !exists && empty(value) ? 'Басталмаған' : value.status === 'done' ? 'Аяқталған' : 'Орындалуда';
-  const complete = () => {
-    const missing = STAGES[5].fields.filter(([k]) => !value.fields[k]?.trim()).map(([, l]) => l);
-    if (missing.length) return setError('Аяқтау үшін қорытындыны толтырыңыз: ' + missing.join('; '));
-    setError(''); update({ status: 'done', step: local }); flush();
-    go('kaizen/history');
-  };
-  const stage = STAGES[local];
+  useEffect(() => { window.scrollTo(0, 0); }, [step]);
+  // күн сессияның кілтінде тұрады, сондықтан ешқашан басқа күнге ауыспайды
+  const save = (part: Partial<Session>) => store.put('session', id, { ...DEFAULTS.session, ...store.get<'session'>(id), ...part, date });
+  const field = (k: string, v: string) => save({ fields: { ...(store.get<'session'>(id)?.fields ?? {}), [k]: v } });
+  const goStep = (i: number) => { setStep(i); if (rec) save({ step: i }); };
+  const status = !rec ? 'Басталмаған' : rec.status === 'done' ? 'Аяқталған' : 'Орындалуда';
+  const counts = dayCounts(date, s, problems, algorithms, resources);
+  const auto = daySummary(date, s, problems, algorithms, resources);
+  const add = () => { if (!title.trim()) return; if (!rec) save({}); setOpen(addProblem(title, date)); setTitle(''); };
+  const old = Object.entries(s.fields).filter(([k, v]) => v.trim() && STAGES.some((st) => st.fields.some((f) => f[0] === k)));
   return (
     <>
-      <button className="flex items-center gap-1 self-start text-sm font-semibold text-accent" onClick={() => go('kaizen')}><ArrowLeft size={16} />Kaizen күнтізбесі</button>
-      <Head title={longDate(date)} sub={`${WEEKDAYS[weekday(date)]} · Kaizen Session · ${status}`}>
-        <button className="btn" onClick={() => go('calendar/' + date)}>Күн жазбасы</button>
-      </Head>
+      <button className="flex items-center gap-1 self-start text-sm font-semibold text-accent" onClick={() => go('kaizen')}><ArrowLeft size={16} />Kaizen Hour</button>
+      <Head title={longDate(date)} sub={`${WEEKDAYS[weekday(date)]} · Kaizen сессиясы · ${status}${date === today ? '' : ' · бүгін емес'}`} />
       <nav className="flex gap-1 overflow-x-auto" aria-label="Кезеңдер">
-        {STAGES.map((s, i) => <button key={s.title} aria-current={i === local ? 'step' : undefined} onClick={() => goStep(i)} className={`chip whitespace-nowrap ${i === local ? '!bg-accent !text-white' : ''}`}>{i + 1}. {s.title}</button>)}
+        {STEPS.map((n, i) => <button key={n} aria-current={i === step ? 'step' : undefined} onClick={() => goStep(i)} className={`chip min-h-[36px] whitespace-nowrap ${i === step ? '!bg-accent !text-white' : ''}`}>{i + 1}. {n}</button>)}
       </nav>
-      <Card title={`${local + 1}-кезең. ${stage.title}`}>
-        {local === 0 && yesterday && <div className="rounded-xl bg-soft p-3 text-sm"><b>Кешегі жазбаңыз: </b><span className="whitespace-pre-wrap break-words">{[yesterday.text, ...Object.values(yesterday.fields)].filter(Boolean).join('\n')}</span></div>}
-        {stage.fields.map(([k, label, strong]) => <Field key={k} id={'s-' + k} label={label} strong={strong} value={value.fields[k] ?? ''} onChange={(v) => update((d) => ({ fields: { ...d.fields, [k]: v } }))} />)}
-        {local === 5 && <p className="text-sm"><span className="text-mute">Құрылған алгоритм: </span>{algorithms.map((a) => a.title).join('; ') || 'бұл сессияда жоқ'}</p>}
-        {Object.entries(value.fields).filter(([k, v]) => local === 0 && v.trim() && !STAGES.some((s) => s.fields.some((f) => f[0] === k))).map(([k, v]) => <p key={k} className="rounded-xl bg-soft p-2 text-sm"><span className="text-mute">Бұрынғы нұсқадағы жауап: </span>{v}</p>)}
-        {local === 3 && <p className="muted">Әр алгоритмнің атауы «Как…» деп басталады. Мысалы: «Как не откладывать будильник утром»</p>}
-        {(local === 3 || local === 5) && (
-          <>
-            {local === 5 && <div className="text-sm text-mute">Осы сессияда жасалған алгоритмдер</div>}
-            {algorithms.map((a) => editing === a.id ? <AlgorithmForm key={a.id} id={a.id} initial={a} onDone={() => setEditing(null)} /> : (
-              <div key={a.id} className="row justify-between bg-soft"><b className="min-w-0 break-words">{a.title}</b>
-                <span className="flex shrink-0 gap-1"><button className="btn" onClick={() => setEditing(a.id)}>Өзгерту</button><DeleteButton onDelete={() => remove(a.id)} /></span></div>
-            ))}
-            {form ? <AlgorithmForm sessionDate={date} onDone={() => setForm(false)} /> : <button className="btn self-start" onClick={() => setForm(true)}><Plus size={16} />Алгоритм қосу</button>}
-          </>
-        )}
-        {local === 5 && (
+      {step === 0 && (
+        <Card title={`Кешегі күнді талдау · ${q + 1}/${KQ.length}`}>
+          <Field id={KQ[q][0]} key={KQ[q][0]} label={KQ[q][1]} rows={4} value={s.fields[KQ[q][0]] ?? ''} onChange={(v) => field(KQ[q][0], v)} />
+          <div className="flex justify-between gap-2">
+            <button className="btn" disabled={!q} onClick={() => setQ(q - 1)}>Артқа</button>
+            <button className="btn primary" onClick={() => (q < KQ.length - 1 ? setQ(q + 1) : goStep(1))}>{q < KQ.length - 1 ? 'Келесі сұрақ' : 'Проблемаларға өту'}</button>
+          </div>
+          <p className="muted">Жазғаныңыз автоматты сақталады. Бос қалдыруға болады.</p>
+        </Card>
+      )}
+      {(step === 1 || step === 2) && (
+        <>
+          <p className="muted">{step === 1 ? 'Әр проблеманы бөлек жазыңыз, сосын басып талдаңыз.' : 'Проблеманы басып, шешім сұрақтарына жауап беріңіз.'}</p>
+          {step === 1 && (
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
+              <input className="input" aria-label="Жаңа проблема" placeholder="Жаңа проблема" value={title} onChange={(e) => setTitle(e.target.value)} />
+              <button className="btn primary shrink-0"><Plus size={16} />Қосу</button>
+            </form>
+          )}
+          {!mine.length && <Empty>Бұл күнге проблема тіркелмеген.</Empty>}
+          {mine.map((p) => <ProblemRow key={p.id} p={p} onOpen={setOpen} />)}
+        </>
+      )}
+      {step === 3 && (
+        <>
+          <p className="muted">Барлық проблемадан алгоритм жасау міндетті емес. Алгоритм атауы «Как…» деп басталады.</p>
+          {mine.map((p) => <ProblemRow key={p.id} p={p} onOpen={setOpen} />)}
+          {algorithms.filter((a) => a.sessionDate === date).map((a) => <div key={a.id} className="row bg-soft"><b className="min-w-0 break-words">{a.title}</b></div>)}
+          {form ? <AlgorithmForm sessionDate={date} onSaved={() => { if (!rec) save({}); }} onDone={() => setForm(false)} /> : <button className="btn self-start" onClick={() => setForm(true)}><Plus size={16} />Жеке алгоритм қосу</button>}
+        </>
+      )}
+      {step === 4 && (
+        <Card title="Сессия қорытындысы">
+          <div className="grid grid-cols-3 gap-2" data-counts>
+            <Stat label="Оқиға" value={counts.events} /><Stat label="Проблема" value={counts.problems} /><Stat label="Шешім" value={counts.decisions} />
+            <Stat label="Алгоритм" value={counts.algorithms} /><Stat label="Ереже" value={counts.rules} /><Stat label="Инсайт" value={counts.insights} />
+          </div>
+          <Field id="summary" label="Қысқаша қорытынды (өзгертуге болады)" rows={4} value={s.fields.summary ?? auto} onChange={(v) => field('summary', v)} />
+          {s.fields.summary !== undefined && <button className="btn self-start" onClick={() => field('summary', auto)}>Қайта құрастыру</button>}
+          <Field id="next" label="Келесі күнге арналған әрекеттер" rows={3} value={s.fields.next ?? ''} onChange={(v) => field('next', v)} />
           <label className="lbl w-40">Ұзақтығы (минут)
-            <input id="minutes" type="number" min={1} max={600} className="input" value={value.minutes || ''} onChange={(e) => update({ minutes: Math.min(600, Math.max(0, Math.round(+e.target.value))) })} />
+            <input id="minutes" type="number" min={1} max={600} className="input" value={s.minutes || ''} onChange={(e) => save({ minutes: Math.min(600, Math.max(0, Math.round(+e.target.value))) })} />
           </label>
-        )}
-        {error && <p className="text-sm text-bad" role="alert">{error}</p>}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button className="btn" disabled={local === 0} onClick={() => goStep(local - 1)}>Артқа</button>
-          {local < 5 ? <button className="btn primary" onClick={() => goStep(local + 1)}>Келесі кезең</button>
-            : <button className="btn primary" onClick={complete}><Check size={16} />{value.status === 'done' ? 'Өзгерістерді сақтау' : 'Kaizen Session аяқтау'}</button>}
-        </div>
-        <p className="muted">Жазғаныңыз автоматты сақталады.</p>
-      </Card>
-      {exists && (
+          <button className="btn primary self-start" onClick={() => { save({ status: 'done', step: 4, fields: { ...s.fields, summary: s.fields.summary ?? auto } }); go('kaizen'); }}><Check size={16} />{s.status === 'done' ? 'Өзгерістерді сақтау' : 'Сессияны аяқтау'}</button>
+          <CopyButton text={() => claudeText(longDate(date), [{ ...s, id }], mine)} />
+        </Card>
+      )}
+      {old.length > 0 && (
+        <details className="card"><summary className="cursor-pointer text-sm font-semibold">Бұрынғы нұсқадағы жауаптар</summary>
+          {old.map(([k, v]) => <p key={k} className="whitespace-pre-wrap break-words text-sm"><span className="text-mute">{STAGES.flatMap((st) => st.fields).find((f) => f[0] === k)![1]} </span>{v}</p>)}
+        </details>
+      )}
+      {rec && (
         <div className="flex flex-wrap gap-2">
-          {value.status === 'done' && <button className="btn" onClick={() => update({ status: 'progress' })}>Аяқталмаған деп белгілеу</button>}
-          <DeleteButton label="Сессияны өшіру" onDelete={() => { discard(); go('kaizen'); }} />
+          {rec.status === 'done' && <button className="btn" onClick={() => save({ status: 'progress' })}>Аяқталмаған деп белгілеу</button>}
+          <DeleteButton label="Сессияны өшіру" onDelete={() => { store.remove(id); go('kaizen'); }} />
         </div>
       )}
+      {open && <ProblemView id={open} onClose={() => setOpen(null)} />}
     </>
   );
 }

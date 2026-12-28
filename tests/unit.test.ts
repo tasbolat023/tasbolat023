@@ -9,6 +9,7 @@ import { posAt } from '../src/trello/model';
 import { toStrategy, toControlBoard } from '../src/trello/sections';
 import { detect } from '../src/reflect/themes';
 import * as RS from '../src/reflect/stats';
+import * as KZ from '../src/kaizen/model';
 // @ts-ignore
 import { board as trelloBoard } from './trello.fixture.mjs';
 
@@ -198,4 +199,14 @@ test('рефлексия календары: кезең есебі', () => {
   assert.equal(n('2027-01-01', '2027-01-31', '2027-01-11').elapsed, 10);
   assert.deepEqual(n('2027-01-01', '2027-01-31', '2027-01-11', [{ date: '2027-01-11', done: true }]), { has: 1, total: 31, elapsed: 11, done: 1, pct: 9 });
   assert.equal(n('2027-03-01', '2027-03-31', '2027-01-11').elapsed, 0);
+});
+
+test('kaizen: пайыз, қайталану', () => {
+  const s = Array.from({ length: 24 }, (_, i) => ({ id: 's' + i, date: `2027-04-${String(i + 1).padStart(2, '0')}`, status: 'done' as const, minutes: 60, step: 4, fields: {} }));
+  const r = KZ.sessionStats(s, '2027-04-01', '2027-04-30', '2027-05-10');
+  assert.deepEqual([r.planned, r.done, r.missed, r.pct, r.minutes, r.avg], [30, 24, 6, 80, 1440, 60]);
+  assert.equal(KZ.sessionStats(s, '2027-04-01', '2027-04-30', '2027-04-24').planned, 24);
+  assert.ok(KZ.similar('Жұмыстан кейін артық тамақ жеймін', 'Жұмыстан кейін тағы артық тамақ жедім'));
+  assert.ok(!KZ.similar('Жұмыстан кейін артық тамақ жеймін', 'Таңертең кеш тұрамын'));
+  assert.ok(normalize({ id: 'problem:1', kind: 'problem', data: { date: '2027-01-01', title: 'x' }, updatedAt: 1 }));
 });

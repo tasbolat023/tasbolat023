@@ -1,0 +1,74 @@
+// Kaizen Hour: сұрақтар, статистика, қайталанған проблеманы тану. Бәрі тек сақталған деректерден есептеледі.
+import { longDate } from '../lib/dates';
+import { fold, detect } from '../reflect/themes';
+import { periodStats } from '../reflect/stats';
+import type { Problem, Resource, Session, Algorithm } from '../lib/types';
+
+export const KQ: [string, string][] = [
+  ['k1', 'Кеше қандай маңызды оқиғалар болды?'], ['k2', 'Қай жерде уақытымды жоғалттым?'], ['k3', 'Қай жерде энергиямды босқа жұмсадым?'],
+  ['k4', 'Не мені мазалады немесе ренжітті?'], ['k5', 'Қандай жағдай мені қанағаттандырмады?'], ['k6', 'Қандай қателік жібердім?'], ['k7', 'Не жақсы нәтиже берді?'],
+];
+export const ANALYSIS: [keyof Problem, string][] = [['what', 'Не болды?'], ['why', 'Неліктен болды?'], ['root', 'Негізгі себебі'], ['effect', 'Оның маған әсері']];
+export const DECISIONS: [keyof Problem, string][] = [
+  ['solution', 'Бұл жағдайды қалай шешуге болады?'], ['prevent', 'Қайталанбауы үшін не істеу керек?'], ['ifAgain', 'Қайта кездессе, қалай әрекет етемін?'],
+  ['precaution', 'Алдын ала қандай шара қолдануға болады?'], ['stop', 'Қандай әрекетті тоқтатуым керек?'],
+];
+export const CHANCE: [string, string][] = [['', 'Белгісіз'], ['low', 'Төмен'], ['mid', 'Орташа'], ['high', 'Жоғары']];
+export const CATS = ['Денсаулық', 'Жұмыс', 'Қаржы', 'Тәртіп', 'Уақыт', 'Адамдармен қарым-қатынас', 'Өзін-өзі дамыту', 'Басқа'];
+export const PSTATUS: [string, string][] = [['new', 'Жаңа'], ['analysis', 'Талдауда'], ['decided', 'Шешім қабылданды'], ['algorithm', 'Алгоритм жасалды'], ['solved', 'Шешілді'], ['repeated', 'Қайталанды']];
+export const RTYPES: [string, string][] = [['rule', 'Ереже'], ['habit', 'Әдет'], ['standard', 'Стандарт'], ['checklist', 'Чек-лист'], ['decision', 'Шешім'], ['insight', 'Сабақ / инсайт'], ['knowledge', 'Білім']];
+export const label = (list: [string, string][], v: string) => list.find((x) => x[0] === v)?.[1] ?? v;
+
+const CAT_OF: Record<string, string> = { Денсаулық: 'Денсаулық', Энергия: 'Денсаулық', 'Ұйқы жетіспеу': 'Денсаулық', 'Жұмыс және мансап': 'Жұмыс', Қаржы: 'Қаржы', 'Тәртіп және дисциплина': 'Тәртіп', Әдеттер: 'Тәртіп', 'Уақытты басқару': 'Уақыт', 'Істі кейінге қалдыру': 'Уақыт', 'Телефонға уақыт кету': 'Уақыт', 'Қарым-қатынас': 'Адамдармен қарым-қатынас', Отбасы: 'Адамдармен қарым-қатынас', 'Жеке даму': 'Өзін-өзі дамыту' };
+export const guessCategory = (text: string) => detect(text).map((f) => CAT_OF[f.topic]).find(Boolean) ?? 'Басқа';
+
+const STOP = new Set(['таги', 'кеин', 'ушин', 'жане', 'болды', 'еди']);
+// қазақша жалғаулар соңында тұрады, сондықтан сөздің басы салыстырылады
+const words = (s: string) => new Set(fold(s).split(/[^a-zа-я0-9]+/).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.slice(0, Math.max(3, Math.min(5, w.length - 2)))));
+export function similar(title: string, other: string) {
+  const a = words(title), b = words(other);
+  if (!a.size || !b.size) return false;
+  const same = [...a].filter((w) => b.has(w)).length;
+  return same / Math.min(a.size, b.size) >= 0.6 && (same >= 2 || Math.max(a.size, b.size) === 1);
+}
+export type P = Problem & { id: string };
+// алғашқы жазба: байланыс тізбегінің басы
+export function rootId(p: P, byId: Map<string, P>) { let cur = p; const seen = new Set<string>(); while (cur.parentId && byId.has(cur.parentId) && !seen.has(cur.id)) { seen.add(cur.id); cur = byId.get(cur.parentId)!; } return cur.id; }
+export function groups(all: P[]) {
+  const byId = new Map(all.map((p) => [p.id, p])), g = new Map<string, P[]>();
+  for (const p of [...all].sort((a, b) => a.date.localeCompare(b.date))) { const r = rootId(p, byId); g.set(r, [...(g.get(r) ?? []), p]); }
+  return [...g.values()];
+}
+export const isSolved = (p: Problem) => p.status === 'solved';
+export function problemStats(all: P[], from: string, to: string) {
+  const mine = all.filter((p) => p.date >= from && p.date <= to);
+  const g = groups(all), repeated = g.filter((list) => list.length > 1 && list.slice(1).some((p) => p.date >= from && p.date <= to));
+  const byCat = (l: P[]) => CATS.map((c) => [c, l.filter((p) => p.category === c).length] as [string, number]).filter((r) => r[1]).sort((a, b) => b[1] - a[1]);
+  return { mine, solved: mine.filter(isSolved), open: mine.filter((p) => !isSolved(p)), withSolution: mine.filter((p) => p.solution.trim()), repeated, byCat: byCat(mine), solvedByCat: byCat(mine.filter(isSolved)),
+    // бір рет шешіліп, кейін қайта тіркелмегендер
+    gone: g.filter((list) => isSolved(list[list.length - 1]) && list[list.length - 1].date >= from && list[list.length - 1].date <= to).map((list) => list[list.length - 1]) };
+}
+export type S = Session & { id: string };
+export function sessionStats(all: S[], from: string, to: string, today: string) {
+  const done = all.filter((s) => s.status === 'done');
+  const st = periodStats(done.map((s) => ({ date: s.date })), from, to, today);
+  const minutes = done.filter((s) => s.date >= from && s.date <= to && s.date <= today).reduce((a, s) => a + s.minutes, 0);
+  return { planned: st.elapsed, total: st.total, done: st.has, missed: st.elapsed - st.has, pct: st.pct, minutes, avg: st.has ? Math.round(minutes / st.has) : 0 };
+}
+export const events = (s: Session) => (s.fields.k1 || '').split(/[\n;]+|[.!?](?=\s|$)/).filter((x) => x.trim()).length;
+export function dayCounts(date: string, s: Session, problems: P[], algorithms: Algorithm[], resources: Resource[]) {
+  const mine = problems.filter((p) => p.date === date), res = resources.filter((r) => r.date === date);
+  return { events: events(s), problems: mine.length, decisions: mine.filter((p) => p.solution.trim()).length, algorithms: algorithms.filter((a) => a.sessionDate === date).length,
+    rules: res.filter((r) => r.type === 'rule').length, insights: res.filter((r) => r.type === 'insight').length };
+}
+export function daySummary(date: string, s: Session, problems: P[], algorithms: Algorithm[], resources: Resource[]) {
+  const c = dayCounts(date, s, problems, algorithms, resources), mine = problems.filter((p) => p.date === date);
+  const top = problemStats(mine, date, date).byCat[0];
+  return [`Бұл сессияда ${c.problems} проблема анықталды, ${c.decisions} проблемаға шешім қабылданды.`, `Жаңа алгоритм: ${c.algorithms}, ереже: ${c.rules}, инсайт: ${c.insights}.`,
+    top ? `Негізгі бағыт: ${top[0]} (${top[1]}).` : '', mine.length ? `Проблемалар: ${mine.map((p) => p.title).join('; ')}.` : ''].filter(Boolean).join(' ');
+}
+export function claudeText(title: string, sessions: S[], problems: P[]) {
+  return `Төменде менің Kaizen жазбаларым (${title}). Тек осы фактілерге сүйен, қазақша жаз, жалпылама мотивация жазба. Негізгі проблемаларды, қайталанатын жағдайларды, себеп-салдарды көрсет, практикалық шешім және «Как…» деп басталатын алгоритм ұсын. Шешімді өзім қабылдаймын.\n\n`
+    + sessions.map((s) => `## ${longDate(s.date)}\n` + KQ.filter(([k]) => s.fields[k]?.trim()).map(([k, q]) => `${q} ${s.fields[k].trim()}`).join('\n')).join('\n\n')
+    + (problems.length ? '\n\n## Проблемалар\n' + problems.map((p) => `- ${longDate(p.date)}: ${p.title} [${label(PSTATUS, p.status)}]. ${[...ANALYSIS, ...DECISIONS].filter(([k]) => String(p[k]).trim()).map(([k, q]) => `${q} ${p[k]}`).join(' ')}`).join('\n') : '');
+}
