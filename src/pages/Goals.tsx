@@ -199,7 +199,12 @@ export default function Goals({ arg, go }: { arg?: string; go: (p: string) => vo
       <Tabs value={tab} onChange={(t) => { setTab(t); setForm(false); }} items={[['year', 'Жылдық'], ['quarter', 'Тоқсандық'], ['month', 'Айлық'], ['week', 'Апталық'], ['day', 'Күндік'], ['tasks', 'Тапсырмалар']]} />
       {tab !== 'tasks' && tab !== 'day' && (form ? <Card title={'Жаңа: ' + LEVEL[tab]}><GoalForm preset={{ level: tab, year }} onDone={() => setForm(false)} /></Card>
         : <button className="btn primary self-start" onClick={() => setForm(true)}><Plus size={16} />{LEVEL[tab]} қосу</button>)}
-      {tab === 'tasks' ? <Card><TaskList tasks={tasks} showGoal /></Card> : tab !== 'day' ? <GoalBoard key={tab + year} level={tab} year={year} go={go} /> : (
+      {tab === 'tasks' ? <Card><TaskList tasks={tasks} showGoal />
+        {tasks.length > 0 && <div className="flex flex-col gap-1 border-t border-line pt-3">
+          <div className="self-start"><DeleteButton label={`Бәрін өшіру (${tasks.length})`} confirm={`Растау: ${tasks.length} тапсырманы өшіру`} onDelete={() => tasks.forEach((t) => store.remove(t.id))} /></div>
+          <p className="muted text-sm">Мақсаттардың чек-листтері мен проблемалардың пункттері де өшеді. Өшірілгендер «Баптаулар → Себет» ішінде сақталады.</p>
+        </div>}
+      </Card> : tab !== 'day' ? <GoalBoard key={tab + year} level={tab} year={year} go={go} /> : (
         <>
           {form ? <Card title={'Жаңа: ' + LEVEL[tab]}><GoalForm preset={{ level: tab, year }} onDone={() => setForm(false)} /></Card>
             : <button className="btn primary self-start" onClick={() => setForm(true)}><Plus size={16} />{LEVEL[tab]} қосу</button>}
