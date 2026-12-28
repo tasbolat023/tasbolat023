@@ -4,6 +4,7 @@ import * as store from '../lib/store';
 import { DEFAULTS, ALG_FIELDS, type Problem, type Resource } from '../lib/types';
 import { longDate, shortDate } from '../lib/dates';
 import { Drawer, DeleteButton, Field, Empty } from '../components/ui';
+import { TaskList } from '../pages/Goals';
 import { AlgorithmForm } from '../components/AlgorithmForm';
 import { ANALYSIS, DECISIONS, CHANCE, CATS, PSTATUS, RTYPES, label, similar, guessCategory, rootId, claudeText, type P } from './model';
 
@@ -23,16 +24,32 @@ export function addProblem(title: string, date: string) {
   return id;
 }
 
+// проблеманың астындағы пункттер: тапсырма ретінде сақталады (goalId = проблема)
+function Points({ id }: { id: string }) {
+  const tasks = store.useList('task').filter((t) => t.goalId === id);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="self-start text-sm font-semibold text-accent" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '▾' : '▸'} Пункттер{tasks.length ? ` (${tasks.filter((t) => t.done).length}/${tasks.length})` : ''}</button>
+      {open && <TaskList tasks={tasks} goalId={id} />}
+    </>
+  );
+}
+
 export const ProblemRow = ({ p, onOpen }: { p: P; onOpen: (id: string) => void }) => (
+  <div className="flex min-w-0 flex-col gap-1">
   <button className="card !gap-1 text-left" data-problem={p.title} onClick={() => onOpen(p.id)}>
     <span className="flex items-start justify-between gap-2"><b className="min-w-0 break-words">{p.title}</b><span className={`chip shrink-0 ${p.status === 'solved' ? '!bg-ok-soft !text-ok' : ''}`}>{label(PSTATUS, p.status)}</span></span>
     <span className="text-xs text-mute">{shortDate(p.date)} · {p.category}{p.parentId ? ' · қайталанған' : ''}</span>
   </button>
+  <Points id={p.id} />
+  </div>
 );
 
 export function ProblemView({ id, onClose }: { id: string; onClose: () => void }) {
   const p = store.useRec<'problem'>(id);
   const problems = store.useList('problem'), algorithms = store.useList('algorithm'), resources = store.useList('resource');
+  const points = store.useList('task').filter((t) => t.goalId === id);
   const [form, setForm] = useState(false);
   const [res, setRes] = useState({ type: 'rule', title: '', text: '' });
   if (!p) return null;
@@ -73,6 +90,8 @@ export function ProblemView({ id, onClose }: { id: string; onClose: () => void }
         <label className="lbl">Статус<select id="p-status" className="input" value={p.status} onChange={(e) => set({ status: e.target.value })}>{PSTATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="lbl">Санат<select id="p-category" className="input" value={p.category} onChange={(e) => set({ category: e.target.value })}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></label>
       </div>
+      <h3 className="font-semibold">Пункттер</h3>
+      <TaskList tasks={points} goalId={id} />
       <h3 className="font-semibold">Талдау</h3>
       {ANALYSIS.map(([k, q]) => <Field key={k} id={'p-' + k} label={q} value={String(p[k])} onChange={(v) => write(k, v)} />)}
       <label className="lbl">Қайталану ықтималдығы<select id="p-chance" className="input" value={p.chance} onChange={(e) => set({ chance: e.target.value })}>{CHANCE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>

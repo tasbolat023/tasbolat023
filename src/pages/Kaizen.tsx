@@ -9,7 +9,7 @@ import { Month } from '../components/Calendar';
 import { AlgorithmForm } from '../components/AlgorithmForm';
 import { range, spanLabel } from '../reflect/stats';
 import { CATS, PSTATUS, groups, problemStats, sessionStats, isSolved, claudeText, type P, type S } from '../kaizen/model';
-import { ProblemRow, ProblemView, ResourceList, CopyButton } from '../kaizen/parts';
+import { ProblemRow, ProblemView, ResourceList, CopyButton, addProblem } from '../kaizen/parts';
 import { csv, saveFile, fileName } from '../lib/export';
 
 type Go = (p: string) => void;
@@ -83,6 +83,8 @@ function Home({ today, go }: { today: string; go: Go }) {
 
 function Problems() {
   const problems = useList('problem');
+  const today = useToday();
+  const [title, setTitle] = useState('');
   const [q, setQ] = useState(''), [status, setStatus] = useState(''), [cat, setCat] = useState(''), [open, setOpen] = useState<string | null>(null);
   const needle = q.trim().toLowerCase();
   const list = problems.filter((p) => (!status || p.status === status) && (!cat || p.category === cat) && (!needle || [p.title, p.what, p.why, p.root, p.solution, p.prevent].join('\n').toLowerCase().includes(needle))).sort((a, b) => b.date.localeCompare(a.date));
@@ -93,7 +95,11 @@ function Problems() {
         <select aria-label="Статус бойынша" className="input" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Барлық статус</option>{PSTATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         <select aria-label="Санат бойынша" className="input" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">Барлық санат</option>{CATS.map((c) => <option key={c}>{c}</option>)}</select>
       </div>
-      <p className="muted">Табылды: {list.length}. Жаңа проблема сессия ішінен қосылады.</p>
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!title.trim()) return; addProblem(title, today); setTitle(''); setQ(''); setStatus(''); setCat(''); }}>
+        <input className="input min-w-0 flex-1" aria-label="Жаңа проблема" placeholder="Жаңа проблема…" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <button className="btn primary shrink-0"><Plus size={16} />Қосу</button>
+      </form>
+      <p className="muted">Табылды: {list.length}. Өзгерту үшін проблеманың үстін басыңыз.</p>
       {list.map((p) => <ProblemRow key={p.id} p={p} onOpen={setOpen} />)}
       {open && <ProblemView id={open} onClose={() => setOpen(null)} />}
     </>

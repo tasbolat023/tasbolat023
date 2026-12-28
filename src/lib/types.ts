@@ -55,7 +55,7 @@ export interface QuitCost { quitId: string; from: string; amount: number }
 export interface QuitNote { quitId: string; date: string; tag: string; text: string }
 export interface Session { date: string; status: 'progress' | 'done'; minutes: number; step: number; fields: Record<string, string> }
 export interface Algorithm { title: string; category: string; fields: Record<string, string>; date: string; sessionDate: string | null }
-export interface Goal { level: 'year' | 'quarter' | 'month'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
+export interface Goal { level: 'year' | 'quarter' | 'month' | 'week' | 'day'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
 export interface Task { title: string; due: string; done: boolean; goalId: string | null; note?: string }
 export interface Cycle { year: number; q: number; weeks: Record<string, { plan: string; result: string }>; problems: string; analysis: string; rest: Record<string, string> }
 // таңдаулы карточка; карточканың өз мазмұнына тиіспейді
