@@ -36,10 +36,16 @@ export const useEntries = () => entries({ sessions: useList('session'), opt: use
 export function DayCards({ list, go }: { list: Entry[]; go: (p: string) => void }) {
   const [edit, setEdit] = useState<string | null>(null);
   const editing = list.find((e) => e.id === edit);
+  const [picked, setPicked] = useState<string[]>([]);
+  const days = byDay(list), chosen = days.filter(([d]) => picked.includes(d));
+  const toggle = (d: string) => setPicked((l) => (l.includes(d) ? l.filter((x) => x !== d) : [...l, d]));
   return (
     <>
-      {byDay(list).map(([date, parts]) => (
-        <Card key={date} title={longDate(date)}>
+      {days.map(([date, parts]) => (
+        <Card key={date} title={longDate(date)} className={picked.includes(date) ? '!border-accent !border-2' : ''} action={
+          <label className={`chip flex min-h-[36px] shrink-0 cursor-pointer items-center gap-2 ${picked.includes(date) ? '!bg-accent !text-white' : ''}`}>
+            <input type="checkbox" className="h-5 w-5" aria-label={`${longDate(date)} таңдау`} checked={picked.includes(date)} onChange={() => toggle(date)} />Таңдау
+          </label>}>
           <div data-day={date} className="flex flex-col gap-4">
             {parts.map((e) => (
               <div key={e.id} data-result={e.date} data-dir={e.dir} className={`flex flex-col gap-1 border-l-4 pl-3 ${e.dir === 'opt' ? 'border-l-ok' : 'border-l-accent'}`}>
@@ -63,6 +69,15 @@ export function DayCards({ list, go }: { list: Entry[]; go: (p: string) => void 
           <CopyButton label="Осы күнді көшіру" done="Көшірілді." text={() => dayText(date, parts)} />
         </Card>
       ))}
+      {chosen.length > 0 && (
+        <div className="card sticky bottom-24 z-10 !gap-2 shadow-lg" data-picked>
+          <b className="text-sm">Таңдалды: {chosen.length} күн</b>
+          <div className="flex flex-wrap items-center gap-2">
+            <CopyButton label="Таңдалғанды көшіру" done="Көшірілді." text={() => chosen.map(([d, parts]) => dayText(d, parts)).join('\n\n')} />
+            <button className="btn" onClick={() => setPicked([])}>Болдырмау</button>
+          </div>
+        </div>
+      )}
       {editing && <Edit e={editing} onClose={() => setEdit(null)} />}
     </>
   );
