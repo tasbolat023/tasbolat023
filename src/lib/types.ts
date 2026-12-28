@@ -67,7 +67,7 @@ export interface Pin { cardId: string }
 // күнделікті рефлексия: бір күнге бір жазба (id = reflect:күні); add/drop — қолмен түзетілген тақырыптар
 export interface Reflect { date: string; fields: Record<string, string>; done: boolean; doneAt: string; add: string[]; drop: string[] }
 export interface Settings { start: string; end: string }
-export interface Improve { date: string; status: 'progress' | 'done'; answers: Record<string, string>; more: Record<string, string> }
+export interface Improve { date: string; status: 'progress' | 'done'; answers: Record<string, string>; more: Record<string, string>; title: string; current: string; weak: string; options: string; chosen: string; expected: string; stage: string; evaluation: string; score: number; minutes: number }
 export interface Idea { date: string; title: string; category: string; current: string; better: string; change: string; how: string; tool: string; saving: string; result: string; firstStep: string; done: boolean }
 export interface DataMap { entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
@@ -91,7 +91,7 @@ export const DEFAULTS: DataMap = {
   quit: { title: '', icon: '🚫', color: '#2563eb', description: '', start: '', currency: 'KZT', note: '', order: 0, archived: false },
   qrelapse: { quitId: '', at: '', reason: '' },
   qslip: { quitId: '', at: '', litres: 0, money: 0, place: '', note: '' },
-  improve: { date: '', status: 'progress', answers: {}, more: {} },
+  improve: { date: '', status: 'progress', answers: {}, more: {}, title: '', current: '', weak: '', options: '', chosen: '', expected: '', stage: 'plan', evaluation: '', score: 0, minutes: 60 },
   idea: { date: '', title: '', category: '', current: '', better: '', change: '', how: '', tool: '', saving: '', result: '', firstStep: '', done: false },
   qcost: { quitId: '', from: '', amount: 0 },
   qnote: { quitId: '', date: '', tag: 'state', text: '' },

@@ -36,7 +36,7 @@ export default function SessionPage({ date, go }: { date: string; go: (p: string
   return (
     <>
       <button className="flex items-center gap-1 self-start text-sm font-semibold text-accent" onClick={() => go('kaizen')}><ArrowLeft size={16} />Kaizen Hour</button>
-      <Head title={longDate(date)} sub={`${WEEKDAYS[weekday(date)]} · Kaizen сессиясы · ${status}${date === today ? '' : ' · бүгін емес'}`} />
+      <Head title={longDate(date)} sub={`${WEEKDAYS[weekday(date)]} · Проблеманы шешу · ${status}${date === today ? '' : ' · бүгін емес'}`} />
       <nav className="flex gap-1 overflow-x-auto" aria-label="Кезеңдер">
         {STEPS.map((n, i) => <button key={n} aria-current={i === step ? 'step' : undefined} onClick={() => goStep(i)} className={`chip min-h-[36px] whitespace-nowrap ${i === step ? '!bg-accent !text-white' : ''}`}>{i + 1}. {n}</button>)}
       </nav>

@@ -2,7 +2,7 @@
 import { longDate } from '../lib/dates';
 import { fold, detect } from '../reflect/themes';
 import { periodStats } from '../reflect/stats';
-import type { Problem, Resource, Session, Algorithm } from '../lib/types';
+import type { Problem, Resource, Session, Algorithm, Improve, Idea, Task } from '../lib/types';
 
 export const KQ: [string, string][] = [
   ['k1', 'Кеше қандай маңызды оқиғалар болды?'], ['k2', 'Қай жерде уақытымды жоғалттым?'], ['k3', 'Қай жерде энергиямды босқа жұмсадым?'],
@@ -71,4 +71,26 @@ export function claudeText(title: string, sessions: S[], problems: P[]) {
   return `Төменде менің Kaizen жазбаларым (${title}). Тек осы фактілерге сүйен, қазақша жаз, жалпылама мотивация жазба. Негізгі проблемаларды, қайталанатын жағдайларды, себеп-салдарды көрсет, практикалық шешім және «Как…» деп басталатын алгоритм ұсын. Шешімді өзім қабылдаймын.\n\n`
     + sessions.map((s) => `## ${longDate(s.date)}\n` + KQ.filter(([k]) => s.fields[k]?.trim()).map(([k, q]) => `${q} ${s.fields[k].trim()}`).join('\n')).join('\n\n')
     + (problems.length ? '\n\n## Проблемалар\n' + problems.map((p) => `- ${longDate(p.date)}: ${p.title} [${label(PSTATUS, p.status)}]. ${[...ANALYSIS, ...DECISIONS].filter(([k]) => String(p[k]).trim()).map(([k, q]) => `${q} ${p[k]}`).join(' ')}`).join('\n') : '');
+}
+
+// ---- Екі бағыт бір «Кайдзен сағатына» есептеледі ----
+export const STAGE: [string, string][] = [['plan', 'Жоспарда'], ['progress', 'Орындалуда'], ['done', 'Енгізілді'], ['stopped', 'Тоқтатылды']];
+type Held = { date: string; status: string; minutes: number };
+export function heldStats(problem: Held[], opt: Held[], from: string, to: string, today: string) {
+  const end = to < today ? to : today;
+  const part = (l: Held[]) => { const x = l.filter((s) => s.status === 'done' && s.date >= from && s.date <= end); return { count: x.length, minutes: x.reduce((a, s) => a + s.minutes, 0) }; };
+  const p = part(problem), o = part(opt);
+  return { problem: p, opt: o, count: p.count + o.count, minutes: p.minutes + o.minutes };
+}
+export const hours = (minutes: number) => +(minutes / 60).toFixed(1);
+// өзгеріс: бір сессияда орындалған ұсыныстар саны; ұсыныс белгіленбесе, бірақ сессия «Енгізілді» болса — 1 (екі рет саналмайды)
+export function changes(opt: (Improve & { id: string })[], ideas: Idea[], from: string, to: string) {
+  const dates = new Set([...opt, ...ideas].map((x) => x.date).filter((d) => d >= from && d <= to));
+  return [...dates].reduce((a, d) => a + Math.max(ideas.filter((i) => i.date === d && i.done).length, opt.some((s) => s.date === d && s.stage === 'done') ? 1 : 0), 0);
+}
+// тапсырмалар: проблема пункттері мен оптимизация жоспары, кезеңі — ата жазбаның күні
+export function workTasks(tasks: Task[], parents: { id: string; date: string }[], from: string, to: string) {
+  const ids = new Set(parents.filter((x) => x.date >= from && x.date <= to).map((x) => x.id));
+  const mine = tasks.filter((t) => t.goalId && ids.has(t.goalId));
+  return { done: mine.filter((t) => t.done).length, open: mine.filter((t) => !t.done).length };
 }
