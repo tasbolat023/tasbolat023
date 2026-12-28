@@ -128,6 +128,17 @@ export function GoalRow({ g, go, depth = 0 }: { g: G; go: (p: string) => void; d
   );
 }
 
+// тізімдегі мақсат: қасында галочка
+function CheckRow({ g, go }: { g: G; go: (p: string) => void }) {
+  const done = g.status === 'done';
+  return (
+    <div data-check className="flex items-start gap-2">
+      <input type="checkbox" className="mt-3 h-5 w-5 shrink-0" aria-label={'Орындалды: ' + g.title} checked={done} onChange={() => store.patch('goal', g.id, done ? { status: 'todo', progress: g.progress === 100 ? 0 : g.progress } : { status: 'done' })} />
+      <div className={`flex min-w-0 flex-1 flex-col ${done ? 'text-mute [&_b]:line-through' : ''}`}><GoalRow g={g} go={go} /></div>
+    </div>
+  );
+}
+
 function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
   const goals = useList('goal'), tasks = useList('task');
   const [edit, setEdit] = useState(false), [child, setChild] = useState<Goal['level'] | null>(null);
@@ -192,7 +203,8 @@ export default function Goals({ arg, go }: { arg?: string; go: (p: string) => vo
         <>
           {form ? <Card title={'Жаңа: ' + LEVEL[tab]}><GoalForm preset={{ level: tab, year }} onDone={() => setForm(false)} /></Card>
             : <button className="btn primary self-start" onClick={() => setForm(true)}><Plus size={16} />{LEVEL[tab]} қосу</button>}
-          {list.length ? <Card>{list.map((g) => <GoalRow key={g.id} g={g} go={go} />)}</Card> : <Empty>Бұл деңгейде мақсат әлі жоқ.</Empty>}
+          {list.length ? <Card>{list.filter((g) => g.status !== 'done').map((g) => <CheckRow key={g.id} g={g} go={go} />)}{list.every((g) => g.status === 'done') && <Empty>Бәрі орындалды.</Empty>}</Card> : <Empty>Бұл деңгейде мақсат әлі жоқ.</Empty>}
+          {list.some((g) => g.status === 'done') && <Card title="Орындалды" className="!bg-ok-soft">{list.filter((g) => g.status === 'done').map((g) => <CheckRow key={g.id} g={g} go={go} />)}</Card>}
         </>
       )}
       {selected && <GoalDetail key={selected.id} g={selected} go={go} />}
