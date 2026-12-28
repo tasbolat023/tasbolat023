@@ -8,6 +8,7 @@ import { Card, Head, Stat, Stepper, Tabs, Empty, Drawer, DeleteButton, useToday 
 import { Month } from '../components/Calendar';
 import { AlgorithmForm } from '../components/AlgorithmForm';
 import { range, spanLabel } from '../reflect/stats';
+import { WorkBoard } from '../kaizen/WorkBoard';
 import { CATS, PSTATUS, groups, problemStats, sessionStats, isSolved, claudeText, type P, type S } from '../kaizen/model';
 import { ProblemRow, ProblemView, ResourceList, CopyButton, addProblem } from '../kaizen/parts';
 import { csv, saveFile, fileName } from '../lib/export';
@@ -15,9 +16,9 @@ import { csv, saveFile, fileName } from '../lib/export';
 type Go = (p: string) => void;
 type Span = 'week' | 'month' | 'quarter' | 'year';
 const span = (s: Span, a: string): [string, string] => (s === 'year' ? [iso(parse(a).y, 1, 1), iso(parse(a).y, 12, 31)] : range(s, a));
-const TABS: [string, string][] = [['home', 'Басты'], ['problems', 'Проблемалар'], ['library', 'Алгоритмдер'], ['stats', 'Аналитика']];
+const TABS: [string, string][] = [['home', 'Басты'], ['board', 'Доска'], ['problems', 'Проблемалар'], ['library', 'Алгоритмдер'], ['stats', 'Аналитика']];
 
-export default function Kaizen({ arg, go }: { arg?: string; go: Go }) {
+export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; go: Go }) {
   const today = useToday();
   const tab = TABS.some((t) => t[0] === arg) ? arg! : 'home';
   return (
@@ -25,6 +26,7 @@ export default function Kaizen({ arg, go }: { arg?: string; go: Go }) {
       <Head title="Kaizen Hour" sub="Оқиға → талдау → шешім → алгоритм → тұрақты ресурс" />
       <Tabs value={tab} onChange={(t) => go(t === 'home' ? 'kaizen' : 'kaizen/' + t)} items={TABS} />
       {tab === 'home' && <Home today={today} go={go} />}
+      {tab === 'board' && <WorkBoard cardId={sub} go={go} />}
       {tab === 'problems' && <Problems />}
       {tab === 'library' && <Library />}
       {tab === 'stats' && <Analytics today={today} go={go} />}

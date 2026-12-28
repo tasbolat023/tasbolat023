@@ -71,8 +71,8 @@ function useNarrow() {
 }
 
 // control: тақта «Доска контроля» бетінің өзі ретінде ашылады
-export default function Board({ id, cardId, go, control }: { id: string; cardId?: string; go: (p: string) => void; control?: boolean }) {
-  const base = control ? 'constitution' : `settings/trello/${id}`;
+export default function Board({ id, cardId, go, control, work }: { id: string; cardId?: string; go: (p: string) => void; control?: boolean; work?: boolean }) {
+  const base = work ? 'kaizen/board' : control ? 'constitution' : `settings/trello/${id}`;
   const version = store.useVersion();
   const board = store.useRec<'tboard'>(id);
   const [query, setQuery] = useState('');
@@ -91,7 +91,7 @@ export default function Board({ id, cardId, go, control }: { id: string; cardId?
   // телефонда тізімдер бірінің астында тұрады, атауын басқанда ашылады
   const vertical = useNarrow();
   const openKey = `tos:open:${id}`;
-  const [opened, setOpened] = useState<string[]>(() => { try { return JSON.parse(sessionStorage.getItem(openKey) || '[]'); } catch { return []; } });
+  const [opened, setOpened] = useState<string[]>(() => { try { return JSON.parse(sessionStorage.getItem(openKey) || (work ? '["tlist:work-ideas"]' : '[]')); } catch { return []; } });
   const show = (l: string, on: boolean) => setOpened((old) => { const next = on ? [...new Set([...old, l])] : old.filter((x) => x !== l); try { sessionStorage.setItem(openKey, JSON.stringify(next)); } catch { /* жеке режим */ } return next; });
   useEffect(() => setPanel(''), [id]);
   if (!board) return <div className="flex flex-col gap-3"><Empty>Тақта табылмады.</Empty><button className="btn self-start" onClick={() => go('settings/trello')}>Тақталарға оралу</button></div>;
@@ -149,13 +149,16 @@ export default function Board({ id, cardId, go, control }: { id: string; cardId?
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <header className="flex flex-wrap items-center gap-2">
-        {!control && <button className="icon-btn" aria-label="Тақталарға оралу" onClick={() => go('settings/trello')}><ArrowLeft size={18} /></button>}
-        <span className="h-4 w-4 shrink-0 rounded" style={{ background: colorOf(board.color) }} />
-        <h1 className="min-w-0 flex-1 truncate text-xl font-bold">{control ? 'Доска контроля' : board.title}</h1>
+        {!control && !work && <button className="icon-btn" aria-label="Тақталарға оралу" onClick={() => go('settings/trello')}><ArrowLeft size={18} /></button>}
+        {!work && <><span className="h-4 w-4 shrink-0 rounded" style={{ background: colorOf(board.color) }} />
+        <h1 className="min-w-0 flex-1 truncate text-xl font-bold">{control ? 'Доска контроля' : board.title}</h1></>}
         <input className="input !w-full" type="search" placeholder="Іздеу: сөз жазыңыз" aria-label="Карточка іздеу" value={query} onChange={(e) => setQuery(e.target.value)} />
+        {!work && <>
         <button className={`btn ${active ? 'primary' : ''}`} aria-expanded={filtering} onClick={() => setFiltering(!filtering)}><Filter size={16} />Сүзгі{active ? ` (${active})` : ''}</button>
         <button className="btn" onClick={() => setPanel('board')}><MoreHorizontal size={16} />Тақта</button>
         <button className="btn" onClick={() => setPanel('archive')}><Archive size={16} />Архив</button>
+        </>}
+        {work && <button className="btn" onClick={() => setPanel('archive')}><Archive size={16} />Архив</button>}
       </header>
       {filtering && (
         <div className="card !gap-2 !p-3" data-filter>

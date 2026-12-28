@@ -55,7 +55,7 @@ export default function App() {
       case 'reflect': return <ReflectPage arg={a} sub={b} go={go} />;
       case 'calendar': return <CalendarPage arg={a} go={go} />;
       case 'archive': return <Archive go={go} />;
-      case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} go={go} />;
+      case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} sub={b} go={go} />;
       case 'goals': return <Goals key={a === 'tasks' ? 'tasks' : 'goals'} arg={a} go={go} />;
       case 'analytics': return <Analytics />;
       case 'boards': return <Trello boardId={b} cardId={c} go={go} />;
