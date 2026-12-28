@@ -99,16 +99,39 @@ export function ProblemView({ id, onClose }: { id: string; onClose: () => void }
   );
 }
 
-export function ResourceList() {
+function ResourceItem({ r }: { r: ReturnType<typeof store.useList<'resource'>>[number] }) {
+  const [edit, setEdit] = useState(false);
+  return (
+    <details className="card !gap-2" data-resource>
+      <summary className="cursor-pointer break-words font-semibold">{r.title}</summary>
+      {edit ? (
+        <>
+          <input className="input" aria-label="Атауы" value={r.title} onChange={(e) => store.patch('resource', r.id, { title: e.target.value })} />
+          <textarea className="input" aria-label="Мәтіні" rows={12} value={r.text} onChange={(e) => store.patch('resource', r.id, { text: e.target.value })} />
+          <button className="btn primary self-start" onClick={() => setEdit(false)}>Дайын</button>
+        </>
+      ) : (
+        <>
+          {r.text && <p className="whitespace-pre-wrap break-words text-sm">{r.text}</p>}
+          <p className="text-xs text-mute">{label(RTYPES, r.type)} · {shortDate(r.date)}</p>
+          <div className="flex gap-2"><button className="btn" onClick={() => setEdit(true)}>Өзгерту</button><DeleteButton onDelete={() => store.remove(r.id)} /></div>
+        </>
+      )}
+    </details>
+  );
+}
+
+export function ResourceList({ q = '' }: { q?: string }) {
   const resources = store.useList('resource');
   const [type, setType] = useState('');
-  const list = resources.filter((r) => !type || r.type === type).sort((a, b) => b.date.localeCompare(a.date));
+  const needle = q.trim().toLowerCase();
+  const list = resources.filter((r) => (!type || r.type === type) && (r.title + '\n' + r.text).toLowerCase().includes(needle)).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
   return (
     <>
-      <h2 className="font-semibold">Басқа ресурстар</h2>
+      <h2 className="font-semibold">Ережелер мен басқа ресурстар ({list.length})</h2>
       <select aria-label="Ресурс түрі бойынша сүзу" className="input" value={type} onChange={(e) => setType(e.target.value)}><option value="">Барлық түрі</option>{RTYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
       {!list.length && <Empty>Ереже, әдет, инсайт проблеманың ішінен қосылады.</Empty>}
-      {list.map((r) => <div key={r.id} className="card !gap-1" data-resource><b className="break-words">{r.title}</b>{r.text && <p className="whitespace-pre-wrap break-words text-sm">{r.text}</p>}<p className="text-xs text-mute">{label(RTYPES, r.type)} · {shortDate(r.date)}</p></div>)}
+      {list.map((r) => <ResourceItem key={r.id} r={r} />)}
     </>
   );
 }

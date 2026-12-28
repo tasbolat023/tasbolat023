@@ -26,7 +26,7 @@ export default function Kaizen({ arg, go }: { arg?: string; go: Go }) {
       <Tabs value={tab} onChange={(t) => go(t === 'home' ? 'kaizen' : 'kaizen/' + t)} items={TABS} />
       {tab === 'home' && <Home today={today} go={go} />}
       {tab === 'problems' && <Problems />}
-      {tab === 'library' && <><Library /><ResourceList /></>}
+      {tab === 'library' && <Library />}
       {tab === 'stats' && <Analytics today={today} go={go} />}
     </>
   );
@@ -183,7 +183,7 @@ function Library() {
   const [q, setQ] = useState(''), [form, setForm] = useState(false), [open, setOpen] = useState<string | null>(null), [cat, setCat] = useState('');
   const cats = [...new Set(algorithms.map((a) => a.category).filter(Boolean))].sort();
   const needle = q.trim().toLowerCase();
-  const list = algorithms.filter((a) => [a.title, ...Object.values(a.fields)].join('\n').toLowerCase().includes(needle) && (!cat || a.category === cat)).sort((a, b) => b.date.localeCompare(a.date));
+  const list = algorithms.filter((a) => [a.title, ...Object.values(a.fields)].join('\n').toLowerCase().includes(needle) && (!cat || a.category === cat)).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
   const current = algorithms.find((a) => a.id === open);
   return (
     <>
@@ -197,10 +197,11 @@ function Library() {
       <div className="grid gap-3 md:grid-cols-2">
         {list.map((a) => (
           <button key={a.id} className="card !gap-1 text-left" onClick={() => setOpen(a.id)}>
-            <b className="break-words">{a.title}</b><p className="muted line-clamp-2">{a.fields.problem}</p><p className="text-xs text-mute">{a.category ? a.category + ' · ' : ''}{shortDate(a.date)}</p>
+            <b className="break-words">{a.title}</b><p className="muted line-clamp-2">{a.fields.problem || a.fields.do || a.fields.note}</p><p className="text-xs text-mute">{a.category ? a.category + ' · ' : ''}{shortDate(a.date)}</p>
           </button>
         ))}
       </div>
+      <ResourceList q={q} />
       {current && <AlgorithmView a={current} onClose={() => setOpen(null)} />}
     </>
   );

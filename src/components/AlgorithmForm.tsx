@@ -16,7 +16,8 @@ export function AlgorithmForm({ id, initial, sessionDate, onDone, onSaved }: { i
   const close = () => { localStorage.removeItem(draftKey); onDone(); };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validTitle(a.title)) return setError('Алгоритм атауы «Как» сөзінен басталуы керек.');
+    // бұрыннан бар атауды өзгертпесе, талап етілмейді
+    if (!validTitle(a.title) && !(id && a.title === initial?.title)) return setError('Алгоритм атауы «Как» сөзінен басталуы керек.');
     const key = id ?? store.newId('algorithm');
     store.put('algorithm', key, { title: a.title.trim(), category: (a.category ?? '').trim(), fields: a.fields, date: a.date, sessionDate: a.sessionDate });
     onSaved?.(key);
