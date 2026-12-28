@@ -39,6 +39,17 @@ await page.goto(URL_ + '#/reflect/d/' + past); await page.fill('#q1', 'Адам�
 const go = async (p) => { await page.goto(URL_ + '#/reflect/' + p); };
 await go('archive'); assert.equal(await page.locator('[data-entry]').count(), 2);
 await page.fill('[aria-label="Жазбалардан іздеу"]', 'кітап'); assert.equal(await page.locator('[data-entry]').count(), 1); ok('архив және іздеу');
+await page.fill('[aria-label="Жазбалардан іздеу"]', '');
+await page.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.__copied = t; }; });
+const copied = () => page.evaluate(() => window.__copied);
+await page.click('button:has-text("Бәрін көшіру (2)")'); await page.waitForSelector('text=2 жазба көшірілді.');
+assert.match(await copied(), /Кітап оқыдым[\s\S]*Адамдармен сөйлескеннен кейін шаршадым/);
+await page.check(`[data-pick="${past}"]`); await page.click('button:has-text("Таңдалғанын көшіру (1)")');
+await page.waitForFunction(() => !window.__copied.includes('Кітап')); assert.match(await copied(), /шаршадым[\s\S]*ештеңе/);
+await page.screenshot({ path: SHOTS + '/r-copy.png' });
+await page.click('button:has-text("Белгіні алу")'); assert.equal(await page.locator('button:has-text("Таңдалғанын")').count(), 0);
+await page.locator('button[aria-label$=": көшіру"]').first().click(); await page.waitForFunction(() => window.__copied.includes('Кітап')); assert.doesNotMatch(await copied(), /шаршадым/);
+assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); ok('көшіру: бәрі, таңдалғаны, жеке жазба');
 await go('topics'); await page.click('[data-theme-row="Қарым-қатынас"] button'); assert.match(await page.locator('[data-theme-row="Қарым-қатынас"]').innerText(), /30 күнде[\s\S]*2/);
 await page.screenshot({ path: SHOTS + '/r-topics.png' }); ok('тақырып бойынша топтау');
 for (const span of ['week', 'month', 'quarter']) {
