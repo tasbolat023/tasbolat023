@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { BarChart, Bar as RBar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
 import { useList, remove } from '../lib/store';
-import { MONTHS, parse, iso, addDays, addMonths, daysInMonth, longDate, shortDate } from '../lib/dates';
+import { MONTHS, parse, iso, addDays, addMonths, daysInMonth, longDate, shortDate, isDate } from '../lib/dates';
 import { ALG_FIELDS, type Algorithm } from '../lib/types';
 import { Card, Head, Stat, Stepper, Tabs, Empty, Drawer, DeleteButton, useToday } from '../components/ui';
 import { Month } from '../components/Calendar';
 import { AlgorithmForm } from '../components/AlgorithmForm';
 import { range, spanLabel } from '../reflect/stats';
+import { Choose, ImproveList, ImproveSession } from '../kaizen/Improve';
 import { WorkBoard } from '../kaizen/WorkBoard';
 import { CATS, PSTATUS, groups, problemStats, sessionStats, isSolved, claudeText, type P, type S } from '../kaizen/model';
 import { ProblemRow, ProblemView, ResourceList, CopyButton, addProblem } from '../kaizen/parts';
@@ -16,11 +17,13 @@ import { csv, saveFile, fileName } from '../lib/export';
 type Go = (p: string) => void;
 type Span = 'week' | 'month' | 'quarter' | 'year';
 const span = (s: Span, a: string): [string, string] => (s === 'year' ? [iso(parse(a).y, 1, 1), iso(parse(a).y, 12, 31)] : range(s, a));
-const TABS: [string, string][] = [['home', 'Басты'], ['board', 'Доска'], ['problems', 'Проблемалар'], ['library', 'Алгоритмдер'], ['stats', 'Аналитика']];
+const TABS: [string, string][] = [['home', 'Басты'], ['board', 'Доска'], ['problems', 'Проблемалар'], ['improve', 'Жетілдіру'], ['library', 'Алгоритмдер'], ['stats', 'Аналитика']];
 
 export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; go: Go }) {
   const today = useToday();
   const tab = TABS.some((t) => t[0] === arg) ? arg! : 'home';
+  if (arg === 'choose') return <Choose go={go} />;
+  if (arg === 'improve' && sub && isDate(sub)) return <ImproveSession key={sub} date={sub} go={go} />;
   return (
     <>
       <Head title="Kaizen Hour" sub="Оқиға → талдау → шешім → алгоритм → тұрақты ресурс" />
@@ -29,6 +32,7 @@ export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; g
       {tab === 'board' && <WorkBoard cardId={sub} go={go} />}
       {tab === 'problems' && <Problems />}
       {tab === 'library' && <Library />}
+      {tab === 'improve' && <ImproveList go={go} />}
       {tab === 'stats' && <Analytics today={today} go={go} />}
     </>
   );
@@ -49,7 +53,7 @@ function Home({ today, go }: { today: string; go: Go }) {
     <>
       <Card title={`Бүгінгі сессия · ${longDate(today)}`}>
         <p className="muted" data-today>{!now ? 'Әлі басталмаған.' : now.status === 'done' ? `Аяқталды · ${now.minutes} минут.` : 'Басталды, аяқталмаған.'}</p>
-        <button className="btn primary self-start" onClick={() => go('kaizen/' + today)}>{!now ? 'Сессияны бастау' : now.status === 'done' ? 'Сессияны ашу' : 'Жалғастыру'}</button>
+        <button className="btn primary self-start" onClick={() => go('kaizen/choose')}>Сессияны бастау</button>
       </Card>
       <div className="flex justify-center"><Stepper name="ай" label={spanLabel('month', from)} onPrev={() => setMonth(addMonths(from, -1))} onNext={() => setMonth(addMonths(from, 1))} /></div>
       <div className="grid grid-cols-3 gap-2" data-month-stats>
