@@ -54,5 +54,23 @@ for (const span of ['week', 'month', 'quarter']) {
 ok('апта, ай, тоқсан: қорытынды сақталады');
 await go('stats'); await page.waitForSelector('text=Айлық толтыру'); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 await page.screenshot({ path: SHOTS + '/r-stats.png' }); ok('аналитика');
+// дата: сағатты жылжытып тексереміз; құрылғы белдеуі басқа болса да Қазақстан уақыты қолданылады
+const c2 = await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, timezoneId: 'America/New_York' });
+page = await c2.newPage(); watch(page);
+await page.clock.install({ time: new Date('2026-12-27T21:00:00+05:00') });
+await page.goto(URL_ + '#/reflect'); await page.fill('#q1', 'жиырма жетінші');
+await page.clock.fastForward('03:01:00'); // 28-і 00:01, бет ашық тұр
+await page.waitForSelector('text=28 желтоқсан 2026'); assert.equal(await page.inputValue('#q1'), ''); ok('00:00-де жаңа бос күн ашылады');
+await page.reload(); assert.equal(await page.inputValue('#q1'), '');
+await page.click('button:has-text("Кешегі күнге жазу")'); await page.waitForSelector('text=· өткен күн'); assert.equal(await page.inputValue('#q1'), 'жиырма жетінші');
+await c2.setOffline(true); await page.fill('#q2', 'интернетсіз толықтырылды'); await c2.setOffline(false); await page.reload();
+assert.equal(await page.inputValue('#q2'), 'интернетсіз толықтырылды'); assert.match(await page.innerText('main'), /27 желтоқсан 2026/); ok('өңдегенде, интернетсіз, жаңартқанда күн өзгермейді');
+await page.goto(URL_ + '#/reflect/archive'); assert.equal(await page.locator('[data-entry="2026-12-27"]').count(), 1); assert.equal(await page.locator('[data-entry="2026-12-28"]').count(), 0); ok('27-сі архивте, 28-і бос');
+// қате күнге түскен жазбаны көшіру
+await page.clock.fastForward('09:00:00'); await page.goto(URL_ + '#/reflect'); await page.reload(); await page.fill('#q3', 'көшірілетін');
+const move = async (to) => { if (!(await page.locator('details input[type=date]').isVisible())) await page.click('summary:has-text("басқа күндікі")'); await page.fill('details input[type=date]', to); await page.click('button:has-text("Осы күнге көшіру")'); };
+await move('2026-12-27'); await page.waitForSelector('[role=alert]'); assert.equal(await page.inputValue('#q3'), 'көшірілетін'); ok('толы күннің үстіне жазылмайды');
+await move('2026-12-26'); await page.waitForSelector('text=26 желтоқсан 2026'); assert.equal(await page.inputValue('#q3'), 'көшірілетін');
+await page.goto(URL_ + '#/reflect'); await page.reload(); assert.equal(await page.inputValue('#q3'), ''); ok('жазба басқа күнге көшті, бүгін бос');
 assert.deepEqual(errors, []); ok('консоль қатесіз');
 await browser.close(); server.close();

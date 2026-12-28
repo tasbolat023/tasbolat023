@@ -20,7 +20,7 @@ export default function ReflectPage({ arg, sub, go }: { arg?: string; sub?: stri
     <>
       <Head title="Рефлексия" sub="Сіз тек жазасыз, қалғанын қосымша реттейді" />
       <Tabs value={tab} onChange={(t) => go(t === 'today' ? 'reflect' : 'reflect/' + t)} items={TABS} />
-      {tab === 'today' && <Form key={date} date={date} today={today} days={days} />}
+      {tab === 'today' && <Form key={date} date={date} today={today} days={days} go={go} />}
       {tab === 'archive' && <ArchiveList days={days} today={today} go={go} />}
       {(tab === 'week' || tab === 'month' || tab === 'quarter') && <Period key={tab} span={tab} days={days} today={today} go={go} />}
       {tab === 'topics' && <Topics days={days} today={today} go={go} />}
@@ -45,7 +45,7 @@ function Panel({ days, today }: { days: Day[]; today: string }) {
   );
 }
 
-function Form({ date, today, days }: { date: string; today: string; days: Day[] }) {
+function Form({ date, today, days, go }: { date: string; today: string; days: Day[]; go: Go }) {
   const id = `reflect:${date}`;
   const rec = store.useRec<'reflect'>(id) ?? { ...DEFAULTS.reflect, date };
   const [saved, setSaved] = useState('');
@@ -54,6 +54,7 @@ function Form({ date, today, days }: { date: string; today: string; days: Day[] 
   const has = written(rec);
   const status = rec.done ? 'Аяқталды' : has ? 'Жазылып жатыр' : 'Басталмаған';
   const topics = has ? topicsOf(rec) : [];
+  const yesterday = addDays(today, -1);
   return (
     <>
       <Card>
@@ -63,6 +64,12 @@ function Form({ date, today, days }: { date: string; today: string; days: Day[] 
         </div>
         {date === today && !rec.done && <p className={`text-sm font-semibold ${late ? 'text-bad' : 'text-accent'}`}>{late ? '22:30 өтіп кетті. Әлі де жазуға болады.' : 'Рефлексияны 22:30-ға дейін толтырыңыз (10–15 минут).'}</p>}
       </Card>
+      {date === today && now.getUTCHours() < 5 && (
+        <Card>
+          <p className="text-sm">Түн ортасы өтті, жаңа күн басталды. Кешегі күн туралы жазғыңыз келсе, соны ашыңыз.</p>
+          <button className="btn primary self-start" onClick={() => go('reflect/d/' + yesterday)}>Кешегі күнге жазу ({longDate(yesterday)})</button>
+        </Card>
+      )}
       {date === today && <Panel days={days} today={today} />}
       {QUESTIONS.map(([q, title, hint], i) => (
         <Card key={q}>
@@ -78,7 +85,31 @@ function Form({ date, today, days }: { date: string; today: string; days: Day[] 
       </div>
       <p className="muted">Жазғаныңыз әр әріптен кейін өзі сақталады.</p>
       {has && <TopicEditor rec={rec} topics={topics} save={save} />}
+      {has && <MoveDate rec={rec} today={today} go={go} />}
     </>
+  );
+}
+
+// қате күнге жазылса, пайдаланушы өзі ауыстырады; толы күннің үстіне жазылмайды
+function MoveDate({ rec, today, go }: { rec: Reflect; today: string; go: Go }) {
+  const [to, setTo] = useState('');
+  const [error, setError] = useState('');
+  const move = () => {
+    if (!isDate(to) || to > today || to === rec.date) return setError('Басқа, өткен күнді таңдаңыз.');
+    const busy = store.get<'reflect'>('reflect:' + to);
+    if (busy && written(busy)) return setError(`${longDate(to)} күнінде жазба бар. Оның үстіне жазылмайды.`);
+    store.put('reflect', 'reflect:' + to, { ...rec, date: to });
+    store.remove('reflect:' + rec.date);
+    go('reflect/d/' + to);
+  };
+  return (
+    <details className="card">
+      <summary className="cursor-pointer text-sm font-semibold">Бұл жазба басқа күндікі ме?</summary>
+      <p className="muted">Қазір {longDate(rec.date)} күніне тіркелген. Дұрыс күнді таңдап, көшіріңіз.</p>
+      <label className="lbl">Дұрыс күн<input type="date" className="input" max={today} value={to} onChange={(e) => { setTo(e.target.value); setError(''); }} /></label>
+      <button className="btn self-start" disabled={!to} onClick={move}>Осы күнге көшіру</button>
+      {error && <p role="alert" className="text-sm font-semibold text-bad">{error}</p>}
+    </details>
   );
 }
 
