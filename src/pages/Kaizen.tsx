@@ -8,7 +8,7 @@ import { Month } from '../components/Calendar';
 import { AlgorithmForm } from '../components/AlgorithmForm';
 import { range, spanLabel } from '../reflect/stats';
 import Analytics from '../kaizen/Analytics';
-import Results from '../kaizen/Results';
+import Results, { DayCards, useEntries } from '../kaizen/Results';
 import { Choose, ImproveList, ImproveSession } from '../kaizen/Improve';
 import { WorkBoard } from '../kaizen/WorkBoard';
 import { CATS, PSTATUS, sessionStats, heldStats, hours, isSolved, type S } from '../kaizen/model';
@@ -39,7 +39,7 @@ export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; g
 }
 
 function Home({ today, go }: { today: string; go: Go }) {
-  const sessions = useList('session'), algorithms = useList('algorithm'), problems = useList('problem'), opt = useList('improve');
+  const sessions = useList('session'), problems = useList('problem'), opt = useList('improve');
   const [month, setMonth] = useState(() => span('month', today)[0]);
   const [open, setOpen] = useState<string | null>(null);
   const map = new Map(sessions.map((s) => [s.date, s])), omap = new Map(opt.map((s) => [s.date, s]));
@@ -47,9 +47,8 @@ function Home({ today, go }: { today: string; go: Go }) {
   const state = (x?: { status: string; minutes: number }) => (!x ? 'басталмаған' : x.status === 'done' ? `аяқталды, ${x.minutes} минут` : 'орындалуда');
   const [from, to] = span('month', month);
   const st = sessionStats([...sessions, ...opt] as unknown as S[], from, to, today), h = heldStats(sessions, opt, from, to, today);
-  const algs = algorithms.filter((a) => a.date >= from && a.date <= to);
+  const records = useEntries().filter((e) => e.date >= from && e.date <= to);
   const solved = problems.filter((p) => isSolved(p) && p.date >= from && p.date <= to);
-  const recent = [...sessions.map((s) => ({ ...s, dir: 'problem' as const })), ...opt.map((s) => ({ ...s, dir: 'opt' as const }))].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   return (
     <>
       <Card title={`Бүгінгі сессия · ${longDate(today)}`}>
@@ -73,23 +72,10 @@ function Home({ today, go }: { today: string; go: Go }) {
       }} />
       </div>
       <p className="muted">Қою жасыл: аяқталған. Ашық жасыл: аяқталмаған. Күнді басса, сол күннің жазбасы ашылады.</p>
-      <Card title={`Осы айдағы алгоритмдер (${algs.length})`}>
-        {!algs.length && <Empty>Әзірге жоқ.</Empty>}
-        {algs.map((a) => <button key={a.id} className="row bg-soft" onClick={() => go('kaizen/library')}><b className="min-w-0 break-words">{a.title}</b></button>)}
-      </Card>
+      <h2 className="font-semibold">Осы айдағы нәтижелер</h2>
+      {!records.length && <Empty>Бұл айда сессия жоқ.</Empty>}
+      <DayCards list={records} go={go} />
       {solved.length > 0 && <><h2 className="font-semibold">Шешілген проблемалар</h2>{solved.map((p) => <ProblemRow key={p.id} p={p} onOpen={setOpen} />)}</>}
-      <h2 className="font-semibold">Соңғы сессиялар</h2>
-      {!recent.length && <Empty>Сессия әлі жоқ.</Empty>}
-      {recent.map((s) => {
-        const text = s.dir === 'opt' ? s.title || s.chosen || s.answers['0'] : s.fields.summary || s.fields.conclusion || s.fields.k1;
-        return (
-          <button key={s.id} className="card !gap-1 text-left" data-session={s.date} data-dir={s.dir} onClick={() => go(s.dir === 'opt' ? 'kaizen/improve/' + s.date : 'kaizen/' + s.date)}>
-            <b className="flex justify-between gap-2">{longDate(s.date)}<span className={`chip ${s.status === 'done' ? '!bg-ok-soft !text-ok' : ''}`}>{s.status === 'done' ? `Аяқталған · ${s.minutes} мин` : 'Орындалуда'}</span></b>
-            <span className={`text-xs font-semibold ${s.dir === 'opt' ? 'text-ok' : 'text-accent'}`}>{s.dir === 'opt' ? 'Оптимизация' : 'Проблеманы шешу'}</span>
-            {text && <p className="line-clamp-2 break-words text-sm">{text}</p>}
-          </button>
-        );
-      })}
       <button className="btn self-start" onClick={() => go('kaizen/stats')}>Толық аналитика</button>
       {open && <ProblemView id={open} onClose={() => setOpen(null)} />}
     </>

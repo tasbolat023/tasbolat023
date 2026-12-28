@@ -30,16 +30,52 @@ function Edit({ e, onClose }: { e: Entry; onClose: () => void }) {
   );
 }
 
-export default function Results({ go }: { go: (p: string) => void }) {
-  const all = entries({ sessions: useList('session'), opt: useList('improve'), problems: useList('problem'), ideas: useList('idea'), tasks: useList('task'), algorithms: useList('algorithm'), resources: useList('resource') });
-  const [text, setText] = useState(''), [day, setDay] = useState(''), [dir, setDir] = useState(''), [year, setYear] = useState(''), [part, setPart] = useState('');
+export const useEntries = () => entries({ sessions: useList('session'), opt: useList('improve'), problems: useList('problem'), ideas: useList('idea'), tasks: useList('task'), algorithms: useList('algorithm'), resources: useList('resource') });
+
+// күн бойынша жазбалар: басты бетте де, «Нәтижелерде» де бірдей
+export function DayCards({ list, go }: { list: Entry[]; go: (p: string) => void }) {
   const [edit, setEdit] = useState<string | null>(null);
+  const editing = list.find((e) => e.id === edit);
+  return (
+    <>
+      {byDay(list).map(([date, parts]) => (
+        <Card key={date} title={longDate(date)}>
+          <div data-day={date} className="flex flex-col gap-4">
+            {parts.map((e) => (
+              <div key={e.id} data-result={e.date} data-dir={e.dir} className={`flex flex-col gap-1 border-l-4 pl-3 ${e.dir === 'opt' ? 'border-l-ok' : 'border-l-accent'}`}>
+                <button className="flex flex-col gap-1 text-left" onClick={() => go(e.path)}>
+                  <span className="flex flex-wrap items-center justify-between gap-1 text-xs font-semibold">
+                    <span className={e.dir === 'opt' ? 'text-ok' : 'text-accent'}>{DIR[e.dir]}</span>
+                    <span className={`chip ${e.finished ? '!bg-ok-soft !text-ok' : ''}`}>{e.finished ? 'Аяқталған' : 'Аяқталмаған'}</span>
+                  </span>
+                  <b className="[overflow-wrap:anywhere]">{e.d.title}</b>
+                  <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{e.finished || e.edited ? e.d.summary || 'Сессияда мәтін жазылмаған.' : 'Қорытынды сессия аяқталғанда шығады.'}</p>
+                  {e.d.decision && !((e.finished || e.edited) && e.d.summary.includes(e.d.decision)) && <p className="text-sm [overflow-wrap:anywhere]"><span className="text-mute">Шешім: </span>{e.d.decision}</p>}
+                </button>
+                <details>
+                  <summary className="cursor-pointer text-sm font-semibold text-accent">Толығырақ</summary>
+                  {DKEYS.slice(2).map(([k, l]) => <p key={k} className="mt-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]"><span className="text-mute">{l}: </span>{e.d[k] || '—'}</p>)}
+                </details>
+                <button className="btn self-start" onClick={() => setEdit(e.id)}><Pencil size={14} />Өзгерту</button>
+              </div>
+            ))}
+          </div>
+          <CopyButton label="Осы күнді көшіру" done="Көшірілді." text={() => dayText(date, parts)} />
+        </Card>
+      ))}
+      {editing && <Edit e={editing} onClose={() => setEdit(null)} />}
+    </>
+  );
+}
+
+export default function Results({ go }: { go: (p: string) => void }) {
+  const all = useEntries();
+  const [text, setText] = useState(''), [day, setDay] = useState(''), [dir, setDir] = useState(''), [year, setYear] = useState(''), [part, setPart] = useState('');
   const years = [...new Set(all.map((e) => e.date.slice(0, 4)))].sort().reverse();
   const inPart = (d: string) => !part || (part[0] === 'q' ? Math.ceil(+d.slice(5, 7) / 3) === +part.slice(1) : +d.slice(5, 7) === +part);
   const list = all.filter((e) => (!text.trim() || fold(e.d.title).includes(fold(text.trim()))) && (!day || e.date === day) && (!dir || e.dir === dir) && (!year || e.date.startsWith(year)) && (!year || inPart(e.date)));
   const period = day ? longDate(day) : !year ? 'Барлық уақыт' : `${year} жыл${!part ? '' : part[0] === 'q' ? `, ${part.slice(1)}-тоқсан` : `, ${MONTHS[+part - 1]}`}`;
   const sections = digestSections(list), t = totals(list);
-  const editing = all.find((e) => e.id === edit);
   return (
     <>
       <div className="flex flex-col gap-2">
@@ -79,32 +115,7 @@ export default function Results({ go }: { go: (p: string) => void }) {
         </Card>
       )}
       {!list.length && <Empty>{all.length ? 'Сүзгіге сай сессия жоқ.' : 'Әзірге сессия жоқ. Алғашқы сессиядан кейін нәтиже осында жиналады.'}</Empty>}
-      {byDay(list).map(([date, parts]) => (
-        <Card key={date} title={longDate(date)}>
-          <div data-day={date} className="flex flex-col gap-4">
-            {parts.map((e) => (
-              <div key={e.id} data-result={e.date} data-dir={e.dir} className={`flex flex-col gap-1 border-l-4 pl-3 ${e.dir === 'opt' ? 'border-l-ok' : 'border-l-accent'}`}>
-                <button className="flex flex-col gap-1 text-left" onClick={() => go(e.path)}>
-                  <span className="flex flex-wrap items-center justify-between gap-1 text-xs font-semibold">
-                    <span className={e.dir === 'opt' ? 'text-ok' : 'text-accent'}>{DIR[e.dir]}</span>
-                    <span className={`chip ${e.finished ? '!bg-ok-soft !text-ok' : ''}`}>{e.finished ? 'Аяқталған' : 'Аяқталмаған'}</span>
-                  </span>
-                  <b className="[overflow-wrap:anywhere]">{e.d.title}</b>
-                  <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{e.finished || e.edited ? e.d.summary || 'Сессияда мәтін жазылмаған.' : 'Қорытынды сессия аяқталғанда шығады.'}</p>
-                  {e.d.decision && !((e.finished || e.edited) && e.d.summary.includes(e.d.decision)) && <p className="text-sm [overflow-wrap:anywhere]"><span className="text-mute">Шешім: </span>{e.d.decision}</p>}
-                </button>
-                <details>
-                  <summary className="cursor-pointer text-sm font-semibold text-accent">Толығырақ</summary>
-                  {DKEYS.slice(2).map(([k, l]) => <p key={k} className="mt-1 whitespace-pre-wrap text-sm [overflow-wrap:anywhere]"><span className="text-mute">{l}: </span>{e.d[k] || '—'}</p>)}
-                </details>
-                <button className="btn self-start" onClick={() => setEdit(e.id)}><Pencil size={14} />Өзгерту</button>
-              </div>
-            ))}
-          </div>
-          <CopyButton label="Осы күнді көшіру" done="Көшірілді." text={() => dayText(date, parts)} />
-        </Card>
-      ))}
-      {editing && <Edit e={editing} onClose={() => setEdit(null)} />}
+      <DayCards list={list} go={go} />
     </>
   );
 }
