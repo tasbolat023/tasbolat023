@@ -1,5 +1,7 @@
 #!/bin/sh
 set -e
+# тесттер нақты серверге қосылмайды
+export VITE_SUPABASE_URL= VITE_SUPABASE_KEY=
 npx esbuild tests/unit.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/unit.test.mjs
 node --test .tmp/unit.test.mjs tests/rls.test.mjs
 npx vite build --logLevel warn
