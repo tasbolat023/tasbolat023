@@ -5,7 +5,6 @@ import { ENTRY_FIELDS, OLD_ENTRY_FIELDS, ENTRY_TYPES, type Entry } from '../lib/
 import { WEEKDAYS, weekday, addDays, longDate } from '../lib/dates';
 import { useRec, useList, newId } from '../lib/store';
 import { Drawer, Field, DeleteButton } from './ui';
-import { DayHabits } from './Habits';
 
 export const entryEmpty = (e: Entry) => !e.text.trim() && !Object.values(e.fields).some((v) => v.trim());
 const preview = (e: Entry) => e.text || Object.values(e.fields).find((v) => v.trim()) || '';
@@ -33,7 +32,6 @@ function Day({ date, entryId, onDate, go }: { date: string; entryId?: string; on
           <button className="btn" onClick={() => onDate(addDays(date, 1))}>Келесі күн →</button>
         </div>
       )}
-      <DayHabits date={date} />
       {entries.filter((e) => e.id !== open).map((e) => (
         <button key={e.id} className="row bg-soft" data-day-entry onClick={() => setOpen(e.id)}>
           <span className="chip !bg-card">{e.type}</span><span className="min-w-0 truncate text-sm">{preview(e)}</span>

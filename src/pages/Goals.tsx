@@ -87,7 +87,10 @@ export function GoalForm({ id, preset, onDone }: { id?: string; preset: Partial<
   );
 }
 
-export function TaskList({ tasks, goalId, defaultDue = '', showGoal }: { tasks: (Task & { id: string })[]; goalId?: string | null; defaultDue?: string; showGoal?: boolean }) {
+// ұзын атау толық көрінуі үшін биіктігі мәтінге қарай өседі
+const fit = (el: HTMLTextAreaElement | null) => { if (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; } };
+
+export function TaskList({ tasks, goalId, defaultDue = '', showGoal, noAdd }: { tasks: (Task & { id: string })[]; goalId?: string | null; defaultDue?: string; showGoal?: boolean; noAdd?: boolean }) {
   const goals = useList('goal');
   const today = useToday();
   const [title, setTitle] = useState(''), [due, setDue] = useState(defaultDue), [link, setLink] = useState(goalId ?? '');
@@ -104,7 +107,7 @@ export function TaskList({ tasks, goalId, defaultDue = '', showGoal }: { tasks: 
         <div key={t.id} className="row">
           <input type="checkbox" className="h-5 w-5 shrink-0" aria-label={t.title} checked={t.done} onChange={() => store.patch('task', t.id, { done: !t.done })} />
           <span className="min-w-0 flex-1">
-            <input className={`w-full bg-transparent ${t.done ? 'text-mute line-through' : ''}`} aria-label="Тапсырма атауы" defaultValue={t.title} key={t.title} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== t.title) store.patch('task', t.id, { title: v }); }} />
+            <textarea rows={1} ref={fit} onInput={(e) => fit(e.currentTarget)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} className={`block w-full resize-none overflow-hidden bg-transparent [overflow-wrap:anywhere] ${t.done ? 'text-mute line-through' : ''}`} aria-label="Тапсырма атауы" defaultValue={t.title} key={t.title} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== t.title) store.patch('task', t.id, { title: v }); }} />
             <span className={`block text-xs ${!t.done && t.due && t.due < today ? 'text-bad' : 'text-mute'}`}>
               <input type="date" aria-label="Мерзімі" className="bg-transparent" value={t.due} onChange={(e) => store.patch('task', t.id, { due: e.target.value })} />
               {showGoal && goals.find((g) => g.id === t.goalId)?.title}
@@ -115,12 +118,12 @@ export function TaskList({ tasks, goalId, defaultDue = '', showGoal }: { tasks: 
         </div>
       ))}
       {!sorted.length && <Empty>Тапсырма жоқ.</Empty>}
-      <form onSubmit={add} className="mt-1 flex flex-wrap gap-2">
+      {!noAdd && <form onSubmit={add} className="mt-1 flex flex-wrap gap-2">
         <input id="task-title" className="input min-w-0 flex-[2_1_12rem]" placeholder="Жаңа тапсырма…" aria-label="Жаңа тапсырма" value={title} onChange={(e) => setTitle(e.target.value)} />
         <input id="task-due" type="date" className="input" aria-label="Тапсырма мерзімі" value={due} onChange={(e) => setDue(e.target.value)} />
         {showGoal && <select id="task-goal" aria-label="Мақсат" className="input max-w-full" value={link} onChange={(e) => setLink(e.target.value)}><option value="">Мақсатсыз</option>{goals.filter((g) => (g.level === 'week' || g.level === 'month') && g.status !== 'done').sort((a, b) => a.deadline.localeCompare(b.deadline)).map((g) => <option key={g.id} value={g.id}>{g.level === 'week' ? 'Апта ' + shortDate(g.deadline).slice(0, 5) : MONTHS[g.month - 1]}: {g.title}</option>)}</select>}
         <button className="btn primary"><Plus size={16} />Қосу</button>
-      </form>
+      </form>}
     </div>
   );
 }
@@ -235,14 +238,17 @@ export default function Goals({ arg, go }: { arg?: string; go: (p: string) => vo
         : <button className="btn primary self-start" onClick={() => setForm(true)}><Plus size={16} />{LEVEL[tab]} қосу</button>)}
       {tab !== 'day' ? <GoalBoard key={tab + year} level={tab} year={year} go={go} /> : (
         <>
-          <Card title="Күнделікті әрекеттер"><TaskList tasks={tasks} showGoal />
+          <Card title="Күнделікті әрекеттер"><TaskList tasks={tasks.filter((t) => !t.done)} showGoal />
             {tasks.length > 0 && <div className="flex flex-col gap-1 border-t border-line pt-3">
               <div className="self-start"><DeleteButton label={`Бәрін өшіру (${tasks.length})`} confirm={`Растау: ${tasks.length} тапсырманы өшіру`} onDelete={() => tasks.forEach((t) => store.remove(t.id))} /></div>
               <p className="muted text-sm">Мақсаттардың чек-листтері мен проблемалардың пункттері де өшеді. Өшірілгендер «Баптаулар → Себет» ішінде сақталады.</p>
             </div>}
           </Card>
           {list.some((g) => g.status !== 'done') && <Card title="Бұрынғы күндік мақсаттар">{list.filter((g) => g.status !== 'done').map((g) => <CheckRow key={g.id} g={g} go={go} />)}</Card>}
-          {list.some((g) => g.status === 'done') && <Card title="Орындалды" className="!bg-ok-soft">{list.filter((g) => g.status === 'done').map((g) => <CheckRow key={g.id} g={g} go={go} />)}</Card>}
+          {(tasks.some((t) => t.done) || list.some((g) => g.status === 'done')) && <Card title="Орындалды" className="!bg-ok-soft">
+            {tasks.some((t) => t.done) && <TaskList tasks={tasks.filter((t) => t.done)} showGoal noAdd />}
+            {list.filter((g) => g.status === 'done').map((g) => <CheckRow key={g.id} g={g} go={go} />)}
+          </Card>}
         </>
       )}
       <ShiftAsk />

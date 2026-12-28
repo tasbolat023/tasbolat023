@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useList } from '../lib/store';
 import { MONTHS, parse, iso, addMonths, isDate, yearStats, daysInYear } from '../lib/dates';
-import { HabitStats } from '../components/Habits';
 import { Card, Bar, Stat, Pct } from '../components/ui';
 import { Head, Stepper, Tabs, useToday } from '../components/ui';
 import { Month, Months } from '../components/Calendar';
@@ -39,7 +38,6 @@ export default function CalendarPage({ arg, go }: { arg?: string; go: (p: string
             <Bar pct={t.pct} label="Жылдық прогресс" /><Pct pct={t.pct} />
           </Card>);
       })()}
-      {view === 'year' && <HabitStats manage anchor={today.startsWith(String(y)) ? today : `${y}-01-01`} />}
       {view === 'year' ? <Months year={y} onSelect={open} mark={mark} /> : <div className="max-w-xl"><Month big year={y} month={m} onSelect={open} mark={mark} /></div>}
       {sel && <EntryDrawer date={sel} go={go} onDate={(d) => { setCur(d); open(d); }} onClose={() => go('calendar')} />}
     </>

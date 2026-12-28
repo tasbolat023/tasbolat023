@@ -157,13 +157,8 @@ await u.goto(URL_ + '#/archive'); await u.waitForSelector('text=ескі дер�
 await nav(page, 'calendar/2027-04-10'); await page.fill('#entry-text', 'бірінші'); await page.waitForTimeout(500);
 await page.click('text=Тағы жазба қосу'); await page.selectOption('#entry-type', 'Жеңіс'); await page.fill('#entry-text', 'екінші'); await page.waitForTimeout(500);
 assert.equal(await page.locator('[data-day-entry]').count(), 1); await nav(page, 'archive'); await page.fill('#search', 'інші'); assert.equal(await page.locator('[data-entry="2027-04-10"]').count(), 2); ok('бір күнге бірнеше жазба');
-// Қайталанатын әрекет: өткен апта, бүгін белгіленген
-await nav(page, 'calendar'); await page.click('text=2027 жыл'); await page.click('button:has-text("Қосу")'); await page.fill('#h-title', 'Бассейн');
-const today = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10), start = new Date(Date.parse(today) - 3 * 86400000).toISOString().slice(0, 10);
-await page.fill('#h-start', start); await page.click('form button:text-is("Сақтау")');
-await nav(page, 'calendar/' + today); await page.click('[role=dialog] >> text=Бассейн'); await page.keyboard.press('Escape'); await nav(page, 'calendar'); await page.click('text=2027 жыл');
-if (today < '2027-01-01') await page.click('[aria-label="Алдыңғы жыл"]');
-assert.match(await page.locator('[data-habit="Бассейн"]').innerText(), /25%[\s\S]*1\/4|1\/4/); ok('қайталанатын әрекет пайызы 1/4');
+// Қайталанатын әрекеттер блогы алып тасталды
+await nav(page, 'calendar'); await page.click('text=2027 жыл'); assert.equal(await page.locator('text=Қайталанатын әрекеттер').count(), 0); ok('қайталанатын әрекеттер блогы жоқ');
 // Стратегия
 await nav(page, 'strategy'); assert.match(await page.innerText('main'), /Действия без стратегии/);
 for (let i = 0; i < 4; i++) await page.click('text=Келесі →');

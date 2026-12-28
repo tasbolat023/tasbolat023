@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts';
 import { useList } from '../lib/store';
 import { periodRange, shiftPeriod, shortDate, addDays, diffDays, MONTHS, WD, parse, weekday, type Period } from '../lib/dates';
-import { goalsIn, progressOf, average, habitStats } from '../lib/stats';
+import { goalsIn, progressOf, average } from '../lib/stats';
 import { useDraft } from '../lib/useDraft';
 import { SECTIONS, sectionCSV, sectionMarkdown, type SectionKey } from '../lib/sections';
 import { saveFile, fileName } from '../lib/export';
@@ -50,7 +50,6 @@ export default function Analytics() {
         <Stat good label="Аяқталған мақсат" value={completed} />
       </div>
       {(p === 'month' || p === 'quarter') && <PeriodSummary key={p + from} period={p === 'month' ? from.slice(0, 7) : `${from.slice(0, 4)}-T${Math.ceil(parse(from).m / 3)}`} title={p === 'month' ? 'Айлық қорытынды' : 'Тоқсандық қорытынды'} />}
-      <HabitReport from={from} to={to} today={today} />
       <Card title="Белсенділік">
         {hasData ? (
           <div className="h-64 text-xs">
@@ -85,15 +84,6 @@ export default function Analytics() {
 function PeriodSummary({ period, title }: { period: string; title: string }) {
   const { value, update } = useDraft('summary', 'summary:' + period, { period }, (d) => !d.text.trim());
   return <Card title={title}><textarea id="summary" aria-label={title} className="input grow-area" rows={3} value={value.text} onChange={(e) => update({ text: e.target.value })} /></Card>;
-}
-function HabitReport({ from, to, today }: { from: string; to: string; today: string }) {
-  const habits = useList('habit'), checks = useList('check');
-  if (!habits.length) return null;
-  return (
-    <Card title="Қайталанатын әрекеттер">
-      {habits.map((h) => { const s = habitStats(h, checks, from, to, today); return <div key={h.id} className="flex justify-between gap-2"><span className="min-w-0 truncate">{h.title}</span><b className="tabular-nums">{s.pct === null ? '—' : `${s.pct}% (${s.ok}/${s.planned})`}</b></div>; })}
-    </Card>
-  );
 }
 function Exports() {
   const [msg, setMsg] = useState('');
