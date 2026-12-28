@@ -78,9 +78,12 @@ export const STAGE: [string, string][] = [['plan', 'Жоспарда'], ['progre
 type Held = { date: string; status: string; minutes: number };
 export function heldStats(problem: Held[], opt: Held[], from: string, to: string, today: string) {
   const end = to < today ? to : today;
-  const part = (l: Held[]) => { const x = l.filter((s) => s.status === 'done' && s.date >= from && s.date <= end); return { count: x.length, minutes: x.reduce((a, s) => a + s.minutes, 0) }; };
-  const p = part(problem), o = part(opt);
-  return { problem: p, opt: o, count: p.count + o.count, minutes: p.minutes + o.minutes };
+  const done = (l: Held[]) => l.filter((s) => s.status === 'done' && s.date >= from && s.date <= end);
+  const P = done(problem), O = done(opt);
+  const part = (x: Held[]) => ({ count: x.length, minutes: x.reduce((a, s) => a + s.minutes, 0) });
+  const p = part(P), o = part(O);
+  // бір күндегі екі бағыт — бір Кайдзен сессиясы (уақыты қосылады)
+  return { problem: p, opt: o, count: new Set([...P, ...O].map((s) => s.date)).size, minutes: p.minutes + o.minutes };
 }
 export const hours = (minutes: number) => +(minutes / 60).toFixed(1);
 // өзгеріс: бір сессияда орындалған ұсыныстар саны; ұсыныс белгіленбесе, бірақ сессия «Енгізілді» болса — 1 (екі рет саналмайды)

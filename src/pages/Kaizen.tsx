@@ -60,7 +60,7 @@ function Home({ today, go }: { today: string; go: Go }) {
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-month-stats>
         <Stat good label="Орындалу" value={st.planned ? `${st.pct}%` : '—'} />
         <Stat label="Кайдзен сағаты" value={hours(h.minutes)} />
-        <Stat label={`Сессия (${h.problem.count} + ${h.opt.count})`} value={h.count} />
+        <Stat label="Сессия (күн)" value={h.count} />
         <Stat label="Шешілген проблема" value={solved.length} />
       </div>
       <div>

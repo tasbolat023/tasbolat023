@@ -54,7 +54,7 @@ export function entries({ sessions, opt, problems, ideas, tasks, algorithms, res
 // екі бағыттың ортақ саны: сессия мен уақыт тек аяқталғандардан
 export function totals(list: Entry[]) {
   const done = list.filter((e) => e.finished);
-  return { sessions: done.length, problem: done.filter((e) => e.dir === 'problem').length, opt: done.filter((e) => e.dir === 'opt').length,
+  return { sessions: new Set(done.map((e) => e.date)).size, problem: done.filter((e) => e.dir === 'problem').length, opt: done.filter((e) => e.dir === 'opt').length,
     hours: +(done.reduce((a, e) => a + e.minutes, 0) / 60).toFixed(1), solved: list.reduce((a, e) => a + e.solved.length, 0), changed: list.reduce((a, e) => a + e.changed.length, 0),
     decisions: list.filter((e) => e.d.decision).length, open: list.filter((e) => e.open).length };
 }
@@ -72,7 +72,18 @@ export function digestSections(list: Entry[]): [string, string[]][] {
     ['Қол жеткізілген нәтижелер', pick((e) => [e.d.result])],
   ];
 }
-export const asText = (title: string, list: Entry[]) => `Кайдзен нәтижелері · ${title}\n\n`
-  + digestSections(list).filter(([, l]) => l.length).map(([h, l]) => `${h}:\n${l.map((x) => '- ' + x).join('\n')}`).join('\n\n')
-  + '\n\nСессиялар:\n' + list.map((e) => `- ${shortDate(e.date)} · ${e.d.title} (${e.dir === 'opt' ? 'Оптимизация' : 'Проблеманы шешу'}${e.finished ? '' : ', аяқталмаған'})`
-    + DKEYS.slice(1).filter(([k]) => e.d[k]).map(([k, l]) => `\n  ${l}: ${e.d[k]}`).join('')).join('\n');
+// бір күндегі сессиялар бірге
+export function byDay(list: Entry[]): [string, Entry[]][] {
+  const g = new Map<string, Entry[]>();
+  for (const e of list) g.set(e.date, [...(g.get(e.date) ?? []), e]);
+  return [...g];
+}
+const part = (e: Entry) => `${e.dir === 'opt' ? 'Оптимизация' : 'Проблеманы шешу'}${e.finished ? '' : ' (аяқталмаған)'}: ${e.d.title}`
+  + DKEYS.slice(1).filter(([k]) => e.d[k]).map(([k, l]) => `\n  ${l}: ${e.d[k]}`).join('');
+export const dayText = (date: string, list: Entry[]) => `Кайдзен · ${shortDate(date)}\n\n${list.map(part).join('\n\n')}`;
+export function asText(title: string, list: Entry[]) {
+  const t = totals(list);
+  return `Кайдзен нәтижелері · ${title}\n\nСессия: ${t.sessions} · Сағат: ${t.hours} · Проблеманы шешу: ${t.problem} · Оптимизация: ${t.opt}\nШешілген проблема: ${t.solved} · Енгізілген өзгеріс: ${t.changed} · Қабылданған шешім: ${t.decisions} · Орындалмаған: ${t.open}\n\n`
+    + digestSections(list).filter(([, l]) => l.length).map(([h, l]) => `${h}:\n${l.map((x) => '- ' + x).join('\n')}\n\n`).join('')
+    + byDay(list).map(([d, l]) => dayText(d, l)).join('\n\n');
+}

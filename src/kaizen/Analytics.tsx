@@ -84,7 +84,7 @@ export default function Analytics({ today }: { today: string }) {
           <Stat label="Шешілген проблема" value={`${ps.solved.length}/${ps.mine.length}`} /><Stat label="Енгізілген өзгеріс" value={changed} />
           <Stat label="Орындалған тапсырма" value={work.done} /><Stat label="Орындалмаған тапсырма" value={work.open} />
         </div>
-        <p className="muted">Аяқталған сессиялар ғана саналады. Бір сессияда бірнеше проблема болуы мүмкін.</p>
+        <p className="muted">Аяқталған сессиялар ғана саналады. Бір күндегі екі бағыт бір сессия болып саналады. Бір сессияда бірнеше проблема болуы мүмкін.</p>
       </Card>
       <Card title="Екі бағыттың арақатынасы">
         <Ratio label="Сессия саны" a={h.problem.count} b={h.opt.count} unit="сессия" />

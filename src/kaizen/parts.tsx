@@ -8,11 +8,11 @@ import { TaskList } from '../pages/Goals';
 import { AlgorithmForm } from '../components/AlgorithmForm';
 import { ANALYSIS, DECISIONS, CHANCE, CATS, PSTATUS, RTYPES, label, similar, guessCategory, rootId, claudeText, type P } from './model';
 
-export function CopyButton({ text, label: title = 'Claude-ға көшіру' }: { text: () => string; label?: string }) {
+export function CopyButton({ text, label: title = 'Claude-ға көшіру', done = 'Көшірілді. Claude чатына қойып жіберіңіз.' }: { text: () => string; label?: string; done?: string }) {
   const [msg, setMsg] = useState('');
   return (
     <>
-      <button type="button" className="btn self-start" onClick={async () => { try { await navigator.clipboard.writeText(text()); setMsg('Көшірілді. Claude чатына қойып жіберіңіз.'); } catch { setMsg('Көшіру мүмкін болмады.'); } }}>{title}</button>
+      <button type="button" className="btn self-start" onClick={async () => { try { await navigator.clipboard.writeText(text()); setMsg(done); } catch { setMsg('Көшіру мүмкін болмады.'); } }}>{title}</button>
       {msg && <p role="status" className="text-sm font-semibold">{msg}</p>}
     </>
   );
