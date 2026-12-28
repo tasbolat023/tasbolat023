@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LayoutDashboard, NotebookText, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target } from 'lucide-react';
+import { LayoutDashboard, NotebookText, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut } from 'lucide-react';
 import { useVersion, storageError } from './lib/store';
 import Dashboard from './pages/Dashboard';
 import License from './pages/License';
@@ -16,6 +16,7 @@ import QuitPage from './pages/Quit';
 import ReflectPage from './pages/Reflect';
 import Constitution from './pages/Constitution';
 import { isDate } from './lib/dates';
+import { getPin } from './lib/pin';
 import Trello from './trello/Workspace';
 import Board from './trello/Board';
 import { zoneBoard } from './trello/actions';
@@ -69,11 +70,14 @@ export default function App() {
       <Icon size={18} />{label}
     </button>
   );
+  const exit = getPin() && (
+    <button onClick={() => { setMenu(false); window.dispatchEvent(new Event('tos:lock')); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-bad hover:bg-soft"><LogOut size={18} />Шығу</button>
+  );
   return (
     <div className="md:grid md:grid-cols-[14.5rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-screen flex-col gap-1 border-r border-line bg-card p-3 md:flex">
         <div className="px-3 py-3 font-extrabold tracking-tight">TASBOLAT <span className="text-accent">SuperApp</span></div>
-        <nav className="flex flex-col gap-1">{NAV.map(item)}</nav>
+        <nav className="flex flex-col gap-1">{NAV.map(item)}{exit}</nav>
       </aside>
       <main className={`main mx-auto flex w-full min-w-0 flex-col gap-4 ${section === 'boards' && b ? '' : 'max-w-5xl'}`}>
         {storageError() && <div className="banner !bg-soft !text-bad">{storageError()}</div>}
@@ -81,7 +85,7 @@ export default function App() {
       </main>
       {menu && (
         <div className="fixed inset-0 z-20 flex items-end bg-black/40 md:hidden" onClick={() => setMenu(false)}>
-          <nav className="safe-menu flex w-full flex-col gap-1 rounded-t-2xl bg-card p-3" onClick={(e) => e.stopPropagation()}>{NAV.map(item)}</nav>
+          <nav className="safe-menu flex w-full flex-col gap-1 rounded-t-2xl bg-card p-3" onClick={(e) => e.stopPropagation()}>{NAV.map(item)}{exit}</nav>
         </div>
       )}
       <nav className="tabbar fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-card md:hidden" aria-label="Мәзір">

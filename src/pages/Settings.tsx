@@ -2,6 +2,7 @@ import React, { useRef, useState, useSyncExternalStore } from 'react';
 import { Download, Upload, Copy, RefreshCw, ShieldCheck, ChevronRight } from 'lucide-react';
 import * as store from '../lib/store';
 import * as sync from '../lib/sync';
+import PinCard from '../components/PinCard';
 import { exportJSON, parseBackup, importRecords } from '../lib/backup';
 import { DEFAULTS, type Rec } from '../lib/types';
 import { todayKZ, isDate } from '../lib/dates';
@@ -65,6 +66,7 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
         <ChevronRight size={18} className="shrink-0 text-mute" />
       </button>
       <Card title="Көрініс"><Tabs value={theme} onChange={setTheme} items={[['light', 'Ашық'], ['dark', 'Қараңғы']]} /></Card>
+      <PinCard email={s.email} />
       <Card title="Құқықтар мерзімі">
         <button type="button" className="btn primary self-start" onClick={() => go('settings/license')}>Күнтізбені ашу</button>
         <form className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); if (isDate(start) && isDate(end) && start < end) { store.put('settings', 'settings', { start, end }); setMsg('Мерзім сақталды.'); } else setMsg('Аяқталу күні басталу күнінен кейін болуы керек.'); }}>
