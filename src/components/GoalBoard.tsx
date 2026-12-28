@@ -1,0 +1,120 @@
+import React, { useState } from 'react';
+import { CalendarDays, GripVertical, Plus } from 'lucide-react';
+import * as store from '../lib/store';
+import { useList } from '../lib/store';
+import { MONTHS, addDays, cycles, daysInMonth, iso, isDate, shortDate, todayKZ, weekday } from '../lib/dates';
+import { DEFAULTS, STATUS, type Goal, type Status } from '../lib/types';
+import { progressOf } from '../lib/stats';
+import { useDrag } from '../trello/useDrag';
+import { Bar, Stepper } from './ui';
+
+type G = Goal & { id: string };
+export type BoardLevel = 'year' | 'quarter' | 'month' | 'week';
+const byPlace = (a: G, b: G) => (a.order || 1e9) - (b.order || 1e9) || a.deadline.localeCompare(b.deadline) || a.title.localeCompare(b.title);
+const sunday = (d: string) => addDays(d, 6 - weekday(d));
+// апта мен айдың мақсатында жыл/ай датадан шығады
+export const withDate = (level: Goal['level'], d: string) =>
+  level === 'year' || level === 'quarter' || !d ? { deadline: d } : { deadline: d, year: +d.slice(0, 4), month: +d.slice(5, 7) };
+
+interface Col { key: string; title: string; sub?: string; items: G[]; create: Partial<Goal>; move: (g: G) => Partial<Goal>; extra?: React.ReactNode }
+
+function columnsFor(level: BoardLevel, year: number, month: number, goals: G[], go: (p: string) => void): Col[] {
+  const mine = goals.filter((g) => g.level === level);
+  if (level === 'year') return (Object.keys(STATUS) as Status[]).map((s) => ({
+    key: s, title: STATUS[s], items: mine.filter((g) => g.year === year && g.status === s),
+    create: { status: s, deadline: `${year}-12-31` }, move: () => ({ status: s }),
+  }));
+  if (level === 'quarter') { const t = cycles(year); return t.map((c) => ({
+    key: String(c.q), title: `${c.q}-цикл`, sub: `${shortDate(c.start).slice(0, 5)} – ${shortDate(c.end).slice(0, 5)}`,
+    items: mine.filter((g) => g.year === year && g.quarter === c.q),
+    create: { quarter: c.q, deadline: c.workEnd },
+    // қолмен қойылған дата сақталады; бос не циклдің өз мерзімі болса ғана жаңа циклге ауысады
+    move: (g) => ({ quarter: c.q, ...((!g.deadline || g.deadline === t[g.quarter - 1].workEnd) && { deadline: c.workEnd }) }),
+    extra: <button className="min-h-[36px] text-sm font-semibold text-accent" onClick={() => go(`cycle/${c.q}/${year}`)}>Цикл беті →</button>,
+  })); }
+  if (level === 'month') return MONTHS.map((name, i) => {
+    const m = i + 1, last = daysInMonth(year, m);
+    return { key: String(m), title: name, items: mine.filter((g) => g.year === year && g.month === m),
+      create: { month: m, deadline: iso(year, m, last) },
+      move: (g) => { if (g.month === m) return {}; const day = isDate(g.deadline) && +g.deadline.slice(8) !== daysInMonth(g.year, g.month) ? Math.min(+g.deadline.slice(8), last) : last; return { month: m, year, deadline: iso(year, m, day) }; } };
+  });
+  // апталар: таңдалған айда аяқталатын апталар
+  const cols: Col[] = [];
+  for (let end = sunday(iso(year, month, 1)), n = 1; +end.slice(5, 7) === month; end = addDays(end, 7), n++) {
+    const e = end, start = addDays(e, -6);
+    cols.push({ key: e, title: `${n}-апта`, sub: `${shortDate(start).slice(0, 5)} – ${shortDate(e).slice(0, 5)}`,
+      items: mine.filter((g) => isDate(g.deadline) && sunday(g.deadline) === e),
+      create: withDate('week', e), move: (g) => (isDate(g.deadline) && sunday(g.deadline) === e ? {} : withDate('week', isDate(g.deadline) ? addDays(start, weekday(g.deadline)) : e)) });
+  }
+  const none = mine.filter((g) => g.year === year && !isDate(g.deadline));
+  if (none.length) cols.push({ key: 'none', title: 'Мерзімі жоқ', items: none, create: { deadline: '' }, move: () => ({ deadline: '' }) });
+  return cols;
+}
+
+// Мақсаттар тақтасы: бағандар деңгейге байланысты, карточкалар сүйреп жылжытылады
+export default function GoalBoard({ level, year, go }: { level: BoardLevel; year: number; go: (p: string) => void }) {
+  const goals = useList('goal'), tasks = useList('task');
+  const today = todayKZ();
+  const [month, setMonth] = useState(() => (today.startsWith(String(year)) ? +today.slice(5, 7) : 1));
+  const cols = columnsFor(level, year, month, goals, go);
+  const move = (id: string, key: string, index: number) => {
+    const g = goals.find((x) => x.id === id), col = cols.find((c) => c.key === key);
+    if (!g || !col) return;
+    const rest = col.items.filter((x) => x.id !== id).sort(byPlace);
+    rest.splice(index, 0, g);
+    rest.forEach((x, i) => store.patch('goal', x.id, x.id === id ? { order: i + 1, ...col.move(g) } : { order: i + 1 }));
+  };
+  const { root, drag, clicked } = useDrag((d) => move(d.id, d.listId, d.index));
+  const [adding, setAdding] = useState(''), [title, setTitle] = useState('');
+  const add = (e: React.FormEvent, c: Col) => {
+    e.preventDefault();
+    if (!title.trim()) return setAdding('');
+    store.put('goal', store.newId('goal'), { ...DEFAULTS.goal, level, title: title.trim(), year, order: c.items.length + 1, ...c.create });
+    setTitle(''); setAdding('');
+  };
+  const open = (id: string) => { if (clicked()) go('goals/' + id); };
+
+  const card = (g: G) => {
+    const kids = goals.filter((x) => x.parentId === g.id), own = tasks.filter((t) => t.goalId === g.id), parent = goals.find((x) => x.id === g.parentId);
+    const n = (l: Goal['level']) => kids.filter((k) => k.level === l).length, pr = progressOf(g, goals, tasks);
+    const below: [Goal['level'], string][] = level === 'year' ? [['quarter', 'тоқсандық'], ['month', 'айлық']] : level === 'quarter' ? [['month', 'айлық'], ['week', 'апталық']] : level === 'month' ? [['week', 'апталық']] : [['day', 'күндік']];
+    return (
+      <div key={g.id} data-card={g.id} data-drag={`card:${g.id}`} role="button" tabIndex={0} onClick={() => open(g.id)} onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && go('goals/' + g.id)}
+        className={`flex shrink-0 cursor-pointer select-none flex-col gap-2 rounded-xl border border-line bg-card p-3 shadow-sm ${drag?.id === g.id ? 'hidden' : ''}`}>
+        <div className="flex items-start gap-1.5"><GripVertical size={16} className="mt-0.5 shrink-0 text-mute" /><b className="min-w-0 flex-1 [overflow-wrap:anywhere]">{g.title}</b><span className="text-sm font-semibold tabular-nums">{pr}%</span></div>
+        <Bar pct={pr} label={g.title} />
+        {g.description && <p className="line-clamp-2 whitespace-pre-wrap text-sm text-mute">{g.description}</p>}
+        {parent && <span className="self-start rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">↑ {parent.title}</span>}
+        <span className="text-xs text-mute">{below.map(([l, name]) => `${n(l)} ${name} · `).join('')}пункт {own.filter((t) => t.done).length}/{own.length}</span>
+        <label className="flex items-center gap-1.5 text-xs text-mute" onClick={(e) => e.stopPropagation()}><CalendarDays size={14} />
+          <input type="date" aria-label={'Мерзімі: ' + g.title} className="bg-transparent" value={g.deadline} onChange={(e) => store.patch('goal', g.id, withDate(level, e.target.value))} />
+        </label>
+      </div>
+    );
+  };
+  const held = drag && goals.find((g) => g.id === drag.id);
+  return (
+    <>
+      {level === 'week' && <div className="self-start"><Stepper name="ай" label={MONTHS[month - 1]} onPrev={() => setMonth(month === 1 ? 12 : month - 1)} onNext={() => setMonth(month === 12 ? 1 : month + 1)} /></div>}
+      <div ref={root} data-vertical="" className={`grid items-start gap-3 sm:grid-cols-2 ${level === 'year' ? 'lg:grid-cols-3' : level === 'month' ? 'lg:grid-cols-3 xl:grid-cols-4' : level === 'week' ? 'lg:grid-cols-3 xl:grid-cols-5' : 'xl:grid-cols-4'}`}>
+        {cols.map((c) => {
+          const items = [...c.items].sort(byPlace), rest = items.filter((g) => g.id !== drag?.id), nodes = items.map(card);
+          if (drag && drag.listId === c.key) { const before = rest[drag.index]; nodes.splice(before ? items.indexOf(before) : items.length, 0, <div key="ph" className="shrink-0 rounded-xl border-2 border-dashed border-accent bg-accent-soft" style={{ height: drag.h }} />); }
+          return (
+            <section key={c.key} data-col={c.key} aria-label={c.title} className={`flex min-w-0 flex-col gap-2 rounded-2xl bg-soft p-2 ${drag?.listId === c.key ? 'outline outline-2 outline-accent' : ''}`}>
+              <header className="flex items-center justify-between gap-2 px-1">
+                <span><b>{c.title}</b> <span className="text-mute">{items.length}</span>{c.sub && <span className="block text-xs text-mute">{c.sub}</span>}</span>
+                {c.extra}
+              </header>
+              <div data-cards className="flex min-h-[8px] flex-col gap-2">{nodes}</div>
+              {c.key === 'none' ? null : adding === c.key ? (
+                <form onSubmit={(e) => add(e, c)} className="flex gap-2"><input autoFocus className="input" aria-label={`${c.title}: жаңа мақсат`} placeholder="Мақсат атауы" value={title} onChange={(e) => setTitle(e.target.value)} /><button className="btn primary">Қосу</button></form>
+              ) : <button className="btn self-start !bg-transparent text-mute" aria-label={`${c.title}: қосу`} onClick={() => { setAdding(c.key); setTitle(''); }}><Plus size={16} />Қосу</button>}
+            </section>
+          );
+        })}
+        {drag && held && <div className="pointer-events-none fixed z-50 rotate-2 rounded-xl border border-accent bg-card p-3 font-bold shadow-xl" style={{ left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.w }}>{held.title}</div>}
+      </div>
+    </>
+  );
+}

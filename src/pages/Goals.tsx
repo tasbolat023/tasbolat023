@@ -5,7 +5,7 @@ import { useList } from '../lib/store';
 import { MONTHS, cycles, shortDate, longDate, iso, daysInMonth, todayKZ, addDays } from '../lib/dates';
 import { DEFAULTS, STATUS, type Goal, type Task, type Status } from '../lib/types';
 import { progressOf, autoProgress } from '../lib/stats';
-import QuarterBoard from '../components/QuarterBoard';
+import GoalBoard, { withDate } from '../components/GoalBoard';
 import { Card, Head, Bar, Tabs, Empty, Drawer, DeleteButton, Stepper, useToday } from '../components/ui';
 
 type G = Goal & { id: string };
@@ -144,9 +144,10 @@ function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
           <Bar pct={pr} label="Прогресс" /><b>{pr}%</b>
           <label className="lbl">Жазбалар<textarea id="g-notes" className="input grow-area" rows={4} placeholder="Осында жазыңыз…" value={g.description} onChange={(e) => store.patch('goal', g.id, { description: e.target.value })} /></label>
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className="lbl">Мерзімі<input id="g-date" type="date" className="input" value={g.deadline} onChange={(e) => store.patch('goal', g.id, { deadline: e.target.value })} /></label>
+            <label className="lbl">Мерзімі<input id="g-date" type="date" className="input" value={g.deadline} onChange={(e) => store.patch('goal', g.id, withDate(g.level, e.target.value))} /></label>
             <label className="lbl">Күйі<select id="g-state" className="input" value={g.status} onChange={(e) => store.patch('goal', g.id, { status: e.target.value as Status })}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             {g.level === 'quarter' && <label className="lbl">Цикл<select id="g-cycle" className="input" value={g.quarter} onChange={(e) => store.patch('goal', g.id, { quarter: +e.target.value, order: 0 })}>{cycles(g.year).map((c) => <option key={c.q} value={c.q}>{c.q}-цикл</option>)}</select></label>}
+            {g.level === 'month' && <label className="lbl">Ай<select id="g-month" className="input" value={g.month} onChange={(e) => { const m = +e.target.value; store.patch('goal', g.id, { month: m, order: 0, deadline: iso(g.year, m, daysInMonth(g.year, m)) }); }}>{MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select></label>}
             {UP[g.level].length > 0 && <label className="lbl">{g.level === 'quarter' ? 'Жылдық мақсатпен байланыс' : 'Байланысты мақсат'}
               <select id="g-up" className="input" value={g.parentId ?? ''} onChange={(e) => store.patch('goal', g.id, { parentId: e.target.value || null })}><option value="">Байланыссыз</option>{ups.map((p) => <option key={p.id} value={p.id}>{LEVEL[p.level].split(' ')[0]}: {p.title}</option>)}</select></label>}
           </div>
@@ -185,7 +186,9 @@ export default function Goals({ arg, go }: { arg?: string; go: (p: string) => vo
     <>
       <Head title="Мақсаттар" sub="Жыл → Тоқсан → Ай → Апта → Күн"><Stepper name="жыл" label={year} onPrev={() => setYear(year - 1)} onNext={() => setYear(year + 1)} /></Head>
       <Tabs value={tab} onChange={(t) => { setTab(t); setForm(false); }} items={[['year', 'Жылдық'], ['quarter', 'Тоқсандық'], ['month', 'Айлық'], ['week', 'Апталық'], ['day', 'Күндік'], ['tasks', 'Тапсырмалар']]} />
-      {tab === 'tasks' ? <Card><TaskList tasks={tasks} showGoal /></Card> : tab === 'quarter' ? <QuarterBoard year={year} go={go} /> : (
+      {tab !== 'tasks' && tab !== 'day' && (form ? <Card title={'Жаңа: ' + LEVEL[tab]}><GoalForm preset={{ level: tab, year }} onDone={() => setForm(false)} /></Card>
+        : <button className="btn primary self-start" onClick={() => setForm(true)}><Plus size={16} />{LEVEL[tab]} қосу</button>)}
+      {tab === 'tasks' ? <Card><TaskList tasks={tasks} showGoal /></Card> : tab !== 'day' ? <GoalBoard key={tab + year} level={tab} year={year} go={go} /> : (
         <>
           {form ? <Card title={'Жаңа: ' + LEVEL[tab]}><GoalForm preset={{ level: tab, year }} onDone={() => setForm(false)} /></Card>
             : <button className="btn primary self-start" onClick={() => setForm(true)}><Plus size={16} />{LEVEL[tab]} қосу</button>}
