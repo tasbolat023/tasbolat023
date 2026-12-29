@@ -65,7 +65,7 @@ await drag(page.locator('[data-card]', { hasText: 'Бірінші' }), page.loca
 assert.deepEqual(await titles('Орындалуда'), ['Бірінші карточка']);
 assert.equal(await page.locator('[role=dialog]').count(), 0); ok('6. карточка сүйреп жылжытылды');
 const col = page.locator('section[aria-label="Жоспар"]');
-await col.getByText('Карточка қосу').click(); await col.locator('input').fill('Жаңа карточка'); await page.keyboard.press('Enter'); ok('7. жаңа карточка');
+await col.getByText('Карточка қосу').click(); await col.locator('textarea').fill('Жаңа карточка'); await page.keyboard.press('Enter'); ok('7. жаңа карточка');
 await drag(col.locator('[data-card]', { hasText: 'Нөлінші' }), col.locator('[data-card]', { hasText: 'Жаңа' }));
 assert.deepEqual(await titles('Жоспар'), ['Жаңа карточка', 'Нөлінші карточка']);
 await drag(page.locator('section[aria-label="Бос тізім"] h2'), page.locator('section[aria-label="Жоспар"] h2'));
@@ -105,7 +105,7 @@ assert.doesNotMatch(await page.locator('[data-board]').innerText(), /Жоспа�
 await page.screenshot({ path: `${SHOTS}/trello-control.png` });
 ok('Стратегия және Доска контроля бөлімдеріне көшіру');
 await page.evaluate(() => (location.hash = '/settings/trello'));
-const add = async (label, ph, v) => { if (!(await page.locator(`input[aria-label="${ph}"]`).count())) await page.click(`button:has-text("${label}")`); await page.fill(`input[aria-label="${ph}"]`, v); await page.press(`input[aria-label="${ph}"]`, 'Enter'); };
+const add = async (label, ph, v) => { if (!(await page.locator(`[aria-label="${ph}"]`).count())) await page.click(`button:has-text("${label}")`); await page.fill(`[aria-label="${ph}"]`, v); await page.press(`[aria-label="${ph}"]`, 'Enter'); };
 await add('Жаңа тақта', 'Тақта атауы', 'Зона Контроля'); await page.waitForSelector('button:has-text("Тізім қосу")');
 await add('Тізім қосу', 'Тізім атауы', 'Қаржы тізімі'); await page.waitForSelector('section[data-col]');
 for (const n of ['Қаржы тәртібі', 'Екінші карточка']) await add('Карточка қосу', 'Карточка атауы', n);
@@ -156,4 +156,7 @@ await page.screenshot({ path: `${SHOTS}/trello-phone.png` });
 
 assert.deepEqual(errors, []);
 ok('консоль қатесіз');
+// ұзын мәтін қойылса: атау қысқа, қалғаны ішінде
+await add('Карточка қосу', 'Карточка атауы', 'Тапсырма: Сынақ\nАтауы: Ұзын карточка\n- [ ] Бірінші пункт');
+await page.click('button:text-is("Қосу")'); await page.waitForSelector('button:has-text("Ұзын карточка"), [role=button]:has-text("Ұзын карточка"), :text-is("Ұзын карточка")'); assert.equal(await page.locator('text=Тапсырма: Сынақ').count(), 0); ok('ұзын мәтін карточканың ішіне түсті');
 await browser.close(); server.close();

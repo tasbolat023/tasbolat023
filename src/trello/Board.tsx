@@ -12,12 +12,13 @@ import { todayKZ } from '../lib/dates';
 
 export const fmtDue = (iso: string) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
 
-export function AddForm({ label, placeholder, onAdd }: { label: string; placeholder: string; onAdd: (v: string) => void }) {
+export function AddForm({ label, placeholder, onAdd, multi }: { label: string; placeholder: string; onAdd: (v: string) => void; multi?: boolean }) {
   const [open, setOpen] = useState(false), [v, setV] = useState('');
   if (!open) return <button className="btn w-full !justify-start !bg-transparent text-mute" onClick={() => setOpen(true)}><Plus size={16} />{label}</button>;
   return (
     <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (v.trim()) { onAdd(v.trim()); setV(''); } }}>
-      <input autoFocus className="input" placeholder={placeholder} aria-label={placeholder} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)} />
+      {multi ? <textarea autoFocus rows={v.length > 40 || v.includes('\n') ? 6 : 1} className="input resize-y" placeholder={placeholder} aria-label={placeholder} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); if (e.key === 'Enter' && !e.shiftKey && !v.includes('\n')) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
+        : <input autoFocus className="input" placeholder={placeholder} aria-label={placeholder} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)} />}
       <div className="flex gap-2"><button className="btn primary">Қосу</button><button type="button" className="btn" onClick={() => { setOpen(false); setV(''); }}>Жабу</button></div>
     </form>
   );
@@ -127,7 +128,7 @@ export default function Board({ id, cardId, go, control, work }: { id: string; c
           <button className="icon-btn" aria-label={`${l.title}: тізім мәзірі`} onClick={() => setPanel(l.id)}><MoreHorizontal size={16} /></button>
         </header>
         <div data-cards hidden={!isOpen} className="flex min-h-[8px] flex-col gap-2 overflow-y-auto">{nodes}</div>
-        {isOpen && <AddForm label="Карточка қосу" placeholder="Карточка атауы" onAdd={(v) => act.addCard(l.id, v)} />}
+        {isOpen && <AddForm multi label="Карточка қосу" placeholder="Карточка атауы" onAdd={(v) => act.addCard(l.id, v)} />}
       </section>
     );
   };

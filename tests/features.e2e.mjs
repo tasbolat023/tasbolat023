@@ -37,7 +37,7 @@ await page.click('[aria-label="Тақталарға оралу"]'); await page.w
 await page.goto(first);
 for (const n of ['Жоспар', 'Дайын']) { await add('Тізім қосу', 'Тізім атауы', n); await col(n).waitFor(); }
 assert.equal(await page.locator('section[data-col]').count(), 2); ok('2. тақта ішінде бірнеше тізім');
-for (const t of ['Альфа', 'Бета']) { await col('Жоспар').locator('button:has-text("Карточка қосу")').click().catch(() => {}); await col('Жоспар').locator('input').fill(t); await col('Жоспар').locator('input').press('Enter'); }
+for (const t of ['Альфа', 'Бета']) { await col('Жоспар').locator('button:has-text("Карточка қосу")').click().catch(() => {}); await col('Жоспар').locator('textarea').fill(t); await col('Жоспар').locator('textarea').press('Enter'); }
 assert.deepEqual(await names('Жоспар'), ['Альфа', 'Бета']); ok('3. карточка құру');
 
 // 4. саусақпен басып тұрып сүйреу

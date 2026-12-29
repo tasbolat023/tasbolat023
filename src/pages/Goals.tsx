@@ -193,6 +193,7 @@ function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
           <Bar pct={pr} label="Прогресс" /><b>{pr}%</b>
           {parent && <p className="text-sm text-mute">«{parent.title}» мақсатына қосқан үлесі: <b data-share>{String(shareOf(g, parent, goals, tasks)).replace('.', ',')}%</b></p>}
           {g.status !== 'done' && next && <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm" data-next><b>Келесі қадам: </b>{next}</p>}
+          <label className="lbl">Атауы<textarea key={g.id} id="g-name" className="input grow-area font-semibold" rows={2} defaultValue={g.title} onChange={(e) => e.target.value.trim() && store.patch('goal', g.id, { title: e.target.value.replace(/\n/g, ' ') })} onBlur={(e) => { e.target.value = store.get<'goal'>(g.id)?.title ?? g.title; }} /></label>
           <label className="lbl">Жазбалар<textarea id="g-notes" className="input grow-area" rows={4} placeholder="Осында жазыңыз…" value={g.description} onChange={(e) => store.patch('goal', g.id, { description: e.target.value })} /></label>
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="lbl">Басталуы<input id="g-start-date" type="date" className="input" value={startOf(g)} onChange={(e) => store.patch('goal', g.id, { start: e.target.value })} /></label>

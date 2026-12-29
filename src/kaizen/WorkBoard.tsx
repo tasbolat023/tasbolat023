@@ -29,8 +29,8 @@ export function WorkBoard({ cardId, go }: { cardId?: string; go: (p: string) => 
   };
   return (
     <>
-      <form className="flex gap-2" onSubmit={add}>
-        <input className="input min-w-0 flex-1" aria-label="Жаңа ой" placeholder="Ойыңызға келгенін жазыңыз…" value={text} onChange={(e) => setText(e.target.value)} />
+      <form className="flex items-start gap-2" onSubmit={add}>
+        <textarea rows={text.length > 40 || text.includes('\n') ? 6 : 1} className="input min-w-0 flex-1 resize-y" aria-label="Жаңа ой" placeholder="Ойыңызға келгенін жазыңыз…" value={text} onChange={(e) => setText(e.target.value)} />
         <button className="btn primary shrink-0"><Plus size={16} />Қосу</button>
       </form>
       <Board id={WORK} cardId={cardId} go={go} work />

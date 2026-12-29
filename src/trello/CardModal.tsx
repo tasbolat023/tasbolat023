@@ -1,3 +1,5 @@
+import { splitText } from './split';
+import { toChecklist } from './actions';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Archive, Copy, Plus, Star, Trash2 } from 'lucide-react';
 import * as store from '../lib/store';
@@ -61,6 +63,7 @@ export default function CardModal({ id, onClose, onBoard, fav, onFav }: Props) {
       </div>
       {p.total > 0 && <div className="flex shrink-0 items-center gap-2 text-sm tabular-nums" data-total><b>{Math.round((p.done / p.total) * 100)}%</b><div className="min-w-0 flex-1"><Bar pct={(p.done / p.total) * 100} label="Карточка прогресі" /></div><span className="muted">{p.done}/{p.total}</span></div>}
       <label className="lbl">Атауы<Auto id="t-title" className="input grow-area font-semibold" rows={2} value={c.title} onChange={(e) => set({ title: e.target.value })} /></label>
+      {c.title.length > 100 && <button className="btn primary shrink-0 self-start" onClick={() => { const s = splitText(c.title); set({ title: s.title, desc: [s.desc, c.desc].filter(Boolean).join('\n\n'), checklists: s.items.length ? [...c.checklists, toChecklist(s.items)] : c.checklists }); }}>Ұзын мәтінді ішіне салу</button>}
       <label className="lbl">Сипаттамасы<Auto id="t-desc" className="input grow-area !max-h-[28rem]" rows={c.desc ? 5 : 2} value={c.desc} onChange={(e) => set({ desc: e.target.value })} /></label>
 
       <section className="flex flex-col gap-3">

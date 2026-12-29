@@ -1,3 +1,4 @@
+import { splitText } from './split';
 import * as store from '../lib/store';
 import type { Kind, Rec } from '../lib/types';
 import { byPos, posAt, STEP, T_DEFAULTS, type TBoard, type TList, type TCard } from './model';
@@ -40,9 +41,12 @@ export function addBoard(title: string) {
 export function addList(boardId: string, title: string) {
   store.put('tlist', `tlist:${uid()}`, { ...T_DEFAULTS.tlist, boardId, title, pos: (listsOf(boardId).at(-1)?.pos ?? 0) + STEP });
 }
-export function addCard(listId: string, title: string) {
+// чек-лист пункттерінен жаңа тізім жасау
+export const toChecklist = (items: { text: string; done: boolean }[]) => ({ id: uid(), title: 'Пункттер', pos: STEP, items: items.map((i, n) => ({ id: uid(), text: i.text, done: i.done, pos: (n + 1) * STEP, due: '' })) });
+export function addCard(listId: string, text: string) {
+  const { title, desc, items } = splitText(text);
   const l = store.get<'tlist'>(listId)!;
-  store.put('tcard', `tcard:${uid()}`, { ...T_DEFAULTS.tcard, boardId: l.boardId, listId, title, pos: (cardsOf(listId).at(-1)?.pos ?? 0) + STEP, createdAt: new Date().toISOString() });
+  store.put('tcard', `tcard:${uid()}`, { ...T_DEFAULTS.tcard, boardId: l.boardId, listId, title, desc, checklists: items.length ? [toChecklist(items)] : [], pos: (cardsOf(listId).at(-1)?.pos ?? 0) + STEP, createdAt: new Date().toISOString() });
 }
 export function copyCard(id: string, listId: string) {
   const c = store.get<'tcard'>(id), l = store.get<'tlist'>(listId);

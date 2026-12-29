@@ -1,4 +1,4 @@
-import { addDays, diffDays, parse, iso, daysInMonth, weekday, shortDate, longDate, MONTHS, WEEKDAYS } from '../lib/dates';
+import { addDays, diffDays, parse, iso, daysInMonth, weekday, shortDate, longDate, MONTHS } from '../lib/dates';
 import type { Reflect } from '../lib/types';
 import { detect, fold } from './themes';
 
@@ -102,8 +102,6 @@ export function summarize(span: Span, from: string, days: Day[], before: Day[]) 
     ...(before.length ? [`Алдыңғы кезеңмен салыстырғанда азайғаны: ${c.less.map((r) => `${r.topic} (${r.before}→${r.now})`).join(', ') || 'жоқ'}.\nКөбейгені: ${c.more.map((r) => `${r.topic} (${r.before}→${r.now})`).join(', ') || 'жоқ'}.`] : []),
   ].join('\n\n');
 }
-// көшіруге арналған толық мәтін
-export const dayText = (d: Reflect) => [`${longDate(d.date)} · ${WEEKDAYS[weekday(d.date)]}`, ...QUESTIONS.filter(([q]) => d.fields[q]?.trim()).map(([q, t]) => `${t}\n${d.fields[q].trim()}`)].join('\n\n');
 export const claudePrompt = (span: Span, from: string, days: Day[]) =>
   `Төменде менің ${spanLabel(span, from)} кезеңіндегі күнделікті рефлексияларым. Тек осы жазбаларға сүйеніп, қазақша қысқа қорытынды жаса: қайталанатын мәселелер, энергия берген және алған нәрселер, негізгі сабақтар, мақсатқа қадамдар, алдағы кезеңге 3 ұсыныс. Жазылмаған нәрсені ойдан қоспа.\n\n`
   + days.map((d) => `## ${longDate(d.date)}\n` + QUESTIONS.filter(([q]) => d.fields[q]?.trim()).map(([q, t]) => `${t}\n${d.fields[q].trim()}`).join('\n')).join('\n\n');

@@ -1,13 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { BarChart, Bar as RBar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { Copy } from 'lucide-react';
 import * as store from '../lib/store';
 import { DEFAULTS, type Reflect } from '../lib/types';
 import { addDays, addMonths, isDate, longDate, shortDate, weekday, parse, WEEKDAYS, MONTHS } from '../lib/dates';
 import { Card, Head, Stat, Stepper, Tabs, Empty, useToday } from '../components/ui';
 import ReflectCalendar from './ReflectCalendar';
 import { CATEGORIES } from '../reflect/themes';
-import { QUESTIONS, PROBLEMS, written, topicsOf, prepare, between, rank, streak, longest, periodStats, overall, range, spanLabel, goalStep, answers, compare, summarize, claudePrompt, dayText, type Day, type Span } from '../reflect/stats';
+import { QUESTIONS, PROBLEMS, written, topicsOf, prepare, between, rank, streak, longest, periodStats, overall, range, spanLabel, goalStep, answers, compare, summarize, claudePrompt, type Day, type Span } from '../reflect/stats';
 
 const TABS: [string, string][] = [['today', 'Бүгін'], ['calendar', 'Күнтізбе'], ['archive', 'Архив'], ['week', 'Апта'], ['month', 'Ай'], ['quarter', 'Тоқсан'], ['topics', 'Тақырыптар'], ['stats', 'Аналитика']];
 type Go = (p: string) => void;
@@ -150,43 +149,6 @@ function Entry({ d, go }: { d: Day; go: Go }) {
   );
 }
 
-// жазбалар тізімі: бәрін, белгіленгенін немесе бір жазбаны толық мәтінімен көшіру
-function EntryList({ list, days, go }: { list: Day[]; days: Day[]; go: Go }) {
-  const [picked, setPicked] = useState<string[]>([]);
-  const [msg, setMsg] = useState('');
-  const chosen = days.filter((d) => picked.includes(d.date)).reverse();
-  const copy = async (items: Day[]) => {
-    try { await navigator.clipboard.writeText(items.map(dayText).join('\n\n')); setMsg(items.length === 1 ? `${longDate(items[0].date)} көшірілді.` : `${items.length} жазба көшірілді.`); }
-    catch { setMsg('Көшіру мүмкін болмады.'); }
-    setTimeout(() => setMsg(''), 3000);
-  };
-  if (!list.length && !chosen.length) return null;
-  return (
-    <>
-      <div className="sticky z-10 flex flex-wrap gap-2 rounded-xl border border-line bg-card p-2" style={{ top: 'calc(env(safe-area-inset-top) + 8px)' }} data-copybar>
-        {list.length > 0 && <button className="btn" onClick={() => copy(list)}><Copy size={16} />Бәрін көшіру ({list.length})</button>}
-        {chosen.length > 0 && <>
-          <button className="btn primary" onClick={() => copy(chosen)}><Copy size={16} />Таңдалғанын көшіру ({chosen.length})</button>
-          <button className="btn" onClick={() => setPicked([])}>Белгіні алу</button>
-        </>}
-        {msg && <p role="status" className="w-full text-sm font-semibold">{msg}</p>}
-      </div>
-      {list.map((d) => (
-        <div key={d.date} className="flex flex-col gap-1">
-          <Entry d={d} go={go} />
-          <div className="flex justify-end gap-2">
-            <button className="btn" aria-label={`${longDate(d.date)}: көшіру`} onClick={() => copy([d])}><Copy size={16} />Көшіру</button>
-            <label className="btn">
-              <input type="checkbox" className="h-5 w-5" data-pick={d.date} checked={picked.includes(d.date)} onChange={() => setPicked((p) => (p.includes(d.date) ? p.filter((x) => x !== d.date) : [...p, d.date]))} />
-              Белгілеу
-            </label>
-          </div>
-        </div>
-      ))}
-    </>
-  );
-}
-
 function ArchiveList({ days, today, go }: { days: Day[]; today: string; go: Go }) {
   const [q, setQ] = useState('');
   const needle = q.trim().toLowerCase();
@@ -196,7 +158,7 @@ function ArchiveList({ days, today, go }: { days: Day[]; today: string; go: Go }
       <input type="search" className="input" placeholder="Жазбалардан іздеу" aria-label="Жазбалардан іздеу" value={q} onChange={(e) => setQ(e.target.value)} />
       <label className="lbl">Өткен күнді толтыру<input type="date" className="input" max={today} onChange={(e) => e.target.value && go('reflect/d/' + e.target.value)} /></label>
       {!list.length && <Empty>Жазба жоқ.</Empty>}
-      <EntryList list={list} days={days} go={go} />
+      {list.map((d) => <Entry key={d.date} d={d} go={go} />)}
     </>
   );
 }
@@ -279,7 +241,7 @@ function Period({ span, days, today, go }: { span: Span; days: Day[]; today: str
           <Lines title={`Мақсатқа қадамдар (${mine.filter(goalStep).length} күн)`} rows={answers(mine, 'q8')} />
           {inner.length > 0 && <Card title="Сақталған қорытындылар">{inner.map((s) => <details key={s.id}><summary className="cursor-pointer text-sm font-semibold">{spanLabel(s.id.split(':')[2] as Span, s.id.split(':')[3])}</summary><p className="whitespace-pre-wrap break-words text-sm">{s.text}</p></details>)}</Card>}
           <h2 className="font-semibold">Күнделікті жазбалар</h2>
-          <EntryList key={from} list={[...mine].reverse()} days={mine} go={go} />
+          {[...mine].reverse().map((d) => <Entry key={d.date} d={d} go={go} />)}
         </>
       )}
     </>
