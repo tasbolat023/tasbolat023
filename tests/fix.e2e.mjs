@@ -31,4 +31,17 @@ assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.
 await p.screenshot({ path: SHOTS + '/fix.png' });
 await p.goto(URL_ + '#/archive'); await p.waitForSelector('text=ескі сынақ заметка');
 await p.goto(URL_ + '#/reflect/fix'); await p.reload(); await p.waitForSelector('[data-fix="2026-12-30"] >> text=ескі сынақ заметка');
+// архив: кезең сүзгісі және көшіру
+await p.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+await p.evaluate(() => { window.__c = ''; navigator.clipboard.writeText = async (t) => { window.__c = t; }; });
+await p.goto(URL_ + '#/reflect/d/2026-11-10'); await p.fill('#q1', 'қараша жауабы'); await p.waitForTimeout(300);
+await p.goto(URL_ + '#/reflect'); await p.fill('#q1', 'желтоқсан жауабы'); await p.waitForTimeout(300);
+await p.goto(URL_ + '#/reflect/archive'); await p.waitForSelector('[data-entry="2026-11-10"]');
+await p.click('main button:text-is("Айлық")'); await p.waitForSelector('[data-entry="2026-12-30"]'); assert.equal(await p.locator('[data-entry]').count(), 1);
+for (const t of ['Апталық', 'Тоқсандық', 'Жылдық']) { await p.click(`main button:text-is("${t}")`); await p.waitForSelector('[data-entry="2026-12-30"]'); }
+assert.equal(await p.locator('[data-entry]').count(), 2);
+await p.click('button:has-text("Бәрін көшіру (2)")'); await p.waitForSelector('text=2 жазба көшірілді.');
+let c = await p.evaluate(() => window.__c); assert.ok(c.indexOf('қараша жауабы') < c.indexOf('желтоқсан жауабы')); assert.match(c, /Фиксация дня: ескі сынақ заметка/);
+await p.click('button[aria-label$="көшіру"] >> nth=0'); await p.waitForSelector('text=1 жазба көшірілді.'); c = await p.evaluate(() => window.__c); assert.ok(!c.includes('қараша'));
+assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 assert.deepEqual(errs, []); console.log('✓ fix'); await browser.close(); server.close();

@@ -4,6 +4,8 @@ import * as store from '../lib/store';
 import { DEFAULTS, type Reflect } from '../lib/types';
 import { addDays, addMonths, isDate, longDate, shortDate, weekday, parse, WEEKDAYS, MONTHS } from '../lib/dates';
 import { Card, Head, Stat, Stepper, Tabs, Empty, useToday } from '../components/ui';
+import { Copy } from 'lucide-react';
+import { periodOf, periodLabel, shiftPeriod, type Period as CalPeriod } from '../lib/period';
 import ReflectCalendar from './ReflectCalendar';
 import ReflectFix from './ReflectFix';
 import { useFixes } from '../reflect/fix';
@@ -159,15 +161,34 @@ function Entry({ d, go }: { d: Day; go: Go }) {
 }
 
 function ArchiveList({ days, today, go }: { days: Day[]; today: string; go: Go }) {
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(''), [p, setP] = useState<CalPeriod | null>(null), [msg, setMsg] = useState('');
+  const fixes = useFixes();
   const needle = q.trim().toLowerCase();
-  const list = [...days].reverse().filter((d) => !needle || Object.values(d.fields).join('\n').toLowerCase().includes(needle));
+  const list = [...days].reverse().filter((d) => (!p || (d.date >= p.from && d.date <= p.to)) && (!needle || Object.values(d.fields).join('\n').toLowerCase().includes(needle)));
+  const asText = (d: Day) => [`${longDate(d.date)} · ${WEEKDAYS[weekday(d.date)]}`,
+    fixes.get(d.date)?.trim() ? `Фиксация дня: ${fixes.get(d.date)!.trim()}` : '',
+    ...QUESTIONS.filter(([k]) => d.fields[k]?.trim()).map(([k, t]) => `${t}\n${d.fields[k].trim()}`)].filter(Boolean).join('\n');
+  const copy = async (items: Day[]) => {
+    // көшіргенде ескі күннен жаңасына қарай
+    try { await navigator.clipboard.writeText([...items].reverse().map(asText).join('\n\n')); setMsg(`${items.length} жазба көшірілді.`); }
+    catch { setMsg('Көшіру мүмкін болмады.'); }
+    setTimeout(() => setMsg(''), 3000);
+  };
   return (
     <>
+      <Tabs value={p?.unit ?? 'all'} onChange={(u) => setP(u === 'all' ? null : periodOf(u as 'w' | 'm' | 'q' | 'y', today))} items={[['all', 'Барлығы'], ['w', 'Апталық'], ['m', 'Айлық'], ['q', 'Тоқсандық'], ['y', 'Жылдық']]} />
+      {p && <div className="flex justify-center"><Stepper name="архив кезеңі" label={p.unit === 'w' ? `${shortDate(p.from).slice(0, 5)} – ${shortDate(p.to).slice(0, 5)}` : periodLabel(p)} onPrev={() => setP(shiftPeriod(p, -1))} onNext={() => setP(shiftPeriod(p, 1))} /></div>}
       <input type="search" className="input" placeholder="Жазбалардан іздеу" aria-label="Жазбалардан іздеу" value={q} onChange={(e) => setQ(e.target.value)} />
       <label className="lbl">Өткен күнді толтыру<input type="date" className="input" max={today} onChange={(e) => e.target.value && go('reflect/d/' + e.target.value)} /></label>
+      {list.length > 0 && <button className="btn primary" onClick={() => void copy(list)}><Copy size={16} />Бәрін көшіру ({list.length})</button>}
+      {msg && <p role="status" className="text-center text-sm font-semibold">{msg}</p>}
       {!list.length && <Empty>Жазба жоқ.</Empty>}
-      {list.map((d) => <Entry key={d.date} d={d} go={go} />)}
+      {list.map((d) => (
+        <div key={d.date} className="flex flex-col gap-1">
+          <Entry d={d} go={go} />
+          <button className="btn self-end" aria-label={`${longDate(d.date)}: көшіру`} onClick={() => void copy([d])}><Copy size={16} />Көшіру</button>
+        </div>
+      ))}
     </>
   );
 }
