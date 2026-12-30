@@ -44,4 +44,8 @@ await p.click('button:has-text("Бәрін көшіру (2)")'); await p.waitFor
 let c = await p.evaluate(() => window.__c); assert.ok(c.indexOf('қараша жауабы') < c.indexOf('желтоқсан жауабы')); assert.match(c, /Фиксация дня: ескі сынақ заметка/);
 await p.click('button[aria-label$="көшіру"] >> nth=0'); await p.waitForSelector('text=1 жазба көшірілді.'); c = await p.evaluate(() => window.__c); assert.ok(!c.includes('қараша'));
 assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+// Kaizen: басқа күннің проблемасы да көрініп тұрады
+await p.goto(URL_ + '#/kaizen/2026-12-29'); await p.click('button:text-is("2. Проблемалар")'); await p.fill('[aria-label="Жаңа проблема"]', 'ескі сынақ проблема'); await p.press('[aria-label="Жаңа проблема"]', 'Enter');
+await p.waitForSelector('[data-problem="ескі сынақ проблема"]'); await p.goto(URL_ + '#/kaizen/2026-12-30'); await p.click('button:text-is("2. Проблемалар")');
+await p.waitForSelector('[data-others] [data-problem="ескі сынақ проблема"]');
 assert.deepEqual(errs, []); console.log('✓ fix'); await browser.close(); server.close();

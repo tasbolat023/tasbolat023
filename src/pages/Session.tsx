@@ -19,6 +19,8 @@ export default function SessionPage({ date, go }: { date: string; go: (p: string
   const s: Session = rec ?? { ...DEFAULTS.session, date };
   const problems = store.useList('problem'), algorithms = store.useList('algorithm'), resources = store.useList('resource');
   const mine = problems.filter((p) => p.date === date);
+  // басқа күндердің проблемалары да көрініп тұрады: алдымен шешілмегені, жаңасынан ескісіне
+  const others = problems.filter((p) => p.date !== date).sort((a, b) => Number(a.status === 'solved') - Number(b.status === 'solved') || b.date.localeCompare(a.date));
   const [step, setStep] = useState(() => (rec?.status === 'done' ? 4 : Math.min(rec?.step ?? 0, 4)));
   const [q, setQ] = useState(() => { const i = KQ.findIndex(([k]) => !rec?.fields[k]?.trim()); return i < 0 ? 0 : i; });
   const [open, setOpen] = useState<string | null>(null);
@@ -63,6 +65,12 @@ export default function SessionPage({ date, go }: { date: string; go: (p: string
           )}
           {!mine.length && <Empty>Бұл күнге проблема тіркелмеген.</Empty>}
           {mine.map((p) => <ProblemRow key={p.id} p={p} onOpen={setOpen} />)}
+          {others.length > 0 && (
+            <section className="flex flex-col gap-3" data-others>
+              <h2 className="font-bold">Басқа күндердің проблемалары ({others.length})</h2>
+              {others.map((p) => <ProblemRow key={p.id} p={p} onOpen={setOpen} />)}
+            </section>
+          )}
         </>
       )}
       {step === 3 && (
