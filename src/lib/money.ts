@@ -7,7 +7,15 @@ export const ACC_KINDS: [string, string][] = [['bank', 'Банк шоты'], ['c
 export const tiyn = (n: number) => Math.round(n * 100);
 export const sum = (l: M[]) => l.reduce((a, t) => a + tiyn(t.amount), 0) / 100;
 export const fmt = (n: number) => Math.round(n).toLocaleString('ru-RU').replace(/\u00a0/g, ' ') + ' ₸';
-export const parseAmount = (s: string) => { const n = Number(String(s).replace(/[\s\u00a0₸]/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? tiyn(n) / 100 : 0; };
+// «4,100,000», «4.100.000», «4 100 000 ₸», «14,5» — бәрі дұрыс оқылады; түсініксіз болса NaN
+export const toNumber = (s: string) => {
+  let v = String(s).replace(/[\s\u00a0\u202f₸%]/g, '');
+  if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(v)) v = v.replace(/,/g, '');
+  else if (/^-?\d{1,3}(\.\d{3}){2,}(,\d+)?$/.test(v)) v = v.replace(/\./g, '').replace(',', '.');
+  else v = v.replace(',', '.');
+  return v ? Number(v) : NaN;
+};
+export const parseAmount = (s: string) => { const n = toNumber(s); return Number.isFinite(n) && n > 0 ? tiyn(n) / 100 : 0; };
 export const catName = (c: string) => c.trim() || 'Санатсыз';
 
 // Кез келген күннің соңындағы қалдық. Енгізілген қалдықтан кейінгі операциялар қосылады, алдыңғылары кері есептеледі.

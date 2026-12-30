@@ -9,6 +9,7 @@ export type Value = AssetValue & { id: string };
 export const GROUPS: [string, string, boolean][] = [
   ['invest', 'Инвестициялар', false], ['property', 'Жылжымайтын мүлік', false], ['car', 'Көлік', false], ['other', 'Басқа активтер', false],
   ['loan', 'Қарыздар', true], ['credit', 'Кредиттер', true], ['liability', 'Басқа міндеттемелер', true],
+  ['tracked', 'Кредит (капиталдан азайтылмайды)', true],
 ];
 export const isDebt = (g: string) => !!GROUPS.find((x) => x[0] === g)?.[2];
 
@@ -19,11 +20,11 @@ export function valueAt(item: string, values: Value[], date: string): number | n
 }
 
 export interface Line { group: string; name: string; value: number }
-export interface Snap { assets: Line[]; debts: Line[]; A: number; L: number; net: number; missing: string[] }
+export interface Snap { assets: Line[]; debts: Line[]; A: number; L: number; net: number; missing: string[]; tracked: Line[] }
 const ACC_GROUP: Record<string, string> = { bank: 'Банктегі ақша', cash: 'Қолма-қол ақша', deposit: 'Депозиттер', saving: 'Жинақ шоттары', debt: 'Маған қарыз', other: 'Басқа шоттар' };
 
 export function snapshot(accounts: A[], list: M[], items: Item[], values: Value[], date: string): Snap {
-  const assets: Line[] = [], debts: Line[] = [], missing: string[] = [];
+  const assets: Line[] = [], debts: Line[] = [], tracked: Line[] = [], missing: string[] = [];
   for (const a of accounts) {
     const b = balanceOf(a, list, date);
     if (b === null) missing.push(a.name);
@@ -32,10 +33,10 @@ export function snapshot(accounts: A[], list: M[], items: Item[], values: Value[
   }
   for (const it of items) {
     const v = valueAt(it.id, values, date);
-    if (v) (isDebt(it.group) ? debts : assets).push({ group: GROUPS.find((x) => x[0] === it.group)?.[1] ?? 'Басқа', name: it.name, value: v });
+    if (v) (it.group === 'tracked' ? tracked : isDebt(it.group) ? debts : assets).push({ group: GROUPS.find((x) => x[0] === it.group)?.[1] ?? 'Басқа', name: it.name, value: v });
   }
   const total = (l: Line[]) => l.reduce((s, x) => s + tiyn(x.value), 0);
-  return { assets, debts, A: total(assets) / 100, L: total(debts) / 100, net: (total(assets) - total(debts)) / 100, missing };
+  return { assets, debts, A: total(assets) / 100, L: total(debts) / 100, net: (total(assets) - total(debts)) / 100, missing, tracked };
 }
 
 export const monthEnd = (month: string) => addDays(addMonths(month + '-01', 1), -1);
@@ -48,6 +49,7 @@ export function history(accounts: A[], list: M[], items: Item[], values: Value[]
   const firstTx = list.reduce((m, t) => (!m || t.date < m ? t.date : m), '');
   if (accounts.length) starts.push(firstTx || accounts.reduce((m, a) => (a.balanceDate > m ? a.balanceDate : m), ''));
   for (const it of items) {
+    if (it.group === 'tracked') continue;
     const first = values.filter((v) => v.asset === it.id).reduce((m, v) => (!m || v.date < m ? v.date : m), '');
     if (first) starts.push(first);
   }

@@ -7,7 +7,7 @@ import { DEFAULTS, type Money } from '../lib/types';
 import { MONTHS, shortDate, todayKZ } from '../lib/dates';
 import { exportJSON } from '../lib/backup';
 import { csv, fileName, saveFile } from '../lib/export';
-import { ACC_KINDS, accKind, balanceOf, catName, fmt, inPeriod, parseAmount, parseZenmoney, periodKey, sum, type A, type M, type Parsed } from '../lib/money';
+import { toNumber, ACC_KINDS, accKind, balanceOf, catName, fmt, inPeriod, parseAmount, parseZenmoney, periodKey, sum, type A, type M, type Parsed } from '../lib/money';
 import { CatIcon, Categories, catNames, useCats } from '../components/money/Category';
 import { Capital } from '../components/money/Capital';
 import { Deposit } from '../components/money/Deposit';
@@ -134,13 +134,14 @@ function History({ list: every, filter, accounts, period, cat, setCat, onOpen }:
 }
 
 function AccountRow({ a, list }: { a: A; list: M[] }) {
-  const [value, setValue] = useState(''), [open, setOpen] = useState(false);
+  const [value, setValue] = useState(''), [open, setOpen] = useState(false), [error, setError] = useState('');
   // iPhone сан пернетақтасында минус жоқ, сондықтан қарыздың бағыты батырмамен таңдалады
   const [owe, setOwe] = useState(a.balance < 0);
   const b = balanceOf(a, list, todayKZ()), used = list.some((t) => t.account === a.id || t.toAccount === a.id);
   const save = () => {
-    const n = Number(value.replace(/\s/g, '').replace(',', '.'));
-    if (!value.trim() || !Number.isFinite(n)) return;
+    const n = toNumber(value);
+    if (!Number.isFinite(n)) return setError('Санды тексеріңіз. Мысалы: 4100000');
+    setError('');
     const { id, ...d } = a;
     store.put('account', id, { ...d, balance: a.kind === 'debt' && (owe || n < 0) ? -Math.abs(n) : n, balanceDate: todayKZ(), balanceAt: Date.now() });
     setValue(''); setOpen(false);
@@ -154,6 +155,7 @@ function AccountRow({ a, list }: { a: A; list: M[] }) {
       {(open || b === null) && <>
         {a.kind === 'debt' && <Tabs value={owe ? 'owe' : 'owed'} onChange={(v) => setOwe(v === 'owe')} items={[['owed', 'Маған қарыз'], ['owe', 'Мен қарызбын']]} />}
         <div className="flex gap-2"><input className="input min-w-0 flex-1" inputMode="decimal" aria-label={`${a.name}: қазіргі қалдық`} placeholder={a.kind === 'debt' ? 'Қарыз сомасы, ₸' : 'Қазіргі қалдық, ₸'} value={value} onChange={(e) => setValue(e.target.value)} /><button className="btn primary shrink-0" onClick={save}>Сақтау</button></div>
+        {error && <p role="alert" className="text-sm font-semibold text-bad">{error}</p>}
         {open && <>
           <select className="input" aria-label="Шот түрі" value={a.kind} onChange={(e) => { const { id, ...d } = a; store.put('account', id, { ...d, kind: e.target.value }); }}>{ACC_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           {!used && <div className="self-start"><DeleteButton label="Шотты өшіру" onDelete={() => store.remove(a.id)} /></div>}

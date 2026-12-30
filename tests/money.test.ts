@@ -86,3 +86,22 @@ test('талдау кезеңі: апта, тоқсан, аралық және �
   assert.equal(c.now, 150); assert.equal(c.before, 100); assert.ok(c.partial); assert.equal(c.points[10].now, null);
   assert.equal(cumulative(rows, m, shiftPeriod(m, -1), '2027-01-05').before, 1000);
 });
+
+test('үтірмен не бос орынмен жазылған сома', async () => {
+  const { toNumber } = await import('../src/lib/money');
+  for (const s of ['4100000', '4,100,000', '4 100 000', '4.100.000', '4 100 000 ₸']) assert.equal(toNumber(s), 4100000, s);
+  assert.equal(toNumber('14,5'), 14.5);
+  assert.equal(toNumber('12.125'), 12.125);
+  assert.ok(Number.isNaN(toNumber('abc')));
+  assert.ok(Number.isNaN(toNumber('')));
+});
+
+test('бақылаудағы кредит капиталдан азайтылмайды', async () => {
+  const { snapshot } = await import('../src/lib/capital');
+  const items = [{ id: 'a', name: 'ақша', group: 'other' }, { id: 'k', name: 'кредит', group: 'tracked' }];
+  const values = [{ id: '1', asset: 'a', date: '2027-01-01', value: 1000, at: 1 }, { id: '2', asset: 'k', date: '2027-01-01', value: 300, at: 1 }];
+  const s = snapshot([], [], items, values, '2027-01-02');
+  assert.equal(s.net, 1000);
+  assert.equal(s.L, 0);
+  assert.equal(s.tracked[0].value, 300);
+});

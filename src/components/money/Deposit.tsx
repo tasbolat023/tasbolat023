@@ -3,12 +3,12 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import * as store from '../../lib/store';
 import { calcDeposit, type DepInput } from '../../lib/deposit';
 import { shortDate } from '../../lib/dates';
-import { fmt } from '../../lib/money';
+import { toNumber, fmt } from '../../lib/money';
 import type { Scenario } from '../../lib/types';
 import { chartBox } from './Capital';
 import { Card, useToday } from '../ui';
 
-const num = (s: string) => { const n = Number(s.replace(/[\s\u00a0₸%]/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : 0; };
+const num = (s: string) => { const n = toNumber(s); return Number.isFinite(n) && n >= 0 ? n : 0; };
 const tenge = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 2 }).replace(/\u00a0/g, ' ') + ' ₸';
 const EVERY: [number, string][] = [[1, 'Ай сайын'], [3, 'Тоқсан сайын'], [12, 'Жыл сайын'], [0, 'Мерзім соңында']];
 const TERMS = [3, 6, 12, 24, 36];

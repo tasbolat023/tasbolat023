@@ -3,13 +3,13 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import * as store from '../../lib/store';
 import { DEFAULTS } from '../../lib/types';
 import { MONTHS, addMonths, shortDate } from '../../lib/dates';
-import { fmt, type A, type M } from '../../lib/money';
+import { fmt, toNumber, type A, type M } from '../../lib/money';
 import { GROUPS, change, forecast, history, isDebt, snapshot, valueAt, type Item, type Line, type Value } from '../../lib/capital';
 import { Card, Empty, DeleteButton, useToday } from '../ui';
 
 const label = (m: string) => `${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
 const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
-const number = (s: string) => Number(s.replace(/[\s\u00a0₸]/g, '').replace(',', '.'));
+const number = toNumber;
 export const chartBox = { contentStyle: { background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 10 } };
 
 function Lines({ lines }: { lines: Line[] }) {
@@ -119,11 +119,15 @@ export function Capital({ list, accounts, goAccounts }: { list: M[]; accounts: A
       </Card>
       <Card title="Активтер">{s.assets.length ? <Lines lines={s.assets} /> : <Empty>Актив жоқ.</Empty>}</Card>
       <Card title="Міндеттемелер">{s.debts.length ? <Lines lines={s.debts} /> : <Empty>Міндеттеме жоқ.</Empty>}</Card>
+      {s.tracked.length > 0 && <Card title="Бақылаудағы кредиттер">
+        <p className="flex justify-between gap-3" data-tracked><span>Қалған қарыз</span><b className="whitespace-nowrap tabular-nums">{fmt(s.tracked.reduce((n, x) => n + Math.round(x.value * 100), 0) / 100)}</b></p>
+        <p className="muted text-xs">Бұл сома капиталдан азайтылмайды. Төлегенде төменнен сол кредиттің жаңа қалдығын жазыңыз, жабылса 0.</p>
+      </Card>}
       <Card title="Мүлік пен кредит (қолмен)">
         {items.map((it) => <ItemRow key={it.id} item={it} values={values} />)}
         <form className="flex flex-col gap-2" onSubmit={add} data-assetform>
           <input className="input" aria-label="Атауы" placeholder="Атауы: пәтер, көлік, кредит…" value={name} onChange={(e) => setName(e.target.value)} />
-          <select className="input" aria-label="Тобы" value={group} onChange={(e) => setGroup(e.target.value)}>{GROUPS.map(([v, l, d]) => <option key={v} value={v}>{d ? 'Міндеттеме: ' : 'Актив: '}{l}</option>)}</select>
+          <select className="input" aria-label="Тобы" value={group} onChange={(e) => setGroup(e.target.value)}>{GROUPS.map(([v, l, d]) => <option key={v} value={v}>{v === 'tracked' ? '' : d ? 'Міндеттеме: ' : 'Актив: '}{l}</option>)}</select>
           <div className="grid grid-cols-2 gap-2"><input className="input min-w-0" inputMode="decimal" aria-label="Бағасы" placeholder="Бағасы, ₸" value={value} onChange={(e) => setValue(e.target.value)} /><input type="date" className="input min-w-0" aria-label="Баға күні" max={today} value={date} onChange={(e) => setDate(e.target.value)} /></div>
           <button className="btn self-start">Қосу</button>
         </form>
