@@ -14,7 +14,8 @@ export const QUESTIONS: [string, string, string][] = [
 ];
 export const PROBLEMS = ['q1', 'q3', 'q5'];
 
-export const written = (r: Reflect) => Object.values(r.fields).some((v) => v.trim());
+// «Фиксация дня» (fields.fix) рефлексия санағына кірмейді: тек сұрақтардың жауабы саналады
+export const written = (r: Reflect) => QUESTIONS.some(([q]) => r.fields[q]?.trim());
 export interface Topic { topic: string; sure: boolean; hits: { q: string; quote: string }[] }
 
 // бір күннің тақырыптары: автоматты табылған + қолмен қосылған − қолмен алынған

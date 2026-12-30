@@ -22,3 +22,4 @@ node tests/today.e2e.mjs
 node tests/yesterday.e2e.mjs
 node tests/money.e2e.mjs
 node tests/track.e2e.mjs
+node tests/fix.e2e.mjs

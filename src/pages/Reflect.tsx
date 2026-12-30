@@ -5,10 +5,11 @@ import { DEFAULTS, type Reflect } from '../lib/types';
 import { addDays, addMonths, isDate, longDate, shortDate, weekday, parse, WEEKDAYS, MONTHS } from '../lib/dates';
 import { Card, Head, Stat, Stepper, Tabs, Empty, useToday } from '../components/ui';
 import ReflectCalendar from './ReflectCalendar';
+import ReflectFix from './ReflectFix';
 import { CATEGORIES } from '../reflect/themes';
 import { QUESTIONS, PROBLEMS, written, topicsOf, prepare, between, rank, streak, longest, periodStats, overall, range, spanLabel, goalStep, answers, compare, summarize, claudePrompt, type Day, type Span } from '../reflect/stats';
 
-const TABS: [string, string][] = [['today', 'Бүгін'], ['calendar', 'Күнтізбе'], ['archive', 'Архив'], ['week', 'Апта'], ['month', 'Ай'], ['quarter', 'Тоқсан'], ['topics', 'Тақырыптар'], ['stats', 'Аналитика']];
+const TABS: [string, string][] = [['today', 'Бүгін'], ['fix', 'Фиксация'], ['calendar', 'Күнтізбе'], ['archive', 'Архив'], ['week', 'Апта'], ['month', 'Ай'], ['quarter', 'Тоқсан'], ['topics', 'Тақырыптар'], ['stats', 'Аналитика']];
 type Go = (p: string) => void;
 
 export default function ReflectPage({ arg, sub, go }: { arg?: string; sub?: string; go: Go }) {
@@ -22,6 +23,7 @@ export default function ReflectPage({ arg, sub, go }: { arg?: string; sub?: stri
       <Head title="Рефлексия" sub="Сіз тек жазасыз, қалғанын қосымша реттейді" />
       <Tabs value={tab} onChange={(t) => go(t === 'today' ? 'reflect' : 'reflect/' + t)} items={TABS} />
       {tab === 'today' && <Form key={date} date={date} today={today} days={days} go={go} />}
+      {tab === 'fix' && <ReflectFix today={today} go={go} />}
       {tab === 'calendar' && <ReflectCalendar days={days} today={today} go={go} />}
       {tab === 'archive' && <ArchiveList days={days} today={today} go={go} />}
       {(tab === 'week' || tab === 'month' || tab === 'quarter') && <Period key={tab} span={tab} days={days} today={today} go={go} />}
@@ -72,7 +74,11 @@ function Form({ date, today, days, go }: { date: string; today: string; days: Da
           <button className="btn primary self-start" onClick={() => go('reflect/d/' + yesterday)}>Кешегі күнге жазу ({longDate(yesterday)})</button>
         </Card>
       )}
-      {date === today && <Panel days={days} today={today} />}
+      <Card>
+        <label htmlFor="fix" className="font-semibold">Фиксация дня</label>
+        <p className="muted">Бүгін жалпы не істедім?</p>
+        <textarea id="fix" className="input grow-area" rows={3} value={rec.fields.fix || ''} onChange={(e) => { setSaved(''); save({ fields: { ...(store.get<'reflect'>(id)?.fields ?? {}), fix: e.target.value } }); }} />
+      </Card>
       {QUESTIONS.map(([q, title, hint], i) => (
         <Card key={q}>
           <label htmlFor={q} className="font-semibold">{i + 1}. {title}</label>
@@ -86,8 +92,9 @@ function Form({ date, today, days, go }: { date: string; today: string; days: Da
         <span role="status" className="text-sm font-semibold text-ok">{saved}</span>
       </div>
       <p className="muted">Жазғаныңыз әр әріптен кейін өзі сақталады.</p>
+      {date === today && <Panel days={days} today={today} />}
       {has && <TopicEditor rec={rec} topics={topics} save={save} />}
-      {has && <MoveDate rec={rec} today={today} go={go} />}
+      {(has || !!rec.fields.fix?.trim()) && <MoveDate rec={rec} today={today} go={go} />}
     </>
   );
 }
@@ -99,7 +106,7 @@ function MoveDate({ rec, today, go }: { rec: Reflect; today: string; go: Go }) {
   const move = () => {
     if (!isDate(to) || to > today || to === rec.date) return setError('Басқа, өткен күнді таңдаңыз.');
     const busy = store.get<'reflect'>('reflect:' + to);
-    if (busy && written(busy)) return setError(`${longDate(to)} күнінде жазба бар. Оның үстіне жазылмайды.`);
+    if (busy && Object.values(busy.fields).some((v) => v.trim())) return setError(`${longDate(to)} күнінде жазба бар. Оның үстіне жазылмайды.`);
     store.put('reflect', 'reflect:' + to, { ...rec, date: to });
     store.remove('reflect:' + rec.date);
     go('reflect/d/' + to);
