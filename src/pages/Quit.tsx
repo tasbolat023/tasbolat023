@@ -257,8 +257,8 @@ function Detail({ row, t, go }: { row: Row; t: T; go: (p: string) => void }) {
       <Notes row={row} t={t} />
       <div className="flex flex-wrap gap-2">
         <button className="btn" onClick={() => setEditing(true)}><Pencil size={15} />{t('Өңдеу', 'Изменить')}</button>
-        <button className="btn" onClick={() => { store.patch('quit', q.id, { archived: !q.archived }); go('settings/habits'); }}><Archive size={15} />{q.archived ? t('Архивтен қайтару', 'Вернуть из архива') : t('Архивке жіберу', 'В архив')}</button>
-        <DeleteButton label={t('Себетке жою', 'Удалить в корзину')} confirm={t('Растау: себетке', 'Подтвердить')} onDelete={() => { store.remove(q.id); go('settings/habits'); }} />
+        <button className="btn" onClick={() => { store.patch('quit', q.id, { archived: !q.archived }); go('kaizen/quit'); }}><Archive size={15} />{q.archived ? t('Архивтен қайтару', 'Вернуть из архива') : t('Архивке жіберу', 'В архив')}</button>
+        <DeleteButton label={t('Себетке жою', 'Удалить в корзину')} confirm={t('Растау: себетке', 'Подтвердить')} onDelete={() => { store.remove(q.id); go('kaizen/quit'); }} />
       </div>
     </>
   );
@@ -279,7 +279,7 @@ export default function QuitPage({ id, go }: { id?: string; go: (p: string) => v
   };
   const card = (r: Row, i: number) => (
     <article key={r.q.id} className="card" style={{ borderLeft: `4px solid ${r.q.color}` }} data-quit={r.q.title}>
-      <button className="flex flex-col gap-2 text-left" onClick={() => go('settings/habits/' + r.q.id)}>
+      <button className="flex flex-col gap-2 text-left" onClick={() => go('kaizen/quit/' + r.q.id)}>
         <div className="flex items-center gap-3"><span className="text-3xl">{r.q.icon}</span><div className="min-w-0"><b className="block break-words">{r.q.title}</b><span className="muted">{t('Тоқтатқан күні', 'Дата отказа')}: {shortDate(localDate(Date.parse(r.q.start)))}</span></div></div>
         <div className="text-2xl font-bold tabular-nums" data-timer>{dur(length(r.current), t)}</div>
         <div className="grid grid-cols-2 gap-2">
@@ -300,7 +300,7 @@ export default function QuitPage({ id, go }: { id?: string; go: (p: string) => v
     <>
       <Head title={t('Зиянды әдеттер', 'Вредные привычки')} sub={t('Әр күн есептеледі, бұрынғы еңбек сақталады', 'Каждый день считается, прошлые успехи сохраняются')}>
         <div className="flex gap-2">
-          <button className="btn" onClick={() => go(id ? 'settings/habits' : 'settings')}><ArrowLeft size={15} />{t('Артқа', 'Назад')}</button>
+          {id && <button className="btn" onClick={() => go('kaizen/quit')}><ArrowLeft size={15} />{t('Артқа', 'Назад')}</button>}
           <Tabs value={lang} onChange={setLang} items={[['kk', 'Қаз'], ['ru', 'Рус']]} />
         </div>
       </Head>

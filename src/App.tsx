@@ -13,7 +13,6 @@ import CyclePage from './pages/Cycle';
 import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
 import StrategyPage from './pages/Strategy';
-import QuitPage from './pages/Quit';
 import ReflectPage from './pages/Reflect';
 import Constitution from './pages/Constitution';
 import { isDate } from './lib/dates';
@@ -61,7 +60,7 @@ export default function App() {
       case 'goals': return <Goals key={a === 'tasks' ? 'tasks' : 'goals'} arg={a} go={go} />;
       case 'analytics': return <Analytics />;
       case 'boards': return <Trello boardId={b} cardId={c} go={go} />;
-      case 'settings': return a === 'license' || page === 'license' ? <License /> : a === 'habits' ? <QuitPage key={b ?? ''} id={b} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
+      case 'settings': return a === 'license' || page === 'license' ? <License /> : a === 'habits' ? <Kaizen arg="quit" sub={b} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
       default: return <Dashboard go={go} />;
     }
   };

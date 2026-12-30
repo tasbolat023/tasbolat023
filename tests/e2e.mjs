@@ -230,7 +230,7 @@ await nav(d2.page, 'archive'); assert.equal(await d2.page.locator('[data-entry]'
   const p = h.page;
   await p.clock.install({ time: new Date('2027-01-31T21:00:00+05:00') });
   await p.reload(); await p.waitForSelector('h1');
-  await nav(p, 'settings'); await p.click('button:has-text("Зиянды әдеттер")');
+  await nav(p, 'kaizen'); await p.click('button:text-is("Әдеттер")'); await p.click('button:text-is("Зиянды әдеттер")');
   const add = async (title, cost) => {
     await p.click('button:has-text("Әдет қосу")'); await p.fill('#q-title', title); await p.click('[data-icon="🥤"]'); await p.click('[data-color="#dc2626"]');
     await p.fill('#q-date', '2027-01-01'); await p.fill('#q-time', '09:00'); if (cost) await p.fill('#q-cost', cost); await p.click('button:text-is("Сақтау")');
@@ -265,9 +265,9 @@ await nav(d2.page, 'archive'); assert.equal(await d2.page.locator('[data-entry]'
   await h.ctx.close();
   // құрылғылар арасында
   const a = await open({ serviceWorkers: 'block' }), b = await open({ serviceWorkers: 'block' });
-  await nav(a.page, 'settings/habits'); await a.page.click('button:has-text("Әдет қосу")'); await a.page.fill('#q-title', 'Синхрон әдет'); await a.page.fill('#q-cost', '500'); await a.page.click('button:text-is("Сақтау")');
+  await nav(a.page, 'kaizen/quit'); await a.page.click('button:has-text("Әдет қосу")'); await a.page.fill('#q-title', 'Синхрон әдет'); await a.page.fill('#q-cost', '500'); await a.page.click('button:text-is("Сақтау")');
   await login(a); await login(b);
-  await nav(b.page, 'settings/habits'); await b.page.waitForSelector('[data-quit="Синхрон әдет"]'); ok('әдет: басқа құрылғыға синхрондалады');
+  await nav(b.page, 'kaizen/quit'); await b.page.waitForSelector('[data-quit="Синхрон әдет"]'); ok('әдет: басқа құрылғыға синхрондалады');
   await a.ctx.close(); await b.ctx.close();
 }
 
@@ -366,7 +366,7 @@ if (process.env.BOARD) {
   const all = await open({ serviceWorkers: 'block', viewport: { width: 375, height: 740 } });
   const q = all.page; q.on('download', () => {});
   await nav(q, 'settings'); await q.setInputFiles('#import', backup); await q.click('button:text-is("Біріктіру")');
-  const routes = ['dashboard', 'calendar', 'calendar/2027', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'archive', 'strategy', 'strategy/map', 'strategy/history', 'goals', 'goals/tasks', 'cycle/1', 'license', 'analytics', 'settings', 'settings/habits', 'constitution', 'constitution/ask', 'constitution/new'];
+  const routes = ['dashboard', 'calendar', 'calendar/2027', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'archive', 'strategy', 'strategy/map', 'strategy/history', 'goals', 'goals/tasks', 'cycle/1', 'license', 'analytics', 'settings', 'kaizen/quit', 'constitution', 'constitution/ask', 'constitution/new'];
   let clicks = 0;
   for (const r of routes) {
     for (let i = 0; i < 40; i++) {
@@ -396,7 +396,7 @@ if (process.env.BOARD) {
 // 8. iPhone өлшемі
 const m = await open({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true });
 await nav(m.page, 'settings'); await m.page.setInputFiles('#import', backup); await m.page.click('button:text-is("Біріктіру")');
-for (const h of ['dashboard', 'license', 'calendar', 'archive', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'goals', 'goals/tasks', 'cycle/1', 'strategy', 'strategy/map', 'strategy/history', 'analytics', 'settings', 'settings/habits', 'constitution', 'constitution/ask', 'constitution/new', 'board']) { await nav(m.page, h); await noOverflow(m.page, h); }
+for (const h of ['dashboard', 'license', 'calendar', 'archive', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'goals', 'goals/tasks', 'cycle/1', 'strategy', 'strategy/map', 'strategy/history', 'analytics', 'settings', 'kaizen/quit', 'constitution', 'constitution/ask', 'constitution/new', 'board']) { await nav(m.page, h); await noOverflow(m.page, h); }
 await nav(m.page, 'dashboard'); await m.page.screenshot({ path: SHOTS + '/m1.png' });
 await nav(m.page, 'calendar/2027-01-15'); await noOverflow(m.page, 'entry'); await m.page.screenshot({ path: SHOTS + '/m2.png' });
 await nav(m.page, 'kaizen/2027-01-15'); await m.page.screenshot({ path: SHOTS + '/m3.png' });
