@@ -1,20 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import { Plus, Upload } from 'lucide-react';
-import { BarChart, Bar as RBar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { Overview, applyFilter, NO_FILTER, type Filter } from '../components/money/Overview';
+import { periodOf, type Period } from '../lib/period';
 import * as store from '../lib/store';
 import { DEFAULTS, type Money } from '../lib/types';
-import { MONTHS, addMonths, shortDate, todayKZ } from '../lib/dates';
+import { MONTHS, shortDate, todayKZ } from '../lib/dates';
 import { exportJSON } from '../lib/backup';
 import { csv, fileName, saveFile } from '../lib/export';
-import { ACC_KINDS, accKind, balanceOf, catName, fmt, parseAmount, parseZenmoney, sum, type A, type M, type Parsed } from '../lib/money';
+import { ACC_KINDS, accKind, balanceOf, catName, fmt, inPeriod, parseAmount, parseZenmoney, periodKey, sum, type A, type M, type Parsed } from '../lib/money';
 import { CatIcon, Categories, catNames, useCats } from '../components/money/Category';
 import { Capital } from '../components/money/Capital';
 import { Deposit } from '../components/money/Deposit';
-import { leafOf, lookOf, parentOf } from '../lib/category';
-import { Card, Head, Tabs, Stepper, Stat, Empty, DeleteButton, useToday } from '../components/ui';
+import { parentOf } from '../lib/category';
+import { Card, Head, Tabs, Empty, DeleteButton, useToday } from '../components/ui';
 
 const TYPES: [Money['type'], string][] = [['expense', 'Шығыс'], ['income', 'Кіріс'], ['transfer', 'Аударым']];
 const monthLabel = (m: string) => `${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
+const keyLabel = (k: string) => (k.includes('..') ? k.split('..').map(shortDate).join(' – ') : k.length === 4 ? `${k} жыл` : k[5] === 'Q' ? `${k[6]}-тоқсан ${k.slice(0, 4)}` : monthLabel(k));
 
 function useMoney() {
   const list = store.useList('money') as M[];
@@ -96,75 +98,17 @@ function Row({ t, accounts, onOpen }: { t: M; accounts: A[]; onOpen: () => void 
   );
 }
 
-function Overview({ list, accounts, month, setMonth, openCat }: { list: M[]; accounts: A[]; month: string; setMonth: (m: string) => void; openCat: (c: string) => void }) {
-  const prev = addMonths(month + '-01', -1).slice(0, 7);
-  const of = (m: string, type: string) => list.filter((t) => t.type === type && t.date.startsWith(m));
-  const inc = sum(of(month, 'income')), out = sum(of(month, 'expense'));
-  const money = accounts.filter((a) => a.kind !== 'debt'), known = money.map((a) => balanceOf(a, list, todayKZ())).filter((v): v is number => v !== null);
-  const meta = useCats(), [opened, setOpened] = useState('');
-  const group = (rows: M[], key: (c: string) => string) => { const c = new Map<string, M[]>(); rows.forEach((t) => c.set(key(t.category), [...(c.get(key(t.category)) ?? []), t])); return new Map([...c].map(([k, v]) => [k, sum(v)])); };
-  const spent = of(month, 'expense');
-  const now = group(spent, parentOf), before = group(of(prev, 'expense'), parentOf), cats = [...now].sort((a, b) => b[1] - a[1]);
-  const year = month.slice(0, 4), yi = sum(of(year, 'income')), yo = sum(of(year, 'expense'));
-  const data = Array.from({ length: 12 }, (_, i) => { const m = addMonths(month + '-01', i - 11).slice(0, 7); return { name: MONTHS[+m.slice(5) - 1].slice(0, 3), 'Кіріс': sum(of(m, 'income')), 'Шығыс': sum(of(m, 'expense')) }; });
-  return (
-    <>
-      <Card>
-        <div><p className="text-sm text-mute">Қолдағы ақша</p>
-          {known.length ? <p className="text-3xl font-bold tabular-nums">{fmt(known.reduce((a, b) => a + b, 0))}</p> : <p className="muted">Қалдық енгізілмеген. «Шоттар» бетінде қазіргі қалдықты жазыңыз.</p>}
-          {known.length > 0 && known.length < money.length && <p className="muted text-sm">{money.length - known.length} шоттың қалдығы енгізілмеген, ол қосылмады.</p>}
-        </div>
-      </Card>
-      <div className="flex justify-center"><Stepper name="ай" label={monthLabel(month)} onPrev={() => setMonth(prev)} onNext={() => setMonth(addMonths(month + '-01', 1).slice(0, 7))} /></div>
-      <div className="grid grid-cols-3 gap-2">
-        <Stat label="Кіріс" value={<span className="text-base">{fmt(inc)}</span>} good />
-        <Stat label="Шығыс" value={<span className="text-base">{fmt(out)}</span>} />
-        <Stat label="Айырма" value={<span className="text-base">{fmt(inc - out)}</span>} />
-      </div>
-      <Card title="Ақша қайда кетті">
-        {!cats.length && <Empty>Бұл айда шығыс жоқ.</Empty>}
-        {cats.map(([c, v]) => {
-          const inside = spent.filter((t) => parentOf(t.category) === c), subs = [...group(inside, catName)].sort((a, b) => b[1] - a[1]);
-          const hasSubs = subs.some(([n]) => n !== c);
-          return (
-            <div key={c} className="flex flex-col gap-1">
-              <button className="flex items-center gap-3 text-left" aria-expanded={hasSubs ? opened === c : undefined} onClick={() => (hasSubs ? setOpened(opened === c ? '' : c) : openCat(c))} data-break={c}>
-                <CatIcon name={c} cats={meta} />
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="flex justify-between gap-2 text-sm"><span className="min-w-0 truncate">{c}{hasSubs ? ' ▾' : ''}</span><b className="shrink-0 tabular-nums">{fmt(v)}</b></span>
-                  <span className="h-2 overflow-hidden rounded-full bg-line"><span className="block h-full" style={{ width: `${(v / cats[0][1]) * 100}%`, background: lookOf(c, meta).color }} /></span>
-                  <span className="text-xs text-mute">{Math.round((v / out) * 100)}%{before.get(c) ? ` · өткен ай ${fmt(before.get(c)!)}` : ''}</span>
-                </span>
-              </button>
-              {opened === c && <>
-                {subs.map(([n, x]) => <p key={n} className="ml-12 flex items-center gap-2 text-sm"><CatIcon name={n} cats={meta} size={24} /><span className="min-w-0 flex-1 truncate">{leafOf(n) || 'Ішкі санатсыз'}</span><span className="tabular-nums">{fmt(x)}</span></p>)}
-                <button className="ml-12 self-start text-sm text-accent underline" onClick={() => openCat(c)}>Операцияларын көру</button>
-              </>}
-            </div>
-          );
-        })}
-      </Card>
-      <Card title="Соңғы 12 ай">
-        <div className="h-56 text-xs"><ResponsiveContainer><BarChart data={data} margin={{ left: -10, right: 4 }}>
-          <CartesianGrid vertical={false} stroke="var(--line)" /><XAxis dataKey="name" stroke="var(--mute)" tickLine={false} /><YAxis stroke="var(--mute)" tickLine={false} tickFormatter={(v) => v / 1000 + 'k'} />
-          <Tooltip formatter={(v: number) => fmt(v)} contentStyle={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 10 }} cursor={{ fill: 'var(--soft)' }} /><Legend />
-          <RBar dataKey="Кіріс" fill="var(--ok)" isAnimationActive={false} /><RBar dataKey="Шығыс" fill="var(--accent)" isAnimationActive={false} />
-        </BarChart></ResponsiveContainer></div>
-      </Card>
-      <Card title={`${year} жыл`}>
-        {([['Кіріс', yi], ['Шығыс', yo], ['Айырма', yi - yo]] as const).map(([l, v]) => <p key={l} className="flex justify-between gap-3"><span className="text-mute">{l}</span><b className="whitespace-nowrap tabular-nums">{fmt(v)}</b></p>)}
-      </Card>
-    </>
-  );
-}
-
-function History({ list, accounts, month, cat, setCat, onOpen }: { list: M[]; accounts: A[]; month: string; cat: string; setCat: (c: string) => void; onOpen: (t: M) => void }) {
-  const [q, setQ] = useState(''), [m, setM] = useState(cat ? month : ''), [type, setType] = useState(''), [limit, setLimit] = useState(50);
+function History({ list: every, filter, accounts, period, cat, setCat, onOpen }: { list: M[]; accounts: A[]; filter: Filter; period: string; cat: string; setCat: (c: string) => void; onOpen: (t: M) => void }) {
+  // Шолудағы санаттан келсе, ондағы сүзгі де қолданылады
+  const [kept, setKept] = useState(cat ? filter : NO_FILTER);
+  const list = useMemo(() => applyFilter(every, kept), [every, kept]);
+  const [q, setQ] = useState(''), [m, setM] = useState(cat ? period : ''), [type, setType] = useState(''), [limit, setLimit] = useState(50);
   const months = [...new Set(list.map((t) => t.date.slice(0, 7)))].sort().reverse();
   const years = [...new Set(months.map((x) => x.slice(0, 4)))];
+  const quarters = [...new Set(months.map((x) => periodKey(x, 3)))];
   const cats = [...new Set(list.filter((t) => t.type !== 'transfer').flatMap((t) => [catName(t.category), parentOf(t.category)]))].sort();
   const picked = cats.includes(cat) ? cat : ''; // аты өзгерген санаттың сүзгісі қалып қоймасын
-  const found = list.filter((t) => (!m || t.date.startsWith(m)) && (!type || t.type === type) && (!picked || (t.type !== 'transfer' && (catName(t.category) === picked || catName(t.category).startsWith(picked + ' / ')))) && (!q || `${t.category} ${t.note} ${t.payee} ${t.amount} ${shortDate(t.date)}`.toLowerCase().includes(q.toLowerCase())))
+  const found = list.filter((t) => (!m || inPeriod(t.date, m)) && (!type || t.type === type) && (!picked || (t.type !== 'transfer' && (catName(t.category) === picked || catName(t.category).startsWith(picked + ' / ')))) && (!q || `${t.category} ${t.note} ${t.payee} ${t.amount} ${shortDate(t.date)}`.toLowerCase().includes(q.toLowerCase())))
     .sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
   const accName = (id: string) => accounts.find((a) => a.id === id)?.name ?? '';
   const download = () => void saveFile(fileName('qarzhy', 'csv'), csv([['Күні', 'Түрі', 'Сома', 'Санат', 'Шот', 'Қай шотқа', 'Түсініктеме', 'Дереккөз'],
@@ -173,10 +117,11 @@ function History({ list, accounts, month, cat, setCat, onOpen }: { list: M[]; ac
     <>
       <input className="input" aria-label="Іздеу" placeholder="Іздеу: санат, түсініктеме, сома…" value={q} onChange={(e) => { setQ(e.target.value); setLimit(50); }} />
       <div className="grid grid-cols-3 gap-2">
-        <select className="input" aria-label="Кезең" value={m} onChange={(e) => { setM(e.target.value); setLimit(50); }}><option value="">Барлық кезең</option>{years.map((y) => <option key={y} value={y}>{y} жыл</option>)}{months.map((x) => <option key={x} value={x}>{monthLabel(x)}</option>)}</select>
+        <select className="input" aria-label="Кезең" value={m} onChange={(e) => { setM(e.target.value); setLimit(50); }}><option value="">Барлық кезең</option>{[...(m.includes('..') ? [m] : []), ...years, ...quarters, ...months].map((x) => <option key={x} value={x}>{keyLabel(x)}</option>)}</select>
         <select className="input" aria-label="Түрі" value={type} onChange={(e) => setType(e.target.value)}><option value="">Барлық түрі</option>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         <select className="input" aria-label="Санат сүзгісі" value={picked} onChange={(e) => { setCat(e.target.value); setLimit(50); }}><option value="">Барлық санат</option>{cats.map((c) => <option key={c}>{c}</option>)}</select>
       </div>
+      {(kept.offAccounts.length > 0 || kept.cats.length > 0) && <button className="self-start text-sm text-accent underline" onClick={() => setKept(NO_FILTER)}>Шолудағы сүзгі қосулы, алып тастау</button>}
       <p className="muted text-sm">{found.length} жазба · кіріс {fmt(sum(found.filter((t) => t.type === 'income')))} · шығыс {fmt(sum(found.filter((t) => t.type === 'expense')))}</p>
       <Card>
         {!found.length && <Empty>Жазба жоқ.</Empty>}
@@ -256,7 +201,8 @@ export default function MoneyPage({ arg, go }: { arg?: string; go: (p: string) =
   const { list, accounts } = useMoney();
   const today = useToday();
   const tab = arg === 'list' || arg === 'capital' ? arg : arg === 'accounts' || arg === 'cats' || arg === 'deposit' ? 'more' : 'home';
-  const [month, setMonth] = useState(today.slice(0, 7));
+  const [period, setPeriod] = useState<Period>(() => periodOf('m', today));
+  const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [cat, setCat] = useState('');
   const [form, setForm] = useState<M | 'new' | null>(null);
   const [name, setName] = useState('');
@@ -277,9 +223,9 @@ export default function MoneyPage({ arg, go }: { arg?: string; go: (p: string) =
       {tab === 'capital' && <Capital list={list} accounts={accounts} goAccounts={() => go('money/accounts')} />}
       {arg === 'cats' && <Categories list={list} />}
       {arg === 'deposit' && <Deposit />}
-      {tab === 'home' && (list.length ? <Overview list={list} accounts={accounts} month={month} setMonth={setMonth} openCat={(c) => { setCat(c); go('money/list'); }} />
+      {tab === 'home' && (list.length ? <Overview list={list} accounts={accounts} period={period} setPeriod={setPeriod} filter={filter} setFilter={setFilter} openCat={(c) => { setCat(c); go('money/list'); }} />
         : <ImportCard />)}
-      {tab === 'list' && <History list={list} accounts={accounts} month={month} cat={cat} setCat={setCat} onOpen={show} />}
+      {tab === 'list' && <History list={list} accounts={accounts} filter={filter} period={`${period.from}..${period.to}`} cat={cat} setCat={setCat} onOpen={show} />}
       {arg === 'accounts' && <>
         <Card title="Шоттар">
           {!accounts.length && <Empty>Әзірге шот жоқ.</Empty>}

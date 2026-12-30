@@ -76,3 +76,8 @@ export function parseZenmoney(text: string): Parsed {
   });
   return { items, accounts: [...accounts.values()], errors, total: rows.length - 1, lookalike: [...looks.values()].reduce((a, v) => a + v - 1, 0) };
 }
+
+// Кезең кілті: '2026' (жыл), '2026-Q4' (тоқсан), '2026-12' (ай)
+export type Span = 1 | 3 | 12;
+export const periodKey = (month: string, span: Span) => (span === 12 ? month.slice(0, 4) : span === 3 ? `${month.slice(0, 4)}-Q${Math.ceil(+month.slice(5, 7) / 3)}` : month.slice(0, 7));
+export const inPeriod = (date: string, key: string) => (key.includes('..') ? date >= key.slice(0, 10) && date <= key.slice(12) : key[5] === 'Q' ? date.startsWith(key.slice(0, 4)) && Math.ceil(+date.slice(5, 7) / 3) === +key[6] : date.startsWith(key));

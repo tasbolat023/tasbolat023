@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calcDeposit, type DepInput } from '../src/lib/deposit';
 import { snapshot, history, forecast, change, monthEnd } from '../src/lib/capital';
-import { balanceOf } from '../src/lib/money';
+import { balanceOf, periodKey, inPeriod } from '../src/lib/money';
+import { periodOf, shiftPeriod, cumulative } from '../src/lib/period';
 
 const base: DepInput = { initial: 1_000_000, rate: 12, months: 12, topup: 0, topupDay: 1, capitalize: false, every: 0, start: '2027-01-01' };
 const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -69,4 +70,19 @@ test('мақсат болжамы: соңғы 12 айдың орташа өсі�
   const f = forecast(points, 50_000_000, '2026-12-30')!;
   assert.equal(f.growth, 6_000_000); assert.equal(f.pace, 500_000); assert.equal(f.left, 43_000_000); assert.equal(f.need, 86); assert.equal(f.when, '2034-02'); assert.equal(f.pct.toFixed(2), '14.00');
   assert.equal(forecast(points.slice(-2), 50_000_000, '2026-12-30')!.need, null);
+});
+test('кезең: ай, тоқсан, жыл', () => {
+  assert.equal(periodKey('2026-12', 3), '2026-Q4'); assert.equal(periodKey('2026-03', 3), '2026-Q1'); assert.equal(periodKey('2026-12', 12), '2026');
+  assert.ok(inPeriod('2026-10-01', '2026-Q4')); assert.ok(!inPeriod('2026-09-30', '2026-Q4')); assert.ok(!inPeriod('2025-12-31', '2026-Q4')); assert.ok(inPeriod('2026-06-15', '2026'));
+});
+test('талдау кезеңі: апта, тоқсан, аралық және өткенмен салыстыру', () => {
+  assert.deepEqual(periodOf('w', '2026-12-30'), { unit: 'w', from: '2026-12-28', to: '2027-01-03' });
+  assert.deepEqual(periodOf('q', '2026-12-30'), { unit: 'q', from: '2026-10-01', to: '2026-12-31' });
+  assert.deepEqual(shiftPeriod(periodOf('m', '2026-03-15'), -1), { unit: 'm', from: '2026-02-01', to: '2026-02-28' });
+  assert.deepEqual(shiftPeriod(periodOf('c', '2026-12-11', '2026-12-20'), -1), { unit: 'c', from: '2026-12-01', to: '2026-12-10' });
+  const rows = [{ date: '2026-11-05', amount: 100 }, { date: '2026-11-30', amount: 900 }, { date: '2026-12-05', amount: 150 }];
+  const m = periodOf('m', '2026-12-10');
+  const c = cumulative(rows, m, shiftPeriod(m, -1), '2026-12-10');
+  assert.equal(c.now, 150); assert.equal(c.before, 100); assert.ok(c.partial); assert.equal(c.points[10].now, null);
+  assert.equal(cumulative(rows, m, shiftPeriod(m, -1), '2027-01-05').before, 1000);
 });

@@ -29,7 +29,7 @@ await p.goto(URL_ + '#/money'); await p.waitForSelector('text=Дзен-мани�
 const pick = () => p.setInputFiles('[aria-label="Дзен-мани файлы"]', '/tmp/zen-test.csv');
 await pick(); let t = await p.locator('[data-preview]').innerText();
 assert.match(t, /Файлда: 6/); assert.match(t, /Жаңа: 4/); assert.match(t, /Қате: 2/);
-await p.click('button:text-is("Енгізу")'); await p.waitForSelector('text=Ақша қайда кетті');
+await p.click('button:text-is("Енгізу")'); await p.waitForSelector('text=Санаттар бойынша');
 // аударым кіріс те, шығыс та емес
 t = await p.locator('main').innerText(); assert.match(t, /1 001 ₸/); assert.match(t, /400 ₸/); assert.doesNotMatch(t, /700 ₸/);
 // қайта енгізу қосарламайды
@@ -46,9 +46,19 @@ await p.selectOption('[aria-label="Санат сүзгісі"]', 'Тамақ'); 
 await p.click('main button:text-is("Тағы")'); await p.click('button:text-is("Санаттар")'); await p.click('[data-cat="Тамақ"]'); await p.fill('[aria-label="Санат атауы"]', 'Ас'); await p.click('[data-cateditor] button:text-is("Сақтау")'); await p.waitForSelector('[data-cat="Ас"]'); await p.click('button:text-is("Операциялар")'); await p.waitForSelector('[data-tx]'); await p.selectOption('[aria-label="Санат сүзгісі"]', 'Ас'); assert.equal(await p.locator('[data-tx]').count(), 3);
 await p.reload(); await p.waitForSelector('[data-tx]'); assert.match(await p.locator('main').innerText(), /Ас/);
 await p.locator('[data-tx]').first().click(); await p.fill('[aria-label="Сома"]', '1300'); await p.click('[data-txform] button:text-is("Сақтау")');
-await p.click('button:text-is("Шолу")'); await p.waitForSelector('text=Соңғы 12 ай'); assert.match(await p.locator('main').innerText(), /3 700 ₸/);
+await p.click('button:text-is("Шолу")'); await p.waitForSelector('text=12 ай: кіріс пен шығыс'); assert.match(await p.locator('main').innerText(), /3 700 ₸/);
 const fits = async (w) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), w);
 await fits('шолу');
+const txt = () => p.locator('main').innerText();
+assert.match(await p.locator('[data-share]').innerText(), /170%/);
+await p.click('[data-period] button:text-is("Тоқсан")'); assert.match(await txt(), /4-тоқсан 2026/); assert.match(await txt(), /1 001 ₸/); await fits('тоқсан');
+await p.click('[data-period] button:text-is("Апта")'); assert.match(await txt(), /28\.12\.2026 – 03\.01\.2027/);
+await p.click('[data-period] button:text-is("Жыл")'); assert.match(await txt(), /2026 жыл/); assert.equal(await p.locator('[data-strip] button').count(), 8); await fits('жыл');
+await p.click('[data-period] button:text-is("Аралық")'); await p.fill('[aria-label="Басталуы"]', '2026-12-02'); await p.fill('[aria-label="Аяқталуы"]', '2026-12-02');
+assert.match(await p.locator('[data-donut]').innerText(), /400 ₸/);
+await p.click('button:has-text("Сүзгі")'); await p.click('button[aria-pressed]:text-is("Ас")'); await p.click('button:text-is("Таңдалғансыз")'); assert.match(await p.locator('[data-donut]').innerText(), /^[^\d]*0 ₸/);
+await p.click('button:text-is("Сүзгіні тазалау")'); await p.click('button:has-text("Сүзгі")');
+await p.click('[data-period] button:text-is("Ай")'); await p.waitForSelector('text=Желтоқсан 2026'); await fits('ай');
 // санат: иконка, ішкі санат, атын өзгерту
 await p.click('main button:text-is("Тағы")'); await p.click('button:text-is("Санаттар")'); await p.click('button:text-is("+ Жаңа санат")');
 await p.fill('[aria-label="Санат атауы"]', 'Кофе'); await p.selectOption('[aria-label="Ата-санат"]', 'Ас'); await p.click('[aria-label="Иконка coffee"]'); await p.click('[data-cateditor] button:text-is("Сақтау")');
