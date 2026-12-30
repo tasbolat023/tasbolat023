@@ -13,14 +13,14 @@ export const bucket = (at: string) => { const h = Number(at.slice(11, 13)); retu
 // бірдей жазылған мәндер (бас/кіші әріп ескерілмейді) саналады
 export function top(values: string[], n = 3): [string, number][] {
   const m = new Map<string, [string, number]>();
-  for (const v of values.map((x) => x.trim()).filter(Boolean)) { const k = v.toLowerCase(); m.set(k, [m.get(k)?.[0] ?? v, (m.get(k)?.[1] ?? 0) + 1]); }
+  for (const v of values.map((x) => x.trim().replace(/\s+/g, ' ').replace(/[.,!;]+$/, '')).filter(Boolean)) { const k = v.toLowerCase(); m.set(k, [m.get(k)?.[0] ?? v, (m.get(k)?.[1] ?? 0) + 1]); }
   return [...m.values()].sort((a, b) => b[1] - a[1]).slice(0, n);
 }
 export const signalValues = (obs: HObs[], k: string) => obs.map((o) => (k === 'time' ? bucket(o.at) : o.fields[k] ?? ''));
 
 // қай кезеңде дерек бар
 export function done(s: HStudy, obs: HObs[], exps: HExp[], marks: HMark[]) {
-  return [obs.length > 0, exps.some((e) => e.fields.result?.trim()), !!s.fields.signal?.trim() || Object.entries(s.fields).some(([k, v]) => k.startsWith('h:') && v === 'yes'), !!s.fields.action?.trim(), marks.length > 0];
+  return [obs.length > 0, exps.some((e) => (e.fields.result || e.fields.words || e.fields.still || '').trim()), !!s.fields.signal?.trim() || Object.entries(s.fields).some(([k, v]) => k.startsWith('h:') && v === 'yes'), !!s.fields.action?.trim(), marks.length > 0];
 }
 export const progress = (s: HStudy, flags: boolean[]) => (s.status === 'done' ? 100 : flags.filter(Boolean).length * 20);
 
@@ -32,8 +32,21 @@ export function needs(exps: HExp[]) {
     return { need, total: l.length, gone, verdict: l.length < 2 ? 'дерек аз' : gone * 3 >= l.length * 2 ? 'болжам күшейіп тұр' : 'әзірге расталмады' };
   });
 }
-export const planText = (f: Record<string, string>) => `Егер ${f.signal?.trim() || '…'} болса, онда ${f.action?.trim() || '…'}, мақсаты — ${f.reward?.trim() || '…'}.`;
+export const planText = (f: Record<string, string>) => `Сигнал: ${f.signal?.trim() || '…'} → Әрекет: ${f.action?.trim() || '…'} → Сыйақы: ${f.reward?.trim() || '…'}`;
+// «сигнал болмады» күндері пайызға кірмейді
 export const results = (marks: HMark[]) => {
   const used = marks.filter((m) => m.fields.outcome === 'new').length, back = marks.filter((m) => m.fields.outcome === 'old').length;
   return { used, back, pct: used + back ? Math.round((used / (used + back)) * 100) : null };
 };
+// кезең батырмаға емес, жиналған дерекке де қарап анықталады
+export const stageOf = (s: HStudy, flags: boolean[]) => Math.max(s.stage, flags.lastIndexOf(true) + 1, 1);
+
+// Алгоритмді жаңарту: қолмен өзгертілген өрістер сақталады (snap: соңғы рет біз жазған мәндер)
+export function mergeAlg(current: Record<string, string>, snap: Record<string, string>, next: Record<string, string>) {
+  const fields: Record<string, string> = { ...current }, kept: string[] = [];
+  for (const [k, v] of Object.entries(next)) {
+    const cur = current[k] ?? '';
+    if (!cur.trim() || cur === v || cur === snap[k]) fields[k] = v; else kept.push(k);
+  }
+  return { fields, kept };
+}
