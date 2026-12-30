@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Crash from './components/Crash';
 import SyncChip from './components/SyncChip';
 import { LayoutDashboard, NotebookText, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet, Repeat } from 'lucide-react';
 import HabitsPage from './habits/Tracker';
@@ -61,7 +62,7 @@ export default function App() {
       case 'calendar': return <CalendarPage arg={a} go={go} />;
       case 'archive': return <Archive go={go} />;
       case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} sub={b} go={go} />;
-      case 'goals': return <Goals key={a === 'tasks' ? 'tasks' : 'goals'} arg={a} go={go} />;
+      case 'goals': return <Goals key={a === 'tasks' || a === 'top' ? a : 'goals'} arg={a} go={go} />;
       case 'analytics': return <Analytics />;
       case 'habits': return oldHabit ? <HabitsPage arg={a === 'quit' ? 'quit' : 'research'} sub={b} go={go} /> : <HabitsPage arg={a} sub={b} go={go} />;
       case 'money': return <MoneyPage arg={a} go={go} />;
@@ -88,7 +89,7 @@ export default function App() {
       <main className={`main mx-auto flex w-full min-w-0 flex-col gap-4 ${section === 'boards' && b ? '' : 'max-w-5xl'}`}>
         {storageError() && <div className="banner !bg-soft !text-bad">{storageError()}</div>}
         <SyncChip go={go} />
-        {view()}
+        <Crash key={hash}>{view()}</Crash>
       </main>
       {menu && (
         <div className="fixed inset-0 z-20 flex items-end bg-black/40 md:hidden" onClick={() => setMenu(false)}>

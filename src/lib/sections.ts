@@ -3,11 +3,14 @@ import * as store from './store';
 import { ALG_FIELDS, ENTRY_FIELDS, OLD_ENTRY_FIELDS, STAGES, STATUS, type DataMap, type Kind } from './types';
 import { DEFAULT_SECTIONS } from './strategy';
 import { csv } from './export';
-import { KQ } from '../kaizen/model';
+import { KQ, PSTATUS, label } from '../kaizen/model';
+import { QUESTIONS } from '../reflect/stats';
+import { PRIORITY } from '../components/Priority';
 import { TYPES, SPHERES, STATUSES } from './constitution';
 
+const REFLECT_NAMES: Record<string, string> = Object.fromEntries([['fix', 'Фиксация дня'], ...QUESTIONS.map(([k, l]) => [k, l])]);
 const list = <K extends Kind>(k: K) => store.allRecords().filter((r) => r.kind === k && !r.deleted).map((r) => ({ ...(r.data as DataMap[K]), id: r.id }));
-export const SECTIONS = { notes: 'Заметки', kaizen: 'Kaizen', algorithms: 'Алгоритмдер', goals: 'Мақсаттар', habits: 'Қайталанатын әрекеттер', strategy: 'Стратегия', constitution: 'Жеке Конституция' } as const;
+export const SECTIONS = { notes: 'Заметки', kaizen: 'Kaizen', algorithms: 'Алгоритмдер', goals: 'Мақсаттар', habits: 'Қайталанатын әрекеттер', strategy: 'Стратегия', constitution: 'Жеке Конституция', tracker: 'Күнделікті әдеттер', problems: 'Проблемалар', reflect: 'Рефлексия' } as const;
 export type SectionKey = keyof typeof SECTIONS;
 
 function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
@@ -24,12 +27,23 @@ function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
   if (key === 'constitution') return { head: ['Атауы', 'Түрі', 'Салалары', 'Күйі', 'Күні', 'Сипаттама', 'Мәселе', 'Қашан', 'Мақсаты', 'Мәтін', 'Қадамдар', 'Әрекеттер', 'Болмайды', 'Нәтиже', 'Қорытынды', 'Тегтер'], rows: list('material').map((m) => [m.title, TYPES.find((x) => x[0] === m.type)?.[1] ?? m.type,
     [...new Set([m.category, ...m.spheres])].map((id) => SPHERES.find((x) => x[0] === id)?.[1]).filter(Boolean).join(', '), STATUSES.find((x) => x[0] === m.status)?.[1] ?? m.status, m.createdAt, m.description, m.problem, m.when, m.goal, m.text, m.steps.map((s, i) => `${i + 1}. ${s}`).join('\n'), m.actions, m.forbidden, m.result, m.conclusion, m.tags.join(', ')]) };
   if (key === 'habits') { const h = new Map(list('habit').map((x) => [x.id, x.title])); return { head: ['Әрекет', 'Орындалған күн'], rows: list('check').filter((c) => h.has(c.habitId)).sort((a, b) => a.date.localeCompare(b.date)).map((c) => [h.get(c.habitId), c.date]) }; }
+  if (key === 'tracker') {
+    const h = new Map(list('track').map((x) => [x.id, x.title])), notes = new Map(list('daynote').map((n) => [n.habit + n.date, n.text]));
+    const marks = list('mark'), have = new Set(marks.map((m) => m.habit + m.date));
+    const rows = [...marks.map((m) => [m.habit, m.date, m.status]), ...list('daynote').filter((n) => !have.has(n.habit + n.date)).map((n) => [n.habit, n.date, ''])];
+    return { head: ['Әдет', 'Күні', 'Белгі', 'Комментарий'], rows: rows.filter((r) => h.has(r[0])).sort((a, b) => a[1].localeCompare(b[1])).map(([id, date, st]) => [h.get(id), date, st, notes.get(id + date) ?? '']) };
+  }
+  if (key === 'problems') return { head: ['Проблема', 'Күні', 'Күйі', 'Маңыздылығы', 'Санаты', 'Не болды', 'Себебі', 'Түп себеп', 'Шешім'], rows: list('problem').sort((a, b) => a.date.localeCompare(b.date)).map((p) => [p.title, p.date, label(PSTATUS, p.status), PRIORITY.find((x) => x[0] === p.priority)?.[1] ?? '', p.category, p.what, p.why, p.root, p.solution]) };
+  if (key === 'reflect') {
+    const all = list('reflect').sort((a, b) => a.date.localeCompare(b.date)), keys = [...new Set(all.flatMap((r) => Object.keys(r.fields)))];
+    return { head: ['Күні', ...keys.map((k) => REFLECT_NAMES[k] ?? k)], rows: all.map((r) => [r.date, ...keys.map((k) => r.fields[k])]) };
+  }
   const saved = new Map(list('strategy').map((s) => [s.id.slice(9), s]));
   return { head: ['Бөлім', 'Тармақ', 'Мәтін'], rows: DEFAULT_SECTIONS.flatMap((d) => (saved.get(d.id)?.items ?? []).filter((i) => i.text).map((i) => [saved.get(d.id)!.title || d.title, i.label, i.text])) };
 }
 export const sectionCSV = (key: SectionKey) => { const t = table(key); return csv([t.head, ...t.rows]); };
 export function sectionMarkdown(key: SectionKey) {
   const t = table(key);
-  const body = t.rows.map((r) => `## ${r[0]}${key === 'algorithms' || key === 'kaizen' || key === 'constitution' ? '' : ' · ' + r[1]}\n` + r.map((v, i) => (v !== '' && v != null ? `- **${t.head[i]}:** ${String(v).replace(/\n/g, '\n  ')}` : '')).filter(Boolean).join('\n'));
+  const body = t.rows.map((r) => `## ${r[0]}${['algorithms', 'kaizen', 'constitution', 'reflect'].includes(key) ? '' : ' · ' + r[1]}\n` + r.map((v, i) => (v !== '' && v != null ? `- **${t.head[i]}:** ${String(v).replace(/\n/g, '\n  ')}` : '')).filter(Boolean).join('\n'));
   return `# ${SECTIONS[key]}\n\n${body.join('\n\n') || 'Дерек жоқ.'}\n`;
 }

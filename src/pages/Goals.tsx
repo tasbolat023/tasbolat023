@@ -237,7 +237,7 @@ function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
 
 export default function Goals({ arg, go }: { arg?: string; go: (p: string) => void }) {
   const goals = useList('goal'), tasks = useList('task');
-  const [tab, setTab] = useState<Goal['level'] | 'top'>(arg === 'tasks' ? 'day' : 'year');
+  const [tab, setTab] = useState<Goal['level'] | 'top'>(arg === 'tasks' ? 'day' : arg === 'top' ? 'top' : 'year');
   const [year, setYear] = useState(2027);
   const [form, setForm] = useState(false);
   const selected = goals.find((g) => g.id === arg);

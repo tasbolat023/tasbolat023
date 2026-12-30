@@ -61,4 +61,27 @@ await p.click('button:text-is("❗ Маңызды")'); await p.click('[data-grou
 await p.selectOption('[aria-label="Маңыздылығы: сынақ маңызды мақсат"]', 'do');
 await p.waitForSelector('[data-group="do"] [data-important="сынақ маңызды мақсат"]');
 await p.screenshot({ path: SHOTS + '/goals-top.png' });
+// басты бетте қызыл тізім, проблема да санатта
+await p.goto(URL_ + '#/dashboard'); await p.waitForSelector('[data-urgent] >> text=сынақ маңызды мақсат'); await p.waitForSelector('[data-urgent] >> text=ескі сынақ проблема');
+await p.screenshot({ path: SHOTS + '/urgent.png' });
+// ескі апталық/айлық архивтердің саны шектеледі
+await p.evaluate(async () => {
+  const db = await new Promise((ok) => { const r = indexedDB.open('tasbolat-os', 2); r.onsuccess = () => ok(r.result); });
+  const tx = db.transaction('snapshots', 'readwrite');
+  for (let i = 10; i < 30; i++) tx.objectStore('snapshots').put({ name: `архив апта 2020-01-${i}`, json: '{}', count: 1 });
+  await new Promise((ok) => { tx.oncomplete = ok; });
+});
+await p.goto(URL_ + '#/settings'); await p.click('button:text-is("Қазір көшірме жасау")'); await p.waitForSelector('text=Көшірме жасалды.');
+const names = await p.evaluate(async () => {
+  const db = await new Promise((ok) => { const r = indexedDB.open('tasbolat-os', 2); r.onsuccess = () => ok(r.result); });
+  return new Promise((ok) => { const r = db.transaction('snapshots').objectStore('snapshots').getAllKeys(); r.onsuccess = () => ok(r.result); });
+});
+assert.equal(names.filter((n) => n.startsWith('архив апта ')).length, 8);
+assert.ok(names.includes('соңғы көшірме'));
+assert.deepEqual(errs, []);
+// бір беттегі қате бүкіл қосымшаны тоқтатпайды: мәзір жұмыс істей береді
+await p.evaluate(() => { window.__sort = Array.prototype.sort; Array.prototype.sort = () => { throw new Error('сынақ қате'); }; location.hash = '/kaizen/problems'; });
+await p.waitForSelector('[data-crash]'); await p.screenshot({ path: SHOTS + '/crash.png' });
+await p.evaluate(() => { Array.prototype.sort = window.__sort; });
+await p.click('nav[aria-label="Мәзір"] button:text-is("Қаржы")'); await p.waitForSelector('[data-crash]', { state: 'detached' });
 console.log('✓ fix'); await browser.close(); server.close();

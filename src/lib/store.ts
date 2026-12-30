@@ -120,16 +120,30 @@ const request = <T,>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRe
   const tx = db!.transaction(SNAP, mode), r = run(tx.objectStore(SNAP));
   tx.oncomplete = () => ok(r.result); tx.onabort = tx.onerror = () => fail(tx.error);
 });
-export const snapshots = async () => (db ? ((await request('readonly', (s) => s.getAll())) as Snapshot[]).sort((a, b) => b.name.localeCompare(a.name)) : []);
+export type SnapshotInfo = Omit<Snapshot, 'json'>;
+// көшірмелер бір-бірлеп оқылады: бәрінің мазмұны жадта қатар тұрмайды
+export const snapshotList = () => new Promise<SnapshotInfo[]>((ok, fail) => {
+  if (!db) return ok([]);
+  const out: SnapshotInfo[] = [], r = db.transaction(SNAP).objectStore(SNAP).openCursor();
+  r.onerror = () => fail(r.error);
+  r.onsuccess = () => {
+    const c = r.result;
+    if (!c) return ok(out.sort((a, b) => b.name.localeCompare(a.name)));
+    const { json: _json, ...info } = c.value as Snapshot;
+    out.push(info); c.continue();
+  };
+});
+export const getSnapshot = async (name: string) => (db ? ((await request('readonly', (s) => s.get(name))) as Snapshot | undefined) : undefined);
+// күндік 30, апталық 8, айлық 12 көшірме қалады; «соңғы көшірме» ешқашан өшпейді
+const KEEP: [RegExp, number][] = [[/^\d{4}-/, 30], [/^архив апта /, 8], [/^архив ай /, 12]];
 export async function saveSnapshot(snap: Snapshot, overwrite = false) {
   if (!db) return;
-  const all = await snapshots();
-  if (!overwrite && all.some((s) => s.name === snap.name)) return;
+  const names = (await request('readonly', (s) => s.getAllKeys())) as string[];
+  if (!overwrite && names.includes(snap.name)) return;
   const full = { ...snap, sha: await sha256(snap.json), at: Date.now() };
   await request('readwrite', (s) => s.put(full));
-  // апталық, айлық архивтер мен соңғы көшірме ешқашан өшірілмейді; күндіктердің соңғы 30-ы қалады
-  const daily = all.filter((s) => s.name !== snap.name && /^\d{4}-/.test(s.name));
-  for (const old of daily.slice(29)) await request('readwrite', (s) => s.delete(old.name));
+  const all = [...new Set([...names, snap.name])].sort().reverse();
+  for (const [kind, count] of KEEP) for (const old of all.filter((n) => kind.test(n)).slice(count)) if (old !== snap.name) await request('readwrite', (s) => s.delete(old));
 }
 export const rawRecord = (id: string) => map.get(id);
 // синхрондау мен импорт үшін: уақыт белгісін өзгертпей жазу

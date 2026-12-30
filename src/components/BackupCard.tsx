@@ -19,7 +19,7 @@ export function saveFile(name: string, text: string) {
 export default function BackupCard() {
   const [, refresh] = useState(0), [copies, setCopies] = useState(0), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
   const [a, setA] = useState(''), [b, setB] = useState('');
-  const load = () => store.snapshots().then((l) => { setCopies(l.length); refresh((n) => n + 1); }, () => {});
+  const load = () => store.snapshotList().then((l) => { setCopies(l.length); refresh((n) => n + 1); }, () => {});
   useEffect(() => { void load(); }, []);
   const s = status(), log = readLog();
   const run = async (f: () => Promise<unknown>, done: string) => { setBusy(true); await f(); await load(); setBusy(false); setMsg(status().error || done); };

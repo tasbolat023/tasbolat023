@@ -19,7 +19,7 @@ export async function backupNow(force = false) {
   try {
     const json = exportJSON(), count = live();
     const hash = await store.sha256(JSON.stringify(JSON.parse(json).records));
-    const day = todayKZ(), names = new Set((await store.snapshots()).map((s) => s.name));
+    const day = todayKZ(), names = new Set((await store.snapshotList()).map((s) => s.name));
     const week = `архив апта ${addDays(day, -weekday(day))}`, month = `архив ай ${day.slice(0, 7)}`;
     const snap = (name: string) => store.saveSnapshot({ name, json, count }, true);
     if (force || hash !== status().hash || !names.has('соңғы көшірме')) await snap('соңғы көшірме');
@@ -32,7 +32,9 @@ export async function backupNow(force = false) {
 }
 export async function verifyAll() {
   const bad: string[] = []; let ok = 0;
-  for (const s of await store.snapshots()) {
+  for (const { name } of await store.snapshotList()) {
+    const s = await store.getSnapshot(name);
+    if (!s) continue;
     try {
       if (s.sha && s.sha !== (await store.sha256(s.json))) throw new Error('hash');
       parseBackup(s.json); ok++;

@@ -135,6 +135,7 @@ export default function GoalBoard({ level, year, go }: { level: BoardLevel; year
   return (
     <>
       {level === 'week' && <div className="self-start"><Stepper name="ай" label={MONTHS[month - 1]} onPrev={() => setMonth(month === 1 ? 12 : month - 1)} onNext={() => setMonth(month === 12 ? 1 : month + 1)} /></div>}
+      {cols.some((c) => c.items.some((g) => g.priority)) && <p className="muted text-sm">Маңыздылары жоғарыда тұрады. Сүйреу реті бір санаттың ішінде ғана сақталады.</p>}
       {level === 'week' && <b className="text-accent">{Math.ceil(month / 3)}-тоқсан</b>}
       <div ref={root} data-vertical="" className={`grid items-start gap-3 ${level === 'month' ? '' : level === 'year' ? 'sm:grid-cols-2 lg:grid-cols-3' : level === 'week' ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2 xl:grid-cols-4'}`}>
         {level !== 'month' ? cols.map(column) : <>{TERM_COLORS.map((color, i) => {
