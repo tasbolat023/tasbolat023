@@ -8,6 +8,7 @@ import { AlgorithmForm } from '../components/AlgorithmForm';
 import { KQ, dayCounts, daySummary } from '../kaizen/model';
 import { ProblemRow, ProblemView, addProblem, CopyButton } from '../kaizen/parts';
 import { claudeText } from '../kaizen/model';
+import { YesterdayReflect } from '../components/Yesterday';
 
 const STEPS = ['Талдау', 'Проблемалар', 'Шешімдер', 'Ресурстар', 'Қорытынды'];
 
@@ -40,6 +41,7 @@ export default function SessionPage({ date, go }: { date: string; go: (p: string
       <nav className="flex gap-1 overflow-x-auto" aria-label="Кезеңдер">
         {STEPS.map((n, i) => <button key={n} aria-current={i === step ? 'step' : undefined} onClick={() => goStep(i)} className={`chip min-h-[36px] whitespace-nowrap ${i === step ? '!bg-accent !text-white' : ''}`}>{i + 1}. {n}</button>)}
       </nav>
+      <YesterdayReflect date={date} />
       {step === 0 && (
         <Card title={`Кешегі күнді талдау · ${q + 1}/${KQ.length}`}>
           <Field id={KQ[q][0]} key={KQ[q][0]} label={KQ[q][1]} rows={4} value={s.fields[KQ[q][0]] ?? ''} onChange={(v) => field(KQ[q][0], v)} />

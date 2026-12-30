@@ -13,6 +13,7 @@ import { TaskList } from '../pages/Goals';
 type Go = (p: string) => void;
 type I = Idea & { id: string };
 // жауаптар сұрақ нөмірімен сақталады (10.7-дегі жауаптар өз сұрағында қалады)
+import { YesterdayReflect } from '../components/Yesterday';
 export const IQ: [number, string][] = [[0, 'Нені жақсарта аламын?'], [1, 'Қандай әрекет жасауым керек?'], [2, 'Қалай тиімділікті арттырамын?'], [3, 'Қалай энергия шығынын азайтамын?'], [4, 'Нені автоматтандыруға болады?'], [7, 'Нені оңтайландыру немесе жеңілдету керек?'], [5, 'Қандай нәрсені түзету қажет?'], [6, 'Нені үйренуім керек?']];
 const PLAN_FIELDS: [keyof Improve, string][] = [['current', 'Қазіргі жағдайды талдау'], ['weak', 'Жақсартуды қажет ететін тұс'], ['options', 'Ұсынылған шешімдер'], ['chosen', 'Таңдалған шешім']];
 export const ICATS = ['Тиімділікті арттыру', 'Уақытты үнемдеу', 'Энергияны үнемдеу', 'Автоматтандыру', 'Оңтайландыру', 'Дағдылар мен білімді дамыту', 'Процестерді жеңілдету'];
@@ -134,6 +135,7 @@ export function ImproveSession({ date, go }: { date: string; go: Go }) {
       <button className="flex items-center gap-1 self-start text-sm font-semibold text-accent" onClick={() => go('kaizen')}><ArrowLeft size={16} />Kaizen Hour</button>
       <Head title="Оптимизация" sub={`${longDate(date)} · ${WEEKDAYS[weekday(date)]} · ${!rec ? 'Басталмаған' : rec.status === 'done' ? 'Аяқталған' : 'Орындалуда'}`} />
       <nav className="flex gap-1" aria-label="Кезеңдер">{['Сұхбат', 'Талдау мен шешім', 'Қорытынды'].map((n, i) => <button key={n} aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)} className={`chip min-h-[36px] ${i === step ? '!bg-accent !text-white' : ''}`}>{i + 1}. {n}</button>)}</nav>
+      <YesterdayReflect date={date} />
       {step === 0 && (
         <Card title={`Сұрақ ${q + 1}/${IQ.length}`}>
           {bubble(IQ[q][1])}
