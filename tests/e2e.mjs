@@ -87,7 +87,9 @@ await nav(page, 'cycle/1'); await page.locator('summary').first().click(); await
 await nav(page, 'cycle/1/2027/rest'); await page.fill('#rest-wins', 'Үлгердім'); await nav(page, 'cycle/1/2027');
 await page.locator('summary').first().click(); assert.equal(await page.inputValue('#plan-1'), 'Күнде 10 сөз'); ok('12+1 цикл және 13-апта');
 // 4. Dashboard, аналитика, права
-await nav(page, 'dashboard');
+// мақсат тізімдері жиналып тұрады, басқанда ашылады
+const unfold = async () => { const f = page.locator('[data-fold] button[aria-expanded]'); await f.first().waitFor(); assert.equal(await page.locator('[data-goal]').count(), 0, 'тізім жиналған'); for (let i = 0; i < await f.count(); i++) await f.nth(i).click(); };
+await nav(page, 'dashboard'); await unfold();
 assert.equal(await page.locator('[aria-label="Бүгінгі іс"]').count(), 0); ok('басты бетте «Бүгін» блогы жоқ');
 for (const t of ['Ағылшынша еркін сөйлеу', 'A2 деңгейі', '200 сөз', 'Жылдық мақсаттар']) assert.match(await page.innerText('main'), new RegExp(t));
 await page.screenshot({ path: SHOTS + '/dash.png', fullPage: true }); ok('Dashboard');
@@ -108,12 +110,14 @@ const one = await page.evaluate(() => navigator.clipboard.readText()); assert.ok
 await nav(page, 'goals'); await page.evaluate(() => 0);
 await page.setViewportSize({ width: 390, height: 800 });
 await nav(page, 'dashboard');
+await page.waitForSelector('[data-fold]'); await page.locator('[data-fold]').first().scrollIntoViewIfNeeded(); await page.screenshot({ path: (process.env.SHOTS || '/tmp') + '/fold.png' });
+await unfold();
 const gl = page.locator('[data-goal]').first();
 assert.ok(await page.locator('[data-goal]').count() > 0, 'бас бетте мақсат бар');
 await gl.locator('button:has-text("Чек-лист")').click();
 await gl.locator('#task-title').fill('Чек пункті ' + 'ұзынсөз'.repeat(20)); await gl.locator('#task-due').fill('2027-03-05'); await gl.locator('#task-title').press('Enter');
 await gl.locator('textarea[aria-label^="Комментарий"]').last().fill('менің комментарийім');
-await page.waitForTimeout(900); await page.reload(); await page.waitForSelector('[data-goal]');
+await page.waitForTimeout(900); await page.reload(); await unfold(); await page.waitForSelector('[data-goal]');
 await gl.locator('button:has-text("Чек-лист")').click();
 assert.equal(await gl.locator('textarea[aria-label^="Комментарий"]').last().inputValue(), 'менің комментарийім');
 assert.equal(await gl.locator('input[aria-label="Мерзімі"]').last().inputValue(), '2027-03-05');

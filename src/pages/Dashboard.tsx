@@ -10,6 +10,22 @@ import Urgent from '../components/Urgent';
 import { TodayList } from '../components/Today';
 import { Card, Head, Bar, Pct, Stat, Empty, useToday } from '../components/ui';
 
+// бір жолға жиналған тізім: басқанда ашылады
+function Fold({ title, sub, value, action, children }: { title: string; sub?: string; value: string; action: React.ReactNode; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="card self-start" data-fold={title}>
+      <div className="flex items-center justify-between gap-3">
+        <button className="flex min-h-[36px] min-w-0 flex-1 items-center gap-2 text-left font-semibold" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="text-accent">{open ? '▾' : '▸'}</span><span className="min-w-0 flex-1">{title}{sub && <span className="block text-xs font-normal text-mute">{sub}</span>}</span><span className="tabular-nums text-mute">{value}</span>
+        </button>
+        {action}
+      </div>
+      {open && children}
+    </section>
+  );
+}
+
 export default function Dashboard({ go }: { go: (p: string) => void }) {
   const today = useToday();
   const [openGoal, setOpenGoal] = useState('');
@@ -78,12 +94,14 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
             <Stat label="Айлық мақсаттар" value={pct(mGoals)} />
           </div>
         </Card>
-        <Card title={`${planYear} жылдық мақсаттар`} action={more('goals')}>
+        <Fold title={`${planYear} жылдық мақсаттар`} value={pct(yearGoals)} action={more('goals')}>
           {yearGoals.length ? goalList(yearGoals) : <Empty>Жылдық мақсат әлі жоқ.</Empty>}
-        </Card>
-        <Card title={`${quarter}-цикл мақсаттары`} action={more('cycle/' + quarter)}>
-          {qGoals.length ? goalList(qGoals) : <Empty>Тоқсандық мақсат әлі жоқ. Цикл {shortDate(cy[quarter - 1].start)} басталады.</Empty>}
-        </Card>
+        </Fold>
+        {cy.map((c) => { const list = goals.filter((g) => g.level === 'quarter' && g.year === planYear && g.quarter === c.q); return (
+          <Fold key={c.q} title={`${c.q}-тоқсан мақсаттары`} sub={`${shortDate(c.start)} – ${shortDate(c.end)}${today >= c.start && today <= c.end ? ' · қазір' : ''}`} value={pct(list)} action={more(`cycle/${c.q}/${planYear}`)}>
+            {list.length ? goalList(list) : <Empty>Бұл тоқсанға мақсат әлі жоқ.</Empty>}
+          </Fold>
+        ); })}
       </div>
     </>
   );
