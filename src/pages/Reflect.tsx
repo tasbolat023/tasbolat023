@@ -6,6 +6,7 @@ import { addDays, addMonths, isDate, longDate, shortDate, weekday, parse, WEEKDA
 import { Card, Head, Stat, Stepper, Tabs, Empty, useToday } from '../components/ui';
 import ReflectCalendar from './ReflectCalendar';
 import ReflectFix from './ReflectFix';
+import { useFixes } from '../reflect/fix';
 import { CATEGORIES } from '../reflect/themes';
 import { QUESTIONS, PROBLEMS, written, topicsOf, prepare, between, rank, streak, longest, periodStats, overall, range, spanLabel, goalStep, answers, compare, summarize, claudePrompt, type Day, type Span } from '../reflect/stats';
 
@@ -53,6 +54,7 @@ function Form({ date, today, days, go }: { date: string; today: string; days: Da
   const id = `reflect:${date}`;
   const rec = store.useRec<'reflect'>(id) ?? { ...DEFAULTS.reflect, date };
   const [saved, setSaved] = useState('');
+  const fix = useFixes().get(date) ?? '';
   const save = (part: Partial<Reflect>) => store.put('reflect', id, { ...DEFAULTS.reflect, ...store.get<'reflect'>(id), date, ...part });
   const now = new Date(Date.now() + 5 * 3600000), late = now.getUTCHours() * 60 + now.getUTCMinutes() > 22 * 60 + 30;
   const has = written(rec);
@@ -77,7 +79,7 @@ function Form({ date, today, days, go }: { date: string; today: string; days: Da
       <Card>
         <label htmlFor="fix" className="font-semibold">Фиксация дня</label>
         <p className="muted">Бүгін жалпы не істедім?</p>
-        <textarea id="fix" className="input grow-area" rows={3} value={rec.fields.fix || ''} onChange={(e) => { setSaved(''); save({ fields: { ...(store.get<'reflect'>(id)?.fields ?? {}), fix: e.target.value } }); }} />
+        <textarea id="fix" className="input grow-area" rows={3} value={fix} onChange={(e) => { setSaved(''); save({ fields: { ...(store.get<'reflect'>(id)?.fields ?? {}), fix: e.target.value } }); }} />
       </Card>
       {QUESTIONS.map(([q, title, hint], i) => (
         <Card key={q}>
@@ -94,7 +96,7 @@ function Form({ date, today, days, go }: { date: string; today: string; days: Da
       <p className="muted">Жазғаныңыз әр әріптен кейін өзі сақталады.</p>
       {date === today && <Panel days={days} today={today} />}
       {has && <TopicEditor rec={rec} topics={topics} save={save} />}
-      {(has || !!rec.fields.fix?.trim()) && <MoveDate rec={rec} today={today} go={go} />}
+      {has && <MoveDate rec={rec} today={today} go={go} />}
     </>
   );
 }
