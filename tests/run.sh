@@ -8,6 +8,7 @@ npx esbuild tests/habits.test.ts --bundle --platform=node --format=esm --log-lev
 npx esbuild tests/money.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/money.test.mjs
 npx esbuild tests/track.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/track.test.mjs
 node --test .tmp/track.test.mjs .tmp/money.test.mjs .tmp/unit.test.mjs .tmp/split.test.mjs .tmp/habits.test.mjs tests/rls.test.mjs
+npx tsc --noEmit
 npx vite build --logLevel warn
 node tests/e2e.mjs
 node tests/trello.e2e.mjs

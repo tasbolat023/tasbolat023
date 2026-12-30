@@ -59,7 +59,7 @@ export function Analysis({ items, by }: { items: { id: string; title: string }[]
         </div>
         {sum.all ? <div className="h-52 text-xs" data-chart><ResponsiveContainer><BarChart data={data} margin={{ left: -18, right: 4, top: 8 }}>
           <CartesianGrid vertical={false} stroke="var(--line)" /><XAxis dataKey="name" stroke="var(--mute)" tickLine={false} minTickGap={4} /><YAxis stroke="var(--mute)" tickLine={false} domain={[0, 100]} ticks={[0, 50, 100]} tickFormatter={(v) => v + '%'} />
-          <Tooltip cursor={{ fill: 'var(--soft)' }} contentStyle={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 8 }} labelFormatter={(_, l) => (l?.[0]?.payload as { full?: string })?.full ?? ''} formatter={(v: number, _n, x) => [`${v}% (${x.payload.done} / ${x.payload.all})`, 'Орындалуы']} />
+          <Tooltip cursor={{ fill: 'var(--soft)' }} contentStyle={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 8 }} labelFormatter={(_: unknown, l: any) => l?.[0]?.payload?.full ?? ''} formatter={(v: any, _n: any, x: any) => [`${v}% (${x.payload.done} / ${x.payload.all})`, 'Орындалуы']} />
           <Bar dataKey="pct" fill="var(--ok)" radius={[3, 3, 0, 0]} isAnimationActive={false} />
         </BarChart></ResponsiveContainer></div> : <Empty>Бұл кезеңде белгі жоқ.</Empty>}
         <p className="text-xs text-mute">Пайыз белгіленген күндерден саналады.</p>
