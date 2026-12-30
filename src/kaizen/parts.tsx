@@ -5,6 +5,7 @@ import { DEFAULTS, ALG_FIELDS, type Problem, type Resource } from '../lib/types'
 import { longDate, shortDate } from '../lib/dates';
 import { Drawer, DeleteButton, Field, Empty } from '../components/ui';
 import { TaskList } from '../pages/Goals';
+import { ResearchButton } from '../habits/ResearchButton';
 import { AlgorithmForm } from '../components/AlgorithmForm';
 import { ANALYSIS, DECISIONS, CHANCE, CATS, PSTATUS, RTYPES, label, similar, guessCategory, rootId, claudeText, type P } from './model';
 
@@ -109,6 +110,7 @@ export function ProblemView({ id, onClose }: { id: string; onClose: () => void }
         <textarea aria-label="Ресурс мәтіні" className="input grow-area" rows={2} placeholder="Толығырақ (міндетті емес)" value={res.text} onChange={(e) => setRes({ ...res, text: e.target.value })} />
         <button className="btn self-start" disabled={!res.title.trim()} onClick={save}>Ресурсты сақтау</button>
       </div>
+      <ResearchButton source={id} title={p.title} behavior={p.what || p.title} />
       <CopyButton label="Claude-тан ұсыныс алу үшін көшіру" text={() => claudeText('бір проблема', [], [me, ...chain])} />
       <div className="flex flex-wrap gap-2">
         <button className="btn primary" onClick={onClose}>Дайын</button>

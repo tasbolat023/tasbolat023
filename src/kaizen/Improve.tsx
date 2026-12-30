@@ -1,4 +1,5 @@
 // Жетілдіру және оңтайландыру: проблема сессиясынан бөлек дерек (improve, idea) және бөлек логика
+import { ResearchButton } from '../habits/ResearchButton';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Plus, Search, Sparkles } from 'lucide-react';
 import * as store from '../lib/store';
@@ -154,6 +155,7 @@ export function ImproveSession({ date, go }: { date: string; go: Go }) {
           <Card title="Талдау мен шешім">
             <label className="lbl">Сессия тақырыбы<input id="o-title" className="input" value={s.title} onChange={(e) => save({ title: e.target.value })} placeholder="Мысалы: таңғы уақытты оңтайландыру" /></label>
             {PLAN_FIELDS.map(([k, l]) => <Field key={k} id={'o-' + k} label={l} value={String(s[k])} onChange={(v) => save({ [k]: v })} />)}
+            {(s.title || s.current).trim() && <ResearchButton source={id} title={s.title || s.current.split('\n')[0].slice(0, 60)} behavior={s.current} />}
           </Card>
           <Card title="Нақты әрекеттер жоспары"><TaskList tasks={plan} goalId={id} /></Card>
           <Card title="Нәтиже">

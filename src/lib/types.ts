@@ -30,7 +30,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'], ['note', 'Толық жазбалар'],
 ] as const;
 
-export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout';
+export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -71,7 +71,12 @@ export interface Improve { date: string; status: 'progress' | 'done'; answers: R
 export interface Idea { date: string; title: string; category: string; current: string; better: string; change: string; how: string; tool: string; saving: string; result: string; firstStep: string; done: boolean }
 // турник жаттығуы; sets — «3,2,2» түрінде, band — резинкамен
 export interface Workout { date: string; band: boolean; help: string; sets: string; note: string; test: boolean }
-export interface DataMap { workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
+// Әдетті зерттеу (сигнал → әрекет → сыйақы): зерттеу, бақылау, эксперимент, нәтиже белгісі
+export interface HStudy { date: string; title: string; stage: number; status: string; obsDays: number; algorithmId: string | null; fields: Record<string, string> }
+export interface HObs { studyId: string; at: string; fields: Record<string, string> }
+export interface HExp { studyId: string; date: string; fields: Record<string, string> }
+export interface HMark { studyId: string; date: string; fields: Record<string, string> }
+export interface DataMap { hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean }
 
@@ -102,6 +107,10 @@ export const DEFAULTS: DataMap = {
   zone: { title: '', order: 0 },
   workout: { date: '', band: false, help: '', sets: '', note: '', test: false },
   pin: { cardId: '' },
+  hstudy: { date: '', title: '', stage: 1, status: 'active', obsDays: 7, algorithmId: null, fields: {} },
+  hobs: { studyId: '', at: '', fields: {} },
+  hexp: { studyId: '', date: '', fields: {} },
+  hmark: { studyId: '', date: '', fields: {} },
   problem: { date: '', title: '', what: '', why: '', root: '', effect: '', chance: '', category: 'Басқа', status: 'new', solution: '', prevent: '', ifAgain: '', precaution: '', stop: '', parentId: null, algorithmId: null },
   resource: { date: '', type: 'rule', title: '', text: '', problemId: null },
   reflect: { date: '', fields: {}, done: false, doneAt: '', add: [], drop: [] },
