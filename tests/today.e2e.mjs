@@ -25,6 +25,10 @@ await page.locator('[data-today="Подкаст тыңдау 10 минут"] inp
 await page.click('button:has-text("Барлығын көшіру")'); assert.match(await page.evaluate(() => window.__c), /^Бүгін — .*\n1\. Есеп тапсыру\n   түске дейін\n2\. Подкаст тыңдау 10 минут ✅$/);
 await page.reload(); await page.waitForSelector('text=түске дейін');
 await page.screenshot({ path: '/tmp/s/today.png' });
+assert.match(await page.locator('[data-done-head]').innerText(), /Орындалды \(1\)/);
+const del = page.locator('[data-today="Есеп тапсыру"]');
+await del.locator('[aria-label="Пунктты жою"]').click(); await del.locator('[aria-label="Растау: пунктты жою"]').click();
+assert.equal(await page.locator('[data-today]').count(), 1);
 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 assert.deepEqual(errors, []); console.log('✓ today');
 await browser.close(); server.close();

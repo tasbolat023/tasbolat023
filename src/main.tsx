@@ -10,7 +10,7 @@ import { todayKZ } from './lib/dates';
 import * as store from './lib/store';
 import './index.css';
 
-const VERSION = '12.2';
+const VERSION = '12.3';
 // Жаңа нұсқа алғаш ашылғанда, ештеңе өзгертпей тұрып толық көшірме жасалады
 async function beforeUpdate() {
   try {
