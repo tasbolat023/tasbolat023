@@ -4,6 +4,7 @@ import { useList, patch } from '../lib/store';
 import { longDate, shortDate, yearStats, parse, cycles, WEEKDAYS, weekday } from '../lib/dates';
 import { progressOf, average } from '../lib/stats';
 import { TaskList } from './Goals';
+import { TodayList } from '../components/Today';
 import { Card, Head, Bar, Pct, Stat, Empty, useToday } from '../components/ui';
 
 export default function Dashboard({ go }: { go: (p: string) => void }) {
@@ -53,9 +54,8 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
         <div className="md:col-span-2">
           <Card title="Бүгін" action={more('goals/tasks')}>
             {oldDay.map((g) => <label key={g.id} className="row"><input type="checkbox" className="h-5 w-5 shrink-0" checked={false} onChange={() => patch('goal', g.id, { status: 'done' })} /><span className="min-w-0 flex-1 truncate">{g.title}</span></label>)}
-            {now.map(action)}
-            {!now.length && !oldDay.length && <Empty>Бүгінге әрекет жоқ.</Empty>}
-            {later.length > 0 && <><b className="text-sm text-mute">Алда</b>{later.map(action)}</>}
+            <TodayList today={today} />
+                        {later.length > 0 && <><b className="text-sm text-mute">Алда</b>{later.map(action)}</>}
           </Card>
         </div>
         <Card title={`${parse(today).y} жыл`}>

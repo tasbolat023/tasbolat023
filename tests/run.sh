@@ -15,3 +15,4 @@ node tests/safety.e2e.mjs
 node tests/english.e2e.mjs
 node tests/turnik.e2e.mjs
 node tests/habits.e2e.mjs
+node tests/today.e2e.mjs
