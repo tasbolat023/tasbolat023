@@ -1,0 +1,82 @@
+// Қаржы: импорт, жазба, қалдық (жасанды деректер)
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', png: 'image/png', webmanifest: 'application/manifest+json' };
+const server = createServer(async (req, res) => {
+  const p = req.url.split('?')[0].slice(1) || 'index.html';
+  try { res.writeHead(200, { 'content-type': types[p.split('.').pop()] }); res.end(await readFile('dist/' + p)); } catch { res.end(); }
+});
+await new Promise((r) => server.listen(8804, r));
+const URL_ = 'http://localhost:8804/', SHOTS = process.env.SHOTS || '/tmp';
+const browser = await chromium.launch();
+import { writeFileSync } from 'node:fs';
+const head = 'date;categoryName;payee;comment;outcomeAccountName;outcome;outcomeCurrencyShortTitle;incomeAccountName;income;incomeCurrencyShortTitle;createdDate;changedDate;qrCode';
+const line = (date, cat, note, oa, o, ia, i, cur = 'KZT') => `${date};"${cat}";;"${note}";${oa};${o};${cur};${ia};${i};${cur};${date} 10:00:00;${date} 10:00:00;`;
+writeFileSync('/tmp/zen-test.csv', '\ufeff' + [head,
+  line('2026-12-01', 'Жалақы', '', 'Bank', '', 'Bank', '1000,50'),
+  line('2026-12-02', 'Тамақ', 'a;b "c"'.replace(/"/g, '""'), 'Bank', '200', 'Bank', ''),
+  line('2026-12-02', 'Тамақ', 'a;b ""c""', 'Bank', '200', 'Bank', ''),
+  line('2026-12-03', '', '', 'Bank', '300', 'Долги', '300'),
+  line('bad', 'x', '', 'Bank', '1', 'Bank', ''),
+  line('2026-12-04', 'x', '', 'Bank', '5', 'Bank', '', 'USD'),
+].join('\n'));
+const p = await (await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, serviceWorkers: 'block' })).newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.clock.setFixedTime(new Date('2026-12-30T08:00:00Z'));
+await p.goto(URL_ + '#/money'); await p.waitForSelector('text=Дзен-маниден енгізу');
+const pick = () => p.setInputFiles('[aria-label="Дзен-мани файлы"]', '/tmp/zen-test.csv');
+await pick(); let t = await p.locator('[data-preview]').innerText();
+assert.match(t, /Файлда: 6/); assert.match(t, /Жаңа: 4/); assert.match(t, /Қате: 2/);
+await p.click('button:text-is("Енгізу")'); await p.waitForSelector('text=Ақша қайда кетті');
+// аударым кіріс те, шығыс та емес
+t = await p.locator('main').innerText(); assert.match(t, /1 001 ₸/); assert.match(t, /400 ₸/); assert.doesNotMatch(t, /700 ₸/);
+// қайта енгізу қосарламайды
+await p.click('main button:text-is("Тағы")'); await pick(); t = await p.locator('[data-preview]').innerText(); assert.match(t, /Жаңа: 0/); assert.match(t, /Бұрын енгізілген: 4/);
+// қалдық: енгізілгеннен кейінгі операция ғана есептеледі
+await p.fill('[aria-label="Bank: қазіргі қалдық"]', '5000'); await p.locator('[data-account="Bank"] button:text-is("Сақтау")').click();
+assert.match(await p.locator('[data-account="Bank"]').innerText(), /5 000 ₸/);
+await p.clock.setFixedTime(new Date('2026-12-30T08:05:00Z'));
+await p.click('button:has-text("Жазба қосу")'); await p.fill('[aria-label="Сома"]', '1 200'); await p.click('[data-txform] button:text-is("Тамақ")');
+await p.selectOption('[aria-label="Шот"]', 'account:Bank'); await p.click('[data-txform] button:text-is("Сақтау")');
+assert.match(await p.locator('[data-account="Bank"]').innerText(), /3 800 ₸/);
+await p.click('button:text-is("Операциялар")'); await p.waitForSelector('[data-tx]'); assert.equal(await p.locator('[data-tx]').count(), 5);
+await p.selectOption('[aria-label="Санат сүзгісі"]', 'Тамақ'); assert.equal(await p.locator('[data-tx]').count(), 3);
+await p.click('main button:text-is("Тағы")'); await p.click('button:text-is("Санаттар")'); await p.click('[data-cat="Тамақ"]'); await p.fill('[aria-label="Санат атауы"]', 'Ас'); await p.click('[data-cateditor] button:text-is("Сақтау")'); await p.waitForSelector('[data-cat="Ас"]'); await p.click('button:text-is("Операциялар")'); await p.waitForSelector('[data-tx]'); await p.selectOption('[aria-label="Санат сүзгісі"]', 'Ас'); assert.equal(await p.locator('[data-tx]').count(), 3);
+await p.reload(); await p.waitForSelector('[data-tx]'); assert.match(await p.locator('main').innerText(), /Ас/);
+await p.locator('[data-tx]').first().click(); await p.fill('[aria-label="Сома"]', '1300'); await p.click('[data-txform] button:text-is("Сақтау")');
+await p.click('button:text-is("Шолу")'); await p.waitForSelector('text=Соңғы 12 ай'); assert.match(await p.locator('main').innerText(), /3 700 ₸/);
+const fits = async (w) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), w);
+await fits('шолу');
+// санат: иконка, ішкі санат, атын өзгерту
+await p.click('main button:text-is("Тағы")'); await p.click('button:text-is("Санаттар")'); await p.click('button:text-is("+ Жаңа санат")');
+await p.fill('[aria-label="Санат атауы"]', 'Кофе'); await p.selectOption('[aria-label="Ата-санат"]', 'Ас'); await p.click('[aria-label="Иконка coffee"]'); await p.click('[data-cateditor] button:text-is("Сақтау")');
+await p.waitForSelector('[data-cat="Ас / Кофе"]'); assert.equal(await p.locator('[data-cat="Ас / Кофе"] [data-icon="coffee"]').count(), 1);
+await p.click('[data-cat="Ас"]'); await p.fill('[aria-label="Санат атауы"]', 'Тағам'); await p.click('[data-cateditor] button:text-is("Сақтау")');
+await p.waitForSelector('[data-cat="Тағам / Кофе"]'); await fits('санаттар');
+await p.click('button:has-text("Жазба қосу")'); await p.fill('[aria-label="Сома"]', '100'); await p.click('[data-txform] button:text-is("Тағам / Кофе")'); await p.click('[data-txform] button:text-is("Сақтау")');
+await p.click('main button:text-is("Шолу")'); await p.click('[data-break="Тағам"]'); assert.match(await p.locator('main').innerText(), /Кофе/);
+// капитал: Долги қалдығы, қолмен актив пен кредит, мақсат
+await p.click('button:text-is("Капитал")'); await p.waitForSelector('[data-networth]'); assert.match(await p.locator('main').innerText(), /Қалдығы енгізілмеген шот: Долги/);
+await p.click('button:text-is("Қалдық енгізу")'); await p.fill('[aria-label="Долги: қазіргі қалдық"]', '-600'); await p.locator('[data-account="Долги"] button:text-is("Сақтау")').click();
+await p.click('button:text-is("Капитал")');
+const add = async (name, group, v) => { await p.fill('[aria-label="Атауы"]', name); await p.selectOption('[aria-label="Тобы"]', group); await p.fill('[aria-label="Бағасы"]', v); await p.click('[data-assetform] button:text-is("Қосу")'); };
+await add('Пәтер', 'property', '10 000 000'); await add('Кредит', 'credit', '1 000 000');
+// Bank 5000 − 1300 − 100 = 3600; Долги −600; 10 000 000 − 1 000 000
+assert.match(await p.locator('[data-networth]').innerText(), /9 003 000 ₸/);
+await p.click('button:text-is("Мақсат қою")'); t = await p.locator('[data-capgoal]').innerText(); assert.match(t, /50 000 000 ₸/); assert.match(t, /18\.0%/); assert.match(t, /40 997 000 ₸/);
+await p.clock.setFixedTime(new Date('2026-12-30T08:10:00Z')); await p.click('[data-asset="Пәтер"] button >> nth=0'); await p.fill('[aria-label="Пәтер: жаңа баға"]', '11 000 000'); await p.click('[data-asset="Пәтер"] button:text-is("Бағаны сақтау")');
+assert.match(await p.locator('[data-networth]').innerText(), /10 003 000 ₸/); await fits('капитал');
+await p.screenshot({ path: SHOTS + '/capital-test.png', fullPage: true });
+// депозит калькуляторы шоттарға әсер етпейді
+await p.click('main button:text-is("Тағы")'); await p.click('button:text-is("Депозит")'); await p.fill('[aria-label="Бастапқы салым, ₸"]', '1 000 000'); await p.fill('[aria-label="Жылдық мөлшерлеме, %"]', '12');
+await p.uncheck('text=Ай сайын толықтыру'); await p.uncheck('text=Капитализация (пайызға пайыз)'); await p.selectOption('[aria-label="Пайыз төленуі"]', '0'); await p.fill('[aria-label="Ашылу күні"]', '2027-01-01');
+assert.match(await p.locator('[data-depresult]').innerText(), /1 120 000 ₸/);
+assert.equal(await p.locator('[data-terms] tbody tr').count(), 5); assert.equal(await p.locator('[data-months] tbody tr').count(), 12);
+await p.click('button:text-is("Салыстыруға сақтау")'); await p.click('[aria-pressed] >> text="24 ай"'); await p.click('button:text-is("Салыстыруға сақтау")');
+assert.equal(await p.locator('[data-scenario]').count(), 2); await fits('депозит');
+await p.screenshot({ path: SHOTS + '/deposit-test.png', fullPage: true });
+await p.click('main button:text-is("Капитал")'); assert.match(await p.locator('[data-networth]').innerText(), /10 003 000 ₸/);
+await p.reload(); await p.waitForSelector('[data-capgoal]'); assert.match(await p.locator('[data-networth]').innerText(), /10 003 000 ₸/);
+assert.deepEqual(errs, []); console.log('✓ money'); await browser.close(); server.close();

@@ -88,6 +88,12 @@ export function put<K extends Kind>(kind: K, id: string, data: DataMap[K]) {
   write([{ id, kind, data, deleted: false, updatedAt: stamp(id), dirty: true }]);
   writeListeners.forEach((l) => l());
 }
+// көп жазбаны бір рет жазады (импорт)
+export function putMany<K extends Kind>(kind: K, rows: [string, DataMap[K]][]) {
+  if (!rows.length) return;
+  write(rows.map(([id, data]) => ({ id, kind, data, deleted: false, updatedAt: stamp(id), dirty: true })));
+  writeListeners.forEach((l) => l());
+}
 export function patch<K extends Kind>(kind: K, id: string, part: Partial<DataMap[K]>) {
   put(kind, id, { ...(get<K>(id) ?? DEFAULTS[kind]), ...part } as DataMap[K]);
 }

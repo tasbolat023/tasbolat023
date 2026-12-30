@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import SyncChip from './components/SyncChip';
-import { LayoutDashboard, NotebookText, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut } from 'lucide-react';
+import { LayoutDashboard, NotebookText, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet } from 'lucide-react';
+import MoneyPage from './pages/Money';
 import { useVersion, storageError } from './lib/store';
 import Dashboard from './pages/Dashboard';
 import License from './pages/License';
@@ -22,12 +23,12 @@ import Board from './trello/Board';
 import { zoneBoard } from './trello/actions';
 
 const NAV = [
-  ['dashboard', 'Басты бет', LayoutDashboard], ['reflect', 'Рефлексия', PenLine], ['kaizen', 'Kaizen Hour', Target], ['archive', 'Жалпы заметки', NotebookText],
+  ['dashboard', 'Басты бет', LayoutDashboard], ['money', 'Қаржы', Wallet], ['reflect', 'Рефлексия', PenLine], ['kaizen', 'Kaizen Hour', Target], ['archive', 'Жалпы заметки', NotebookText],
   ['goals', 'Мақсаттар', Flag], ['analytics', 'Архив және аналитика', BarChart3], ['settings', 'Баптаулар', Gear],
 ] as const;
 // Мәзірден уақытша алынған бөлімдер: деректері мен коды сақталған, кейін қайта жүйелеп қосамыз
 const HIDDEN = ['strategy', 'constitution', 'boards', 'calendar'];
-const MOBILE: [string, string][] = [['dashboard', 'Басты'], ['reflect', 'Рефлексия'], ['kaizen', 'Kaizen'], ['goals', 'Мақсаттар'], ['archive', 'Заметки']];
+const MOBILE: [string, string][] = [['dashboard', 'Басты'], ['reflect', 'Рефлексия'], ['kaizen', 'Kaizen'], ['goals', 'Мақсаттар'], ['money', 'Қаржы']];
 
 export default function App() {
   useVersion();
@@ -59,6 +60,7 @@ export default function App() {
       case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} sub={b} go={go} />;
       case 'goals': return <Goals key={a === 'tasks' ? 'tasks' : 'goals'} arg={a} go={go} />;
       case 'analytics': return <Analytics />;
+      case 'money': return <MoneyPage arg={a} go={go} />;
       case 'boards': return <Trello boardId={b} cardId={c} go={go} />;
       case 'settings': return a === 'license' || page === 'license' ? <License /> : a === 'habits' ? <Kaizen arg="quit" sub={b} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
       default: return <Dashboard go={go} />;

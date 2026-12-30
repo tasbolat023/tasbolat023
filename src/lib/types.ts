@@ -30,7 +30,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'], ['note', 'Толық жазбалар'],
 ] as const;
 
-export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark';
+export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -43,6 +43,14 @@ export interface StrategyVersion { section: string; date: string; title: string;
 export interface Node { text: string; x: number; y: number }
 export interface Edge { from: string; to: string }
 export interface Summary { period: string; text: string }
+export interface Category { name: string; type: string; icon: string; color: string }
+export interface Asset { name: string; group: string }
+export interface AssetValue { asset: string; date: string; value: number; at: number }
+export interface CapGoal { target: number }
+export interface Scenario { name: string; initial: number; rate: number; months: number; topup: number; topupDay: number; capitalize: boolean; every: number; start: string }
+// Қаржы: бір операция бір жазба; аударым кіріс те, шығыс та емес
+export interface Money { date: string; type: 'income' | 'expense' | 'transfer'; amount: number; category: string; account: string; toAccount: string; note: string; payee: string; source: string; created: number }
+export interface Account { name: string; kind: string; balance: number; balanceDate: string; balanceAt: number }
 // Жеке Конституция материалы және оның бұрынғы нұсқалары
 export interface Material { title: string; type: string; category: string; spheres: string[]; description: string; text: string; when: string; actions: string; forbidden: string; problem: string; goal: string; steps: string[]; result: string; conclusion: string; tags: string[]; links: string[]; createdAt: string; status: string; favorite: boolean; order: number; zone: string }
 // Пайдаланушы өзі ашқан тақта бөлімі
@@ -76,11 +84,18 @@ export interface HStudy { date: string; title: string; stage: number; status: st
 export interface HObs { studyId: string; at: string; fields: Record<string, string> }
 export interface HExp { studyId: string; date: string; fields: Record<string, string> }
 export interface HMark { studyId: string; date: string; fields: Record<string, string> }
-export interface DataMap { hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
+export interface DataMap { money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean }
 
 export const DEFAULTS: DataMap = {
+  category: { name: '', type: 'expense', icon: '', color: '' },
+  asset: { name: '', group: 'other' },
+  value: { asset: '', date: '', value: 0, at: 0 },
+  capgoal: { target: 0 },
+  scenario: { name: '', initial: 0, rate: 0, months: 12, topup: 0, topupDay: 1, capitalize: true, every: 1, start: '' },
+  money: { date: '', type: 'expense', amount: 0, category: '', account: '', toAccount: '', note: '', payee: '', source: '', created: 0 },
+  account: { name: '', kind: 'bank', balance: 0, balanceDate: '', balanceAt: 0 },
   entry: { date: '', type: 'Еркін заметка', text: '', fields: {} },
   session: { date: '', status: 'progress', minutes: 60, step: 0, fields: {}, digest: {} },
   algorithm: { title: '', category: '', fields: {}, date: '', sessionDate: null },

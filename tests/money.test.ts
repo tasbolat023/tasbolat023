@@ -1,0 +1,72 @@
+// Қаржы есептері: күтілген сандар формуладан бөлек есептеледі (жасанды деректер)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calcDeposit, type DepInput } from '../src/lib/deposit';
+import { snapshot, history, forecast, change, monthEnd } from '../src/lib/capital';
+import { balanceOf } from '../src/lib/money';
+
+const base: DepInput = { initial: 1_000_000, rate: 12, months: 12, topup: 0, topupDay: 1, capitalize: false, every: 0, start: '2027-01-01' };
+const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const kop = (n: number) => Math.round(n * 100) / 100;
+
+test('депозит: капитализациясыз бір жыл = дәл 12%', () => {
+  const r = calcDeposit(base);
+  assert.equal(r.interest, 120000); assert.equal(r.balance, 1120000); assert.equal(r.rows.length, 12); assert.equal(r.effective, 12);
+});
+test('депозит: ай сайынғы капитализация', () => {
+  let b = 1_000_000; for (const d of DAYS) b = kop(b + (b * 0.12 * d) / 365);
+  const r = calcDeposit({ ...base, capitalize: true, every: 1 });
+  assert.equal(r.balance, kop(b));
+  assert.equal(r.effective.toFixed(4), '12.6825');
+});
+test('депозит: толықтыру сол күннен пайыз алады', () => {
+  const r = calcDeposit({ ...base, initial: 0, topup: 100_000, topupDay: 2, every: 1 });
+  assert.equal(r.topups, 1_200_000);
+  // 2-күні түскен ақшаға сол айда бір күн кем пайыз
+  let exp = 0, body = 0; for (const d of DAYS) { exp = kop(exp + kop((body * 0.12 * 1) / 365 + ((body + 100_000) * 0.12 * (d - 1)) / 365)); body += 100_000; }
+  assert.equal(r.interest, exp);
+  assert.equal(r.balance, kop(1_200_000 + exp));
+});
+test('депозит: тоқсан сайын төлеу, мерзім толық бөлінбесе соңында төленеді', () => {
+  const r = calcDeposit({ ...base, months: 4, capitalize: true, every: 3 });
+  assert.deepEqual(r.rows.map((x) => x.interest > 0), [false, false, true, true]);
+});
+test('депозит: 31-і күні толықтыру қысқа айда соңғы күнге түседі', () => {
+  assert.equal(calcDeposit({ ...base, topup: 10, topupDay: 31 }).topups, 120);
+});
+
+const acc = (id: string, kind: string, balance: number, balanceDate = '2026-12-30') => ({ id, name: id, kind, balance, balanceDate, balanceAt: 1000 });
+const tx = (date: string, type: any, amount: number, account: string, toAccount = '', created = 1) => ({ id: date + type + amount + account, date, type, amount, account, toAccount, category: '', note: '', payee: '', source: '', created });
+
+test('қалдық: кері және алға есептеу, аударым капиталды өзгертпейді', () => {
+  const a = acc('k', 'bank', 1000), list = [tx('2026-11-10', 'income', 300, 'k'), tx('2026-12-05', 'expense', 100, 'k'), tx('2026-12-31', 'income', 50, 'k', '', 2000)];
+  assert.equal(balanceOf(a, list, '2026-10-31'), 800);
+  assert.equal(balanceOf(a, list, '2026-11-30'), 1100);
+  assert.equal(balanceOf(a, list, '2026-12-30'), 1000);
+  assert.equal(balanceOf(a, list, '2026-12-31'), 1050);
+  const two = [acc('k', 'bank', 1000), acc('d', 'deposit', 500)];
+  const move = [tx('2026-12-10', 'transfer', 400, 'k', 'd')];
+  assert.equal(snapshot(two, move, [], [], '2026-12-01').net, 1500);
+  assert.equal(snapshot(two, move, [], [], '2026-12-30').net, 1500);
+});
+test('капитал: актив − міндеттеме, теріс шот міндеттемеге, баға тарихы', () => {
+  const accounts = [acc('k', 'bank', 100.1), acc('c', 'cash', 200.2), acc('debt', 'debt', -50)];
+  const items = [{ id: 'car', name: 'Көлік', group: 'car' }, { id: 'cr', name: 'Кредит', group: 'credit' }];
+  const values = [{ id: '1', asset: 'car', date: '2026-10-01', value: 1000, at: 1 }, { id: '2', asset: 'car', date: '2026-12-01', value: 900, at: 2 }, { id: '3', asset: 'cr', date: '2026-11-15', value: 300, at: 3 }];
+  const s = snapshot(accounts, [], items, values, '2026-12-30');
+  assert.equal(s.A, 1200.3); assert.equal(s.L, 350); assert.equal(s.net, 850.3);
+  const h = history(accounts, [tx('2026-01-05', 'income', 1, 'x')], items, values, '2026-12-30');
+  assert.equal(h.from, '2026-11'); // кредиттің бағасы 11-айдан ғана белгілі
+  assert.deepEqual(h.points.map((p) => p.month), ['2026-11', '2026-12']);
+  assert.equal(change(h.points, '2025-12'), null);
+  assert.equal(monthEnd('2026-02'), '2026-02-28');
+});
+test('қалдығы жоқ шот болса тарих пен болжам шықпайды', () => {
+  assert.equal(history([acc('k', 'bank', 0, '')], [], [], [], '2026-12-30').points.length, 0);
+});
+test('мақсат болжамы: соңғы 12 айдың орташа өсімі', () => {
+  const points = Array.from({ length: 13 }, (_, i) => ({ month: i < 1 ? '2025-12' : `2026-${String(i).padStart(2, '0')}`, net: 1_000_000 + i * 500_000 }));
+  const f = forecast(points, 50_000_000, '2026-12-30')!;
+  assert.equal(f.growth, 6_000_000); assert.equal(f.pace, 500_000); assert.equal(f.left, 43_000_000); assert.equal(f.need, 86); assert.equal(f.when, '2034-02'); assert.equal(f.pct.toFixed(2), '14.00');
+  assert.equal(forecast(points.slice(-2), 50_000_000, '2026-12-30')!.need, null);
+});
