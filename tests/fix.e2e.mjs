@@ -63,6 +63,7 @@ await p.waitForSelector('[data-group="do"] [data-important="сынақ маңы�
 await p.screenshot({ path: SHOTS + '/goals-top.png' });
 // басты бетте қызыл тізім, проблема да санатта
 await p.goto(URL_ + '#/dashboard'); await p.waitForSelector('[data-urgent] >> text=сынақ маңызды мақсат'); await p.waitForSelector('[data-urgent] >> text=ескі сынақ проблема');
+await p.waitForSelector('[data-urgent] >> text=Жылдық мақсат');
 await p.screenshot({ path: SHOTS + '/urgent.png' });
 // ескі апталық/айлық архивтердің саны шектеледі
 await p.evaluate(async () => {

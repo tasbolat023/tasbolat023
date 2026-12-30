@@ -94,7 +94,7 @@ await page.getByRole('button', { name: 'Доска контроляға' }).clic
 await page.waitForSelector('text=Жаңа ереже не алгоритм жоқ');
 await page.keyboard.press('Escape');
 await page.evaluate(() => (location.hash = '/strategy'));
-await page.reload();
+await page.reload(); await page.locator('nav button').filter({ hasText: /^15\./ }).waitFor();
 assert.deepEqual((await page.locator('nav button').filter({ hasText: /^1[345]\./ }).allInnerTexts()).map((t) => t.replace(/^\d+\. /, '')), ['Бос тізім', 'Жоспар', 'Орындалуда']);
 await page.click('nav >> text=Жоспар');
 assert.equal(await page.locator('textarea[aria-label="Тармақ атауы"]').count(), 2);

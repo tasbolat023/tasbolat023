@@ -41,10 +41,14 @@ const Chips = ({ items, value, onPick }: { items: readonly string[]; value: stri
 export function HabitList({ go }: { go: Go }) {
   const studies = store.useList('hstudy'), d = useData();
   const [filter, setFilter] = useState('all'), [form, setForm] = useState(false);
+  const [pick, setPick] = useState<string[] | null>(null); // null: белгілеу режимі өшірулі
   const last = (s: S) => [s.date, ...of(d.obs, s.id).map((o) => o.at.slice(0, 10)), ...of(d.exps, s.id).map((o) => o.date), ...of(d.marks, s.id).map((o) => o.date)].sort().at(-1)!;
   const eff = (s: S) => ({ ...s, stage: stageOf(s, done(s, of(d.obs, s.id), of(d.exps, s.id), of(d.marks, s.id))) });
   const many = studies.length > 3;
   const list = studies.map(eff).filter((s) => passes(s, many ? filter : 'all')).sort((a, b) => last(b).localeCompare(last(a)));
+  // бақылаулары, эксперименттері, белгілері бірге себетке түседі; қайтарғанда бірге қайтады
+  const drop = (id: string) => { [...of(d.obs, id), ...of(d.exps, id), ...of(d.marks, id)].forEach((x) => store.remove(x.id)); store.remove(id); };
+  const chosen = list.filter((s) => pick?.includes(s.id)), all = list.length > 0 && chosen.length === list.length;
   return (
     <>
       <div>
@@ -52,7 +56,14 @@ export function HabitList({ go }: { go: Go }) {
         <p className="text-sm font-semibold text-accent">Түсіну → Зерттеу → Эксперимент → Өзгерту → Бекіту</p>
         <p className="muted">Әдеттерді жай ғана бақылама. Олардың қалай жұмыс істейтінін түсін және өзгерту механизмін қалыптастыр.</p>
       </div>
-      <button className="btn primary self-start" onClick={() => setForm(!form)}><Plus size={16} />Жаңа әдетті зерттеу</button>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn primary" onClick={() => setForm(!form)}><Plus size={16} />Жаңа әдетті зерттеу</button>
+        {studies.length > 0 && <button className="btn" aria-pressed={!!pick} onClick={() => setPick(pick ? null : [])}>{pick ? 'Бас тарту' : 'Таңдау'}</button>}
+      </div>
+      {pick && list.length > 0 && <div className="row flex-wrap justify-between gap-2 bg-soft" data-pickbar>
+        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-5 w-5 shrink-0" checked={all} onChange={() => setPick(all ? [] : list.map((s) => s.id))} />Барлығын белгілеу</label>
+        {chosen.length > 0 && <DeleteButton key={chosen.map((s) => s.id).join()} label={`Өшіру (${chosen.length})`} confirm={`Растау: ${chosen.length} зерттеуді өшіру`} onDelete={() => { chosen.forEach((s) => drop(s.id)); setPick(null); }} />}
+      </div>}
       {form && <NewStudy go={go} onCancel={() => setForm(false)} />}
       {many && <>
         <Tabs value={filter} onChange={setFilter} items={FILTERS} />
@@ -60,10 +71,10 @@ export function HabitList({ go }: { go: Go }) {
       {!list.length && <Empty>{studies.length ? 'Бұл сүзгіде зерттеу жоқ.' : 'Әзірге зерттеу жоқ.'}</Empty>}
       {list.map((s) => { const pct = progress(s, done(s, of(d.obs, s.id), of(d.exps, s.id), of(d.marks, s.id))); return (
         <div key={s.id} className="card !gap-2" data-study={s.title}>
-          <div className="flex items-start justify-between gap-2"><b className="min-w-0 break-words">{s.title}</b><span className={'chip shrink-0' + (s.status === 'done' ? ' !bg-ok-soft !text-ok' : '')}>{s.status === 'done' ? 'Аяқталған' : STAGES[s.stage - 1]}</span></div>
+          <div className="flex items-start justify-between gap-2"><label className="flex min-w-0 items-start gap-2">{pick && <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" aria-label={'Таңдау: ' + s.title} checked={pick.includes(s.id)} onChange={() => setPick(pick.includes(s.id) ? pick.filter((x) => x !== s.id) : [...pick, s.id])} />}<b className="min-w-0 break-words">{s.title}</b></label><span className={'chip shrink-0' + (s.status === 'done' ? ' !bg-ok-soft !text-ok' : '')}>{s.status === 'done' ? 'Аяқталған' : STAGES[s.stage - 1]}</span></div>
           <p className="text-xs text-mute">Басталуы: {shortDate(s.date)} · Соңғы жазба: {shortDate(last(s))}</p>
           <div className="flex items-center gap-2 text-sm tabular-nums"><div className="min-w-0 flex-1"><Bar pct={pct} label={s.title} /></div>{pct}%</div>
-          <button className="btn self-start" onClick={() => go('habits/research/' + s.id)}>Зерттеуді жалғастыру</button>
+          {!pick && <div className="flex flex-wrap justify-between gap-2"><button className="btn" onClick={() => go('habits/research/' + s.id)}>Зерттеуді жалғастыру</button><DeleteButton label="Өшіру" onDelete={() => drop(s.id)} /></div>}
         </div>
       ); })}
     </>

@@ -69,6 +69,17 @@ await page.goto(URL_ + '#/habits/analysis'); await page.waitForSelector('text=Ә
 await page.goto(URL_ + '#/habits/research'); await btn('Жаңа әдетті зерттеу'); await page.fill('#hs-title', 'Кешкі телефон'); await exact('Бастау');
 await page.click('[role=tab][aria-label="Жаңа жоспар"]'); await page.fill('#hp-signal', 'басқа'); await page.fill('#hp-action', 'басқа'); await exact('Алгоритмдерге сақтау'); await page.waitForSelector('text=Алгоритмдерге сақталды.');
 await page.goto(URL_ + '#/kaizen'); await exact('Алгоритмдер'); await page.waitForSelector('button:has-text("Қалай өзгерту: Кешкі телефон (2)")'); ok('аттас зерттеулер бөлек алгоритм алады');
+// тізімнен өшіру, бірнешеуін таңдап өшіру, себеттен жазбаларымен қайтару
+await page.goto(URL_ + '#/habits/research'); await page.waitForSelector('[data-study]');
+await page.waitForTimeout(5500); // бұрын өшірілген жеке бақылау зерттеумен бірге қайтпауы үшін
+const total = await page.locator('[data-study]').count(), first = page.locator('[data-study]').first();
+await first.locator('button:text-is("Өшіру")').click(); assert.equal(await page.locator('[data-study]').count(), total, 'бір басқанда өшпейді');
+await first.locator('button:has-text("Растау")').click(); await page.waitForFunction((n) => document.querySelectorAll('[data-study]').length === n, total - 1);
+await exact('Таңдау'); await page.locator('[data-study] input[type=checkbox]').first().check(); await page.waitForSelector('button:text-is("Өшіру (1)")'); await shot('pick');
+await page.locator('[data-pickbar] input').check(); await page.click(`button:text-is("Өшіру (${total - 1})")`); await page.click('[data-pickbar] button:has-text("Растау")');
+await page.waitForSelector('text=Әзірге зерттеу жоқ.'); ok('таңдап өшіру');
+await page.goto(URL_ + '#/settings'); await page.locator('[data-trash^="hstudy:"]').last().locator('button').click();
+await page.goto(URL_ + '#/habits/research'); await page.click('button:text-is("Зерттеуді жалғастыру")'); await step('Бақылау'); assert.equal(await page.locator('[data-obs]').count(), 3); ok('себеттен жазбаларымен қайтады');
 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'көлденең айналдыру жоқ');
 assert.deepEqual(errors, []); ok('консоль қатесіз');
 await browser.close(); server.close();
