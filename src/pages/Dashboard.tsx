@@ -50,6 +50,14 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
     <>
       <Head title={longDate(today)} sub={`${WEEKDAYS[weekday(today)]} · жылдың ${y.passed}-күні`} />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="md:col-span-2">
+          <Card title="Бүгін" action={more('goals/tasks')}>
+            {oldDay.map((g) => <label key={g.id} className="row"><input type="checkbox" className="h-5 w-5 shrink-0" checked={false} onChange={() => patch('goal', g.id, { status: 'done' })} /><span className="min-w-0 flex-1 truncate">{g.title}</span></label>)}
+            {now.map(action)}
+            {!now.length && !oldDay.length && <Empty>Бүгінге әрекет жоқ.</Empty>}
+            {later.length > 0 && <><b className="text-sm text-mute">Алда</b>{later.map(action)}</>}
+          </Card>
+        </div>
         <Card title={`${parse(today).y} жыл`}>
           <div className="big-num">{y.left}<small>күн жыл соңына дейін қалды</small></div>
           <Bar pct={y.pct} label="Жыл прогресі" /><Pct pct={y.pct} />
@@ -67,12 +75,6 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
         </Card>
         <Card title={`${quarter}-цикл мақсаттары`} action={more('cycle/' + quarter)}>
           {qGoals.length ? goalList(qGoals) : <Empty>Тоқсандық мақсат әлі жоқ. Цикл {shortDate(cy[quarter - 1].start)} басталады.</Empty>}
-        </Card>
-        <Card title="Бүгін" action={more('goals/tasks')}>
-          {oldDay.map((g) => <label key={g.id} className="row"><input type="checkbox" className="h-5 w-5 shrink-0" checked={false} onChange={() => patch('goal', g.id, { status: 'done' })} /><span className="min-w-0 flex-1 truncate">{g.title}</span></label>)}
-          {now.map(action)}
-          {!now.length && !oldDay.length && <Empty>Бүгінге әрекет жоқ.</Empty>}
-          {later.length > 0 && <><b className="text-sm text-mute">Алда</b>{later.map(action)}</>}
         </Card>
       </div>
     </>
