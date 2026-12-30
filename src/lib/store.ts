@@ -2,6 +2,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { DEFAULTS, normalize, type DataMap, type Kind, type Rec } from './types';
 import { keepVersions } from './versions';
+import { todayKZ } from './dates';
 
 const DB = 'tasbolat-os', TABLE = 'records', SNAP = 'snapshots';
 let db: IDBDatabase | null = null;
@@ -79,6 +80,11 @@ export function get<K extends Kind>(id: string): DataMap[K] | undefined {
 export function put<K extends Kind>(kind: K, id: string, data: DataMap[K]) {
   const old = map.get(id);
   if (old?.deleted && old.data) keepVersions([old]); // себеттегі нұсқа жоғалмасын
+  // іс белгіленген күнін сақтаймыз: «Орындалды» бөлімі соған қарайды
+  if (kind === 'task' && old?.data) {
+    const was = old.data as DataMap['task'], next = data as DataMap['task'];
+    data = { ...next, doneAt: next.done ? (was.done ? was.doneAt ?? '' : todayKZ()) : '' } as DataMap[K];
+  }
   write([{ id, kind, data, deleted: false, updatedAt: stamp(id), dirty: true }]);
   writeListeners.forEach((l) => l());
 }

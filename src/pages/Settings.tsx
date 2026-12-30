@@ -9,7 +9,7 @@ import { todayKZ, isDate } from '../lib/dates';
 import { Card, Head, Tabs, DeleteButton } from '../components/ui';
 import { Safety } from '../components/Safety';
 import BackupCard, { HistoryCard } from '../components/BackupCard';
-import { isEncrypted, decrypt } from '../lib/protect';
+import { isEncrypted, decrypt, setStatus } from '../lib/protect';
 import schema from '../../supabase/schema.sql?raw';
 
 export default function Settings({ theme, setTheme, go }: { theme: string; setTheme: (t: string) => void; go: (p: string) => void }) {
@@ -34,6 +34,7 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
         const d = await claude.use('downloads');
         if (!d) return setMsg('Бұл жерде файл сақталмайды. «Көшіру» батырмасын пайдаланыңыз.');
         await d.save({ filename: `tasbolat-${todayKZ()}.json`, data: exportJSON() });
+        setStatus({ downloaded: Date.now() });
         return setMsg('Көшірме сақталды.');
       } catch { return setMsg('Файл сақталмады. «Көшіру» батырмасын пайдаланыңыз.'); }
     }
@@ -42,6 +43,7 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
     a.download = `tasbolat-${todayKZ()}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    setStatus({ downloaded: Date.now() });
     setMsg('Көшірме файлы жүктелуге берілді.');
   };
   const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {

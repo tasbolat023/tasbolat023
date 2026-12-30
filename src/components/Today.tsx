@@ -9,8 +9,8 @@ export function TodayList({ today }: { today: string }) {
   const tasks = store.useList('task'), goals = store.useList('goal');
   const [text, setText] = useState(''), [open, setOpen] = useState(''), [msg, setMsg] = useState(''), [armed, arm] = useState('');
   useEffect(() => { if (!armed) return; const x = setTimeout(() => arm(''), 3000); return () => clearTimeout(x); }, [armed]);
-  // ашық (бүгін не мерзімі өткен) + бүгін белгіленгендер
-  const list = tasks.filter((t) => t.due && (t.due === today || (!t.done && t.due < today))).sort((a, b) => Number(a.done) - Number(b.done) || a.due.localeCompare(b.due));
+  // ашық (бүгін не мерзімі өткен) + бүгін белгіленгендер (мерзімі өткені де «Орындалдыға» түседі)
+  const list = tasks.filter((t) => (t.done ? t.due === today || t.doneAt === today : !!t.due && t.due <= today)).sort((a, b) => Number(a.done) - Number(b.done) || a.due.localeCompare(b.due));
   const line = (t: Task) => t.title + (t.done ? ' ✅' : '') + (t.note?.trim() ? '\n   ' + t.note.trim().replace(/\n/g, '\n   ') : '');
   const copy = async (s: string) => { try { await navigator.clipboard.writeText(s); setMsg('Көшірілді.'); } catch { setMsg('Көшіру мүмкін болмады.'); } };
   const add = (e: React.FormEvent) => {
@@ -37,7 +37,7 @@ export function TodayList({ today }: { today: string }) {
               <span className="min-w-0 flex-1 break-words">
                 <span className={t.done ? 'text-mute line-through' : ''}>{t.title}</span>
                 {goal && <span className="block truncate text-xs text-mute">↑ {goal.title}</span>}
-                {t.due < today && <span className="block text-xs text-bad">{shortDate(t.due)}</span>}
+                {t.due && t.due < today && <span className="block text-xs text-bad">{shortDate(t.due)}</span>}
               </span>
               <button type="button" className="btn shrink-0 !px-2" aria-label="Комментарий" aria-expanded={show} onClick={() => setOpen(show ? '' : t.id)}><MessageSquare size={16} /></button>
               <button type="button" className="btn shrink-0 !px-2" aria-label="Пунктты көшіру" onClick={() => void copy(line(t))}><Copy size={16} /></button>

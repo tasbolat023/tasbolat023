@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { useList, patch } from '../lib/store';
+import { useList, patch, allRecords } from '../lib/store';
+import { status } from '../lib/protect';
 import { longDate, shortDate, yearStats, parse, cycles, WEEKDAYS, weekday } from '../lib/dates';
 import { progressOf, average } from '../lib/stats';
 import { TaskList } from './Goals';
@@ -46,11 +47,14 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
       </div>
     );
   });
+  // телефоннан тыс (файлға) көшірме аптадан ескірсе, еске салу
+  const stale = Date.now() - status().downloaded > 7 * 86400_000 && allRecords().some((r) => !r.deleted);
   const more = (to: string) => <button className="text-sm font-semibold text-accent" onClick={() => go(to)} aria-label="Ашу"><ArrowRight size={18} /></button>;
   return (
     <>
       <Head title={longDate(today)} sub={`${WEEKDAYS[weekday(today)]} · жылдың ${y.passed}-күні`} />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {stale && <button className="row justify-between gap-3 text-left text-sm font-semibold text-bad md:col-span-2" data-backup-warn onClick={() => go('settings')}><span>Көшірме файлы 7 күннен бері алынбады.</span><span className="shrink-0 text-accent">Алу →</span></button>}
         <div className="md:col-span-2">
           <Card title="Бүгін" action={more('goals/tasks')}>
             {oldDay.map((g) => <label key={g.id} className="row"><input type="checkbox" className="h-5 w-5 shrink-0" checked={false} onChange={() => patch('goal', g.id, { status: 'done' })} /><span className="min-w-0 flex-1 truncate">{g.title}</span></label>)}

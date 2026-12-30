@@ -236,6 +236,7 @@ export default function Goals({ arg, go }: { arg?: string; go: (p: string) => vo
   const [year, setYear] = useState(2027);
   const [form, setForm] = useState(false);
   const selected = goals.find((g) => g.id === arg);
+  const personal = tasks.filter((t) => !t.goalId);
   const list = goals.filter((g) => g.level === tab && g.year === year).sort((a, b) => byTime(a, b) || a.title.localeCompare(b.title));
   return (
     <>
@@ -248,9 +249,9 @@ export default function Goals({ arg, go }: { arg?: string; go: (p: string) => vo
       {tab !== 'day' ? <GoalBoard key={tab + year} level={tab} year={year} go={go} /> : (
         <>
           <Card title="Күнделікті әрекеттер"><TaskList tasks={tasks.filter((t) => !t.done)} showGoal />
-            {tasks.length > 0 && <div className="flex flex-col gap-1 border-t border-line pt-3">
-              <div className="self-start"><DeleteButton label={`Бәрін өшіру (${tasks.length})`} confirm={`Растау: ${tasks.length} тапсырманы өшіру`} onDelete={() => tasks.forEach((t) => store.remove(t.id))} /></div>
-              <p className="muted text-sm">Мақсаттардың чек-листтері мен проблемалардың пункттері де өшеді. Өшірілгендер «Баптаулар → Себет» ішінде сақталады.</p>
+            {personal.length > 0 && <div className="flex flex-col gap-1 border-t border-line pt-3">
+              <div className="self-start"><DeleteButton label={`Жеке істерді өшіру (${personal.length})`} confirm={`Растау: ${personal.length} жеке істі өшіру`} onDelete={() => personal.forEach((t) => store.remove(t.id))} /></div>
+              <p className="muted text-sm">Тек мақсатқа байланбаған істер өшеді. Мақсаттар мен проблемалардың пункттері қалады. Өшірілгендер «Баптаулар → Себет» ішінде сақталады.</p>
             </div>}
           </Card>
           {list.some((g) => g.status !== 'done') && <Card title="Бұрынғы күндік мақсаттар">{list.filter((g) => g.status !== 'done').map((g) => <CheckRow key={g.id} g={g} go={go} />)}</Card>}
