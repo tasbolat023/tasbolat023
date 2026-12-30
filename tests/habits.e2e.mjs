@@ -22,8 +22,8 @@ const shot = (n) => page.screenshot({ path: `${SHOTS}/habit-${n}.png` });
 
 await page.goto(URL_ + '#/kaizen'); await page.waitForSelector('h1');
 const tabs = await page.locator('main button[aria-pressed]').allInnerTexts();
-assert.deepEqual(tabs.slice(0, 8), ['Басты', 'Нәтижелер', 'Доска', 'Проблемалар', 'Оптимизация', 'Әдеттер', 'Алгоритмдер', 'Аналитика']);
-await page.click('main button:text-is("Әдеттер")'); await btn('Жаңа әдетті зерттеу');
+assert.deepEqual(tabs.slice(0, 7), ['Басты', 'Нәтижелер', 'Доска', 'Проблемалар', 'Оптимизация', 'Алгоритмдер', 'Аналитика']);
+await page.goto(URL_ + '#/habits/research'); await btn('Жаңа әдетті зерттеу');
 await page.fill('#hs-title', 'Кешкі телефон'); await page.fill('#hs-behavior', 'Ұйықтар алдында телефон қараймын'); await exact('Бастау');
 await page.waitForSelector('text=1-кезең: Бақылау'); ok('зерттеу құрылды, навигация реті дұрыс');
 
@@ -51,7 +51,7 @@ await btn('Келесі кезең');
 assert.equal(await page.locator('#hp-signal').inputValue(), 'кеште шаршағанда');
 await page.fill('#hp-action', 'телефонды басқа бөлмеге қоямын'); await page.fill('#hp-reward', 'демалу'); await exact('Алгоритмдерге сақтау'); await page.waitForSelector('text=Алгоритмдерге сақталды.');
 await exact('Алгоритмді жаңарту'); await page.waitForSelector('text=Алгоритм жаңартылды.');
-await page.goto(URL_ + '#/kaizen'); await exact('Алгоритмдер'); await page.click('button:has-text("Қалай өзгерту: Кешкі телефон")'); await page.screenshot({ path: `${SHOTS}/habit-alg.png` }); await page.goto(URL_ + '#/kaizen/habits'); await page.click('button:text-is("Зерттеуді жалғастыру")');
+await page.goto(URL_ + '#/kaizen'); await exact('Алгоритмдер'); await page.click('button:has-text("Қалай өзгерту: Кешкі телефон")'); await page.screenshot({ path: `${SHOTS}/habit-alg.png` }); await page.goto(URL_ + '#/habits/research'); await page.click('button:text-is("Зерттеуді жалғастыру")');
 await page.click('[role=tab][aria-label="Жаңа жоспар"]');
 await btn('Жаңа нұсқа жасау'); await page.waitForSelector('text=Жоспар (2-нұсқа)'); ok('жоспар, алгоритм, нұсқа');
 await btn('Келесі кезең');
@@ -60,13 +60,13 @@ assert.equal(await page.locator('[data-mark]').count(), 2); await page.waitForSe
 await step('Сигналды анықтау'); await page.click('summary:text-is("Динамика")'); await page.waitForSelector('[role=img][aria-label^="Әдет жиілігі"]'); await shot('6-stats');
 await page.reload(); await page.waitForSelector('text=Кешкі телефон');
 await step('Бақылау'); assert.equal(await page.locator('[data-obs]').count(), 3); ok('қайта жүктегенде сақталған');
-await exact('Алгоритмдер'); await page.waitForSelector('section[aria-label="Алгоритмдер"]'); assert.equal(await page.locator('section[aria-label="Алгоритмдер"] button:has-text("Қалай өзгерту: Кешкі телефон")').count(), 1); ok('алгоритм дубликатсыз');
-await page.click('main button:text-is("Әдеттер")'); await page.waitForSelector('[data-study]'); assert.match(await page.innerText('[data-study]'), /100%/); await shot('0-list');
-await exact('Проблемалар'); await page.fill('[aria-label="Жаңа проблема"]', 'Кеш ұйықтау'); await page.press('[aria-label="Жаңа проблема"]', 'Enter');
+await page.goto(URL_ + '#/kaizen'); await exact('Алгоритмдер'); await page.waitForSelector('section[aria-label="Алгоритмдер"]'); assert.equal(await page.locator('section[aria-label="Алгоритмдер"] button:has-text("Қалай өзгерту: Кешкі телефон")').count(), 1); ok('алгоритм дубликатсыз');
+await page.goto(URL_ + '#/habits/research'); await page.waitForSelector('[data-study]'); assert.match(await page.innerText('[data-study]'), /100%/); await shot('0-list');
+await page.goto(URL_ + '#/kaizen/problems'); await page.fill('[aria-label="Жаңа проблема"]', 'Кеш ұйықтау'); await page.press('[aria-label="Жаңа проблема"]', 'Enter');
 await page.click('[data-problem="Кеш ұйықтау"]'); await btn('Әдет ретінде зерттеу'); await page.waitForSelector('text=1-кезең'); ok('проблемадан зерттеу');
-await page.goto(URL_ + '#/kaizen/stats'); await page.waitForSelector('text=Әдеттерді зерттеу'); ok('жалпы аналитика');
+await page.goto(URL_ + '#/habits/analysis'); await page.waitForSelector('text=Әдеттерді зерттеу'); ok('жалпы аналитика');
 // аттас екінші зерттеу бірінші алгоритмге тиіспейді
-await page.goto(URL_ + '#/kaizen/habits'); await btn('Жаңа әдетті зерттеу'); await page.fill('#hs-title', 'Кешкі телефон'); await exact('Бастау');
+await page.goto(URL_ + '#/habits/research'); await btn('Жаңа әдетті зерттеу'); await page.fill('#hs-title', 'Кешкі телефон'); await exact('Бастау');
 await page.click('[role=tab][aria-label="Жаңа жоспар"]'); await page.fill('#hp-signal', 'басқа'); await page.fill('#hp-action', 'басқа'); await exact('Алгоритмдерге сақтау'); await page.waitForSelector('text=Алгоритмдерге сақталды.');
 await page.goto(URL_ + '#/kaizen'); await exact('Алгоритмдер'); await page.waitForSelector('button:has-text("Қалай өзгерту: Кешкі телефон (2)")'); ok('аттас зерттеулер бөлек алгоритм алады');
 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'көлденең айналдыру жоқ');

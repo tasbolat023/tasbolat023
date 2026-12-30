@@ -11,7 +11,7 @@ export function ResearchButton({ source, title, behavior }: { source: string; ti
     <button type="button" className="btn self-start" onClick={() => {
       let id = found?.id;
       if (!id) { id = store.newId('hstudy'); store.put('hstudy', id, { ...DEFAULTS.hstudy, date: todayKZ(), title: title.trim() || 'Жаңа зерттеу', fields: { behavior, source } }); }
-      location.hash = '/kaizen/habits/' + id;
+      location.hash = '/habits/research/' + id;
     }}><Search size={16} />{found ? 'Зерттеуді ашу' : 'Әдет ретінде зерттеу'}</button>
   );
 }

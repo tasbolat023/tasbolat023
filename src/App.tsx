@@ -44,7 +44,9 @@ export default function App() {
   }, [theme]);
   const [page = 'dashboard', a, b, c] = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   const go = (p: string) => { setMenu(false); location.hash = '/' + (p === 'boards' ? 'settings/trello' : p); };
-  const section = page === 'boards' || (page === 'settings' && a === 'trello') ? 'boards' : page === 'cycle' ? 'goals' : page === 'board' ? 'constitution' : page === 'license' ? 'settings' : NAV.some((n) => n[0] === page) || HIDDEN.includes(page) ? page : 'dashboard';
+  // ескі сілтемелер: Kaizen ішіндегі әдеттер енді «Әдеттер» бөлімінде
+  const oldHabit = page === 'kaizen' && (a === 'habits' || a === 'quit');
+  const section = oldHabit ? 'habits' : page === 'boards' || (page === 'settings' && a === 'trello') ? 'boards' : page === 'cycle' ? 'goals' : page === 'board' ? 'constitution' : page === 'license' ? 'settings' : NAV.some((n) => n[0] === page) || HIDDEN.includes(page) ? page : 'dashboard';
   useEffect(() => { window.scrollTo(0, 0); }, [section, section === 'settings' || section === 'constitution' ? a : '', b]);
   const view = () => {
     if (page === 'cycle') return <CyclePage key={hash} q={Math.min(4, Math.max(1, Number(a) || 1))} year={Number(b) || 2027} rest={c === 'rest'} go={go} />;
@@ -61,10 +63,10 @@ export default function App() {
       case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} sub={b} go={go} />;
       case 'goals': return <Goals key={a === 'tasks' ? 'tasks' : 'goals'} arg={a} go={go} />;
       case 'analytics': return <Analytics />;
-      case 'habits': return <HabitsPage />;
+      case 'habits': return oldHabit ? <HabitsPage arg={a === 'quit' ? 'quit' : 'research'} sub={b} go={go} /> : <HabitsPage arg={a} sub={b} go={go} />;
       case 'money': return <MoneyPage arg={a} go={go} />;
       case 'boards': return <Trello boardId={b} cardId={c} go={go} />;
-      case 'settings': return a === 'license' || page === 'license' ? <License /> : a === 'habits' ? <Kaizen arg="quit" sub={b} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
+      case 'settings': return a === 'license' || page === 'license' ? <License /> : a === 'habits' ? <HabitsPage arg="quit" sub={b} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
       default: return <Dashboard go={go} />;
     }
   };

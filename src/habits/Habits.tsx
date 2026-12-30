@@ -63,7 +63,7 @@ export function HabitList({ go }: { go: Go }) {
           <div className="flex items-start justify-between gap-2"><b className="min-w-0 break-words">{s.title}</b><span className={'chip shrink-0' + (s.status === 'done' ? ' !bg-ok-soft !text-ok' : '')}>{s.status === 'done' ? 'Аяқталған' : STAGES[s.stage - 1]}</span></div>
           <p className="text-xs text-mute">Басталуы: {shortDate(s.date)} · Соңғы жазба: {shortDate(last(s))}</p>
           <div className="flex items-center gap-2 text-sm tabular-nums"><div className="min-w-0 flex-1"><Bar pct={pct} label={s.title} /></div>{pct}%</div>
-          <button className="btn self-start" onClick={() => go('kaizen/habits/' + s.id)}>Зерттеуді жалғастыру</button>
+          <button className="btn self-start" onClick={() => go('habits/research/' + s.id)}>Зерттеуді жалғастыру</button>
         </div>
       ); })}
     </>
@@ -75,7 +75,7 @@ const OLD_START: [string, string][] = [['now', 'Қазір ол қалай кө�
 function NewStudy({ go, onCancel }: { go: Go; onCancel: () => void }) {
   const [title, setTitle] = useState(''), [f, setF] = useState<Record<string, string>>({});
   return (
-    <form className="card" onSubmit={(e) => { e.preventDefault(); if (!title.trim()) return; const id = store.newId('hstudy'); store.put('hstudy', id, { ...DEFAULTS.hstudy, date: todayKZ(), title: title.trim(), fields: f }); go('kaizen/habits/' + id); }}>
+    <form className="card" onSubmit={(e) => { e.preventDefault(); if (!title.trim()) return; const id = store.newId('hstudy'); store.put('hstudy', id, { ...DEFAULTS.hstudy, date: todayKZ(), title: title.trim(), fields: f }); go('habits/research/' + id); }}>
       <label className="lbl">Әдеттің атауы<input id="hs-title" className="input" required autoFocus value={title} onChange={(e) => setTitle(e.target.value)} /></label>
       {START.map(([k, l]) => <Text key={k} id={'hs-' + k} label={l} value={f[k] ?? ''} onChange={(v) => setF({ ...f, [k]: v })} />)}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={f.food === '1'} onChange={(e) => setF({ ...f, food: e.target.checked ? '1' : '' })} />Тамақтануға байланысты әдет</label>
@@ -88,7 +88,7 @@ function NewStudy({ go, onCancel }: { go: Go; onCancel: () => void }) {
 export function Study({ id, go }: { id: string; go: Go }) {
   const s = store.useRec<'hstudy'>(id), d = useData();
   const [picked, setView] = useState<number | null>(null);
-  if (!s) return <><Empty>Зерттеу табылмады.</Empty><button className="btn self-start" onClick={() => go('kaizen/habits')}>Тізімге оралу</button></>;
+  if (!s) return <><Empty>Зерттеу табылмады.</Empty><button className="btn self-start" onClick={() => go('habits/research')}>Тізімге оралу</button></>;
   const study = { ...s, id }, obs = of(d.obs, id).sort((a, b) => b.at.localeCompare(a.at)), exps = of(d.exps, id).sort((a, b) => b.date.localeCompare(a.date)), marks = of(d.marks, id).sort((a, b) => b.date.localeCompare(a.date));
   const flags = done(s, obs, exps, marks);
   const view = picked ?? stageOf(s, flags);
@@ -97,7 +97,7 @@ export function Study({ id, go }: { id: string; go: Go }) {
   const next = (n: number) => { patch({ stage: Math.max(s.stage, n) }); setView(n); window.scrollTo(0, 0); };
   return (
     <>
-      <button className="btn self-start" onClick={() => go('kaizen/habits')}>← Барлық әдеттер</button>
+      <button className="btn self-start" onClick={() => go('habits/research')}>← Барлық әдеттер</button>
       <div><h2 className="break-words text-lg font-bold">{s.title}</h2>{s.fields.behavior && <p className="muted whitespace-pre-wrap break-words">{s.fields.behavior}</p>}</div>
       <Quick s={study} />
       <div className="grid grid-cols-5 gap-1" role="tablist" aria-label="Кезеңдер">
@@ -122,7 +122,7 @@ export function Study({ id, go }: { id: string; go: Go }) {
           <label className="flex items-center gap-2 text-sm"><input id="hs-food" type="checkbox" className="h-5 w-5" checked={s.fields.food === '1'} onChange={(e) => setF('food', e.target.checked ? '1' : '')} />Тамақтануға байланысты әдет</label>
           <div className="flex flex-wrap gap-2">
             <button className="btn" onClick={() => patch({ status: s.status === 'done' ? 'active' : 'done' })}>{s.status === 'done' ? 'Қайта ашу' : 'Зерттеуді аяқтау'}</button>
-            <DeleteButton label="Зерттеуді өшіру" onDelete={() => { [...obs, ...exps, ...marks].forEach((x) => store.remove(x.id)); store.remove(id); go('kaizen/habits'); }} />
+            <DeleteButton label="Зерттеуді өшіру" onDelete={() => { [...obs, ...exps, ...marks].forEach((x) => store.remove(x.id)); store.remove(id); go('habits/research'); }} />
           </div>
         </div>
       </details>

@@ -7,6 +7,8 @@ import { periodOf } from '../lib/period';
 import { NEXT, STATUS_NAME, bestStreak, parseWayOfLife, stats, streak, type Imported, type Marks, type Status } from '../lib/track';
 import { Card, Head, Tabs, Empty, Stat, Stepper, DeleteButton, useToday } from '../components/ui';
 import { Analysis } from './Analysis';
+import { HabitList, Study, HabitSummary } from './Habits';
+import QuitPage from '../pages/Quit';
 
 type Item = { id: string; title: string; negative: boolean; order: number; archived: boolean };
 const DAYS = ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'];
@@ -211,14 +213,19 @@ export function TodayHabits({ go }: { go: () => void }) {
   );
 }
 
-export default function HabitsPage() {
+const TABS: [string, string][] = [['day', 'Күнделікті'], ['analysis', 'Анализ'], ['research', 'Зерттеу'], ['quit', 'Зиянды']];
+
+export default function HabitsPage({ arg, sub, go }: { arg?: string; sub?: string; go: (p: string) => void }) {
   const { items, by } = useTracker();
-  const [tab, setTab] = useState('day');
+  const tab = TABS.some((t) => t[0] === arg) ? arg! : 'day';
   return (
     <>
       <Head title="Әдеттер" />
-      <Tabs value={tab} onChange={setTab} items={[['day', 'Күнделікті'], ['analysis', 'Анализ']]} />
-      {tab === 'day' ? <Tracker /> : <Analysis items={items.filter((x) => !x.archived)} by={by} />}
+      <Tabs value={tab} onChange={(t) => go(t === 'day' ? 'habits' : 'habits/' + t)} items={TABS} />
+      {tab === 'day' && <Tracker />}
+      {tab === 'analysis' && <><Analysis items={items.filter((x) => !x.archived)} by={by} /><HabitSummary /></>}
+      {tab === 'research' && (sub ? <Study key={sub} id={sub} go={go} /> : <HabitList go={go} />)}
+      {tab === 'quit' && <QuitPage key={sub ?? ''} id={sub} go={go} />}
     </>
   );
 }

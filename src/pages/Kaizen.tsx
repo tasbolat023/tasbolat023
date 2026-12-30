@@ -10,8 +10,6 @@ import { range, spanLabel } from '../reflect/stats';
 import Analytics from '../kaizen/Analytics';
 import Results, { DayCards, useEntries } from '../kaizen/Results';
 import { Choose, ImproveList, ImproveSession } from '../kaizen/Improve';
-import { HabitList, Study, HabitSummary } from '../habits/Habits';
-import QuitPage from './Quit';
 import { WorkBoard } from '../kaizen/WorkBoard';
 import { CATS, PSTATUS, sessionStats, heldStats, hours, isSolved, type S } from '../kaizen/model';
 import { ProblemRow, ProblemView, ResourceList, addProblem, CopyButton } from '../kaizen/parts';
@@ -19,11 +17,11 @@ import { asText } from '../kaizen/results';
 
 type Go = (p: string) => void;
 const span = (s: 'month', a: string): [string, string] => range(s, a);
-const TABS: [string, string][] = [['home', 'Басты'], ['results', 'Нәтижелер'], ['board', 'Доска'], ['problems', 'Проблемалар'], ['improve', 'Оптимизация'], ['habits', 'Әдеттер'], ['library', 'Алгоритмдер'], ['stats', 'Аналитика']];
+const TABS: [string, string][] = [['home', 'Басты'], ['results', 'Нәтижелер'], ['board', 'Доска'], ['problems', 'Проблемалар'], ['improve', 'Оптимизация'], ['library', 'Алгоритмдер'], ['stats', 'Аналитика']];
 
 export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; go: Go }) {
   const today = useToday();
-  const tab = arg === 'quit' ? 'habits' : TABS.some((t) => t[0] === arg) ? arg! : 'home';
+  const tab = TABS.some((t) => t[0] === arg) ? arg! : 'home';
   if (arg === 'choose') return <Choose date={sub && isDate(sub) ? sub : today} go={go} />;
   if (arg === 'improve' && sub && isDate(sub)) return <ImproveSession key={sub} date={sub} go={go} />;
   return (
@@ -36,10 +34,7 @@ export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; g
       {tab === 'problems' && <Problems />}
       {tab === 'library' && <Library />}
       {tab === 'improve' && <ImproveList go={go} />}
-      {tab === 'stats' && <><Analytics today={today} /><HabitSummary /></>}
-      {tab === 'habits' && !sub && <Tabs value={arg!} onChange={(t) => go('kaizen/' + t)} items={[['habits', 'Зерттеу'], ['quit', 'Зиянды әдеттер']]} />}
-      {arg === 'habits' && (sub ? <Study key={sub} id={sub} go={go} /> : <HabitList go={go} />)}
-      {arg === 'quit' && <QuitPage key={sub ?? ''} id={sub} go={go} />}
+      {tab === 'stats' && <Analytics today={today} />}
     </>
   );
 }
