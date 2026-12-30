@@ -11,7 +11,7 @@ import Analytics from '../kaizen/Analytics';
 import Results, { DayCards, useEntries } from '../kaizen/Results';
 import { Choose, ImproveList, ImproveSession } from '../kaizen/Improve';
 import { WorkBoard } from '../kaizen/WorkBoard';
-import { CATS, PSTATUS, sessionStats, heldStats, hours, isSolved, type S } from '../kaizen/model';
+import { CATS, PSTATUS, sessionStats, heldStats, hours, isSolved, type S, byPriority } from '../kaizen/model';
 import { ProblemRow, ProblemView, ResourceList, addProblem, CopyButton } from '../kaizen/parts';
 import { asText } from '../kaizen/results';
 
@@ -90,7 +90,7 @@ function Problems() {
   const [title, setTitle] = useState('');
   const [q, setQ] = useState(''), [status, setStatus] = useState(''), [cat, setCat] = useState(''), [open, setOpen] = useState<string | null>(null);
   const needle = q.trim().toLowerCase();
-  const list = problems.filter((p) => (!status || p.status === status) && (!cat || p.category === cat) && (!needle || [p.title, p.what, p.why, p.root, p.solution, p.prevent].join('\n').toLowerCase().includes(needle))).sort((a, b) => b.date.localeCompare(a.date));
+  const list = problems.filter((p) => (!status || p.status === status) && (!cat || p.category === cat) && (!needle || [p.title, p.what, p.why, p.root, p.solution, p.prevent].join('\n').toLowerCase().includes(needle))).sort(byPriority);
   return (
     <>
       <input type="search" className="input" placeholder="Проблема мен шешім бойынша іздеу" aria-label="Проблема іздеу" value={q} onChange={(e) => setQ(e.target.value)} />

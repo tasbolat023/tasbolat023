@@ -47,5 +47,12 @@ assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.
 // Kaizen: басқа күннің проблемасы да көрініп тұрады
 await p.goto(URL_ + '#/kaizen/2026-12-29'); await p.click('button:text-is("2. Проблемалар")'); await p.fill('[aria-label="Жаңа проблема"]', 'ескі сынақ проблема'); await p.press('[aria-label="Жаңа проблема"]', 'Enter');
 await p.waitForSelector('[data-problem="ескі сынақ проблема"]'); await p.goto(URL_ + '#/kaizen/2026-12-30'); await p.click('button:text-is("2. Проблемалар")');
-await p.waitForSelector('[data-others] [data-problem="ескі сынақ проблема"]');
+await p.waitForSelector('[data-problem="ескі сынақ проблема"]');
+// маңыздылық: шұғыл және маңызды бірінші тұрады
+await p.fill('[aria-label="Жаңа проблема"]', 'жаңа сынақ проблема'); await p.press('[aria-label="Жаңа проблема"]', 'Enter'); await p.click('button:text-is("Дайын")');
+await p.click('[data-problem="ескі сынақ проблема"]'); await p.click('[aria-label="Маңыздылығы"] button:has-text("Шұғыл және маңызды")'); await p.waitForSelector('[aria-label="Маңыздылығы"] [aria-pressed="true"]');
+await p.screenshot({ path: SHOTS + '/matrix.png' }); await p.click('button:text-is("Дайын")');
+assert.equal(await p.locator('[data-problem]').first().getAttribute('data-problem'), 'ескі сынақ проблема');
+assert.equal(await p.locator('[data-problem]').first().getAttribute('data-priority'), 'do');
+await p.screenshot({ path: SHOTS + '/matrix-list.png' });
 assert.deepEqual(errs, []); console.log('✓ fix'); await browser.close(); server.close();

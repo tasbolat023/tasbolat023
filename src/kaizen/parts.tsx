@@ -7,7 +7,7 @@ import { Drawer, DeleteButton, Field, Empty } from '../components/ui';
 import { TaskList } from '../pages/Goals';
 import { ResearchButton } from '../habits/ResearchButton';
 import { AlgorithmForm } from '../components/AlgorithmForm';
-import { ANALYSIS, DECISIONS, CHANCE, CATS, PSTATUS, RTYPES, label, similar, guessCategory, rootId, claudeText, type P } from './model';
+import { ANALYSIS, DECISIONS, CHANCE, CATS, PSTATUS, PRIORITY, RTYPES, label, similar, guessCategory, rootId, claudeText, type P } from './model';
 
 export function CopyButton({ text, label: title = 'Claude-ға көшіру', done = 'Көшірілді. Claude чатына қойып жіберіңіз.' }: { text: () => string; label?: string; done?: string }) {
   const [msg, setMsg] = useState('');
@@ -37,9 +37,12 @@ function Points({ id }: { id: string }) {
   );
 }
 
+const TONE: Record<string, string> = { do: 'bg-bad text-white', plan: 'bg-accent text-white', delegate: 'bg-soft', drop: 'bg-soft text-mute' };
+
 export const ProblemRow = ({ p, onOpen }: { p: P; onOpen: (id: string) => void }) => (
   <div className="flex min-w-0 flex-col gap-1">
-  <button className="card !gap-1 text-left" data-problem={p.title} onClick={() => onOpen(p.id)}>
+  <button className={`card !gap-1 text-left ${p.priority === 'do' && p.status !== 'solved' ? '!border-2 !border-bad' : ''}`} data-problem={p.title} data-priority={p.priority} onClick={() => onOpen(p.id)}>
+    {p.priority && <span className={`self-start rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[p.priority] ?? 'bg-soft'}`}>{p.priority === 'do' && '❗ '}{label(PRIORITY as unknown as [string, string][], p.priority)}</span>}
     <span className="flex items-start justify-between gap-2"><b className="min-w-0 break-words">{p.title}</b><span className={`chip shrink-0 ${p.status === 'solved' ? '!bg-ok-soft !text-ok' : ''}`}>{label(PSTATUS, p.status)}</span></span>
     <span className="text-xs text-mute">{shortDate(p.date)} · {p.category}{p.parentId ? ' · қайталанған' : ''}</span>
   </button>
@@ -87,6 +90,15 @@ export function ProblemView({ id, onClose }: { id: string; onClose: () => void }
         </details>
       )}
       <Field id="p-title" label="Проблеманың атауы" rows={1} value={p.title} onChange={(v) => set({ title: v })} />
+      <h3 className="font-semibold">Маңыздылығы</h3>
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Маңыздылығы">
+        {PRIORITY.map(([v, l, act]) => (
+          <button key={v} type="button" aria-pressed={p.priority === v} onClick={() => set({ priority: p.priority === v ? '' : v })}
+            className={`flex min-h-[64px] flex-col justify-center rounded-xl border p-2 text-left text-sm ${p.priority === v ? `${TONE[v]} border-transparent ring-2 ring-accent` : 'border-line bg-soft'}`}>
+            <b>{v === 'do' && '❗ '}{l}</b><span className="text-xs opacity-80">{act}</span>
+          </button>
+        ))}
+      </div>
       <div className="grid grid-cols-2 gap-2">
         <label className="lbl">Статус<select id="p-status" className="input" value={p.status} onChange={(e) => set({ status: e.target.value })}>{PSTATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="lbl">Санат<select id="p-category" className="input" value={p.category} onChange={(e) => set({ category: e.target.value })}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></label>

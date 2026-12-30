@@ -20,6 +20,14 @@ export const RTYPES: [string, string][] = [['rule', 'Ереже'], ['habit', 'Ә
 export const label = (list: [string, string][], v: string) => list.find((x) => x[0] === v)?.[1] ?? v;
 
 const CAT_OF: Record<string, string> = { Денсаулық: 'Денсаулық', Энергия: 'Денсаулық', 'Ұйқы жетіспеу': 'Денсаулық', 'Жұмыс және мансап': 'Жұмыс', Қаржы: 'Қаржы', 'Тәртіп және дисциплина': 'Тәртіп', Әдеттер: 'Тәртіп', 'Уақытты басқару': 'Уақыт', 'Істі кейінге қалдыру': 'Уақыт', 'Телефонға уақыт кету': 'Уақыт', 'Қарым-қатынас': 'Адамдармен қарым-қатынас', Отбасы: 'Адамдармен қарым-қатынас', 'Жеке даму': 'Өзін-өзі дамыту' };
+// Эйзенхауэр матрицасы: реті осы тізімнің реті. Пайдаланушы өзі белгілейді.
+export const PRIORITY: [string, string, string][] = [
+  ['do', 'Шұғыл және маңызды', 'Бірден істеу'], ['plan', 'Маңызды, шұғыл емес', 'Жоспарлау'],
+  ['delegate', 'Шұғыл, маңызды емес', 'Біреуге тапсыру'], ['drop', 'Шұғыл да, маңызды да емес', 'Алып тастау'],
+];
+const rank = (v: string) => { const i = PRIORITY.findIndex((x) => x[0] === v); return i < 0 ? PRIORITY.length : i; };
+// шешілгендері соңында; қалғаны маңыздылығы бойынша, одан кейін жаңасынан ескісіне
+export const byPriority = (a: Problem, b: Problem) => Number(a.status === 'solved') - Number(b.status === 'solved') || rank(a.priority) - rank(b.priority) || b.date.localeCompare(a.date);
 export const guessCategory = (text: string) => detect(text).map((f) => CAT_OF[f.topic]).find(Boolean) ?? 'Басқа';
 
 const STOP = new Set(['таги', 'кеин', 'ушин', 'жане', 'болды', 'еди']);
