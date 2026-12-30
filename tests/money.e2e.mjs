@@ -69,7 +69,7 @@ await p.click('button:has-text("Жазба қосу")'); await p.fill('[aria-lab
 await p.click('main button:text-is("Шолу")'); await p.click('[data-break="Тағам"]'); assert.match(await p.locator('main').innerText(), /Кофе/);
 // капитал: Долги қалдығы, қолмен актив пен кредит, мақсат
 await p.click('button:text-is("Капитал")'); await p.waitForSelector('[data-networth]'); assert.match(await p.locator('main').innerText(), /Қалдығы енгізілмеген шот: Долги/);
-await p.click('button:text-is("Қалдық енгізу")'); await p.fill('[aria-label="Долги: қазіргі қалдық"]', '-600'); await p.locator('[data-account="Долги"] button:text-is("Сақтау")').click();
+await p.click('button:text-is("Қалдық енгізу")'); await p.locator('[data-account="Долги"] button:text-is("Мен қарызбын")').click(); await p.fill('[aria-label="Долги: қазіргі қалдық"]', '600'); await p.locator('[data-account="Долги"] button:text-is("Сақтау")').click();
 await p.click('button:text-is("Капитал")');
 const add = async (name, group, v) => { await p.fill('[aria-label="Атауы"]', name); await p.selectOption('[aria-label="Тобы"]', group); await p.fill('[aria-label="Бағасы"]', v); await p.click('[data-assetform] button:text-is("Қосу")'); };
 await add('Пәтер', 'property', '10 000 000'); await add('Кредит', 'credit', '1 000 000');

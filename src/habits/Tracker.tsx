@@ -1,0 +1,206 @@
+import React, { useMemo, useState } from 'react';
+import { Check, X, Upload, ArrowLeft } from 'lucide-react';
+import * as store from '../lib/store';
+import { MONTHS, addDays, addMonths, daysInMonth, shortDate, todayKZ } from '../lib/dates';
+import { exportJSON } from '../lib/backup';
+import { periodOf } from '../lib/period';
+import { NEXT, STATUS_NAME, bestStreak, parseWayOfLife, stats, streak, type Imported, type Marks, type Status } from '../lib/track';
+import { Card, Empty, Stat, Stepper, DeleteButton, useToday } from '../components/ui';
+
+type Item = { id: string; title: string; negative: boolean; order: number; archived: boolean };
+const DAYS = ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'];
+const weekday = (d: string) => (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7;
+
+export function useTracker() {
+  const items = store.useList('track') as Item[], marks = store.useList('mark');
+  return useMemo(() => {
+    const by = new Map<string, Marks>();
+    for (const m of marks) {
+      if (!by.has(m.habit)) by.set(m.habit, new Map());
+      by.get(m.habit)!.set(m.date, m.status as Status);
+    }
+    return { items: [...items].sort((a, b) => a.order - b.order || a.title.localeCompare(b.title)), by };
+  }, [items, marks]);
+}
+
+function cycle(habit: string, date: string, now: string) {
+  const id = `mark:${habit}:${date}`, next = NEXT[now];
+  if (next) store.put('mark', id, { habit, date, status: next });
+  else store.remove(id);
+}
+
+const STRIPES = 'repeating-linear-gradient(135deg, var(--line) 0 3px, var(--mute) 3px 5px)';
+function Cell({ habit, date, status, title, label }: { habit: string; date: string; status: string; title: string; label?: string }) {
+  const today = useToday();
+  return (
+    <button disabled={date > today} onClick={() => cycle(habit, date, status)} data-mark={date} data-status={status}
+      aria-label={`${title}, ${shortDate(date)}: ${STATUS_NAME[status]}`}
+      className={`flex h-11 min-w-0 items-center justify-center rounded-md text-sm font-semibold disabled:opacity-30 ${date === today ? 'ring-2 ring-accent ring-offset-1 ring-offset-transparent' : ''} ${status === 'done' ? 'bg-ok text-white' : status === 'fail' ? 'bg-bad text-white' : 'bg-soft'}`}
+      style={status === 'skip' ? { background: STRIPES } : undefined}>
+      {status === 'done' ? <Check size={18} /> : status === 'fail' ? <X size={18} /> : label}
+    </button>
+  );
+}
+
+function Import() {
+  const [p, setP] = useState<Imported | null>(null), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
+  const fresh = p ? p.habits.flatMap((h) => h.marks.map(([date, status]) => ({ id: `mark:track:${h.title}:${date}`, habit: 'track:' + h.title, date, status }))).filter((x) => !store.rawRecord(x.id)) : [];
+  const newHabits = p ? p.habits.map((h, i) => ({ ...h, order: i })).filter((h) => !store.rawRecord('track:' + h.title)) : [];
+  const total = p ? p.habits.reduce((n, h) => n + h.marks.length, 0) : 0;
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; e.target.value = '';
+    if (!f) return;
+    try { setP(parseWayOfLife(await f.text())); setMsg(''); } catch (err: any) { setP(null); setMsg(err?.message || 'Файл оқылмады.'); }
+  };
+  const run = async () => {
+    setBusy(true);
+    try {
+      const count = store.allRecords().filter((r) => !r.deleted).length;
+      if (count) await store.saveSnapshot({ name: `${todayKZ()} әдеттер импорты алдында`, json: exportJSON(), count }, true);
+      store.putMany('track', newHabits.map((h) => ['track:' + h.title, { title: h.title, negative: false, order: h.order, archived: false }]));
+      store.putMany('mark', fresh.map(({ id, ...d }) => [id, d]));
+      setMsg(`${newHabits.length} әдет, ${fresh.length} белгі қосылды.`); setP(null);
+    } catch { setMsg('Енгізу орындалмады, ештеңе өзгерген жоқ.'); }
+    setBusy(false);
+  };
+  return (
+    <Card title="Way of Life-тан енгізу">
+      <p className="muted">Way of Life-тан CSV етіп шығарылған файлды таңдаңыз. Қайта енгізсеңіз, бар белгілер өзгермейді.</p>
+      <label className="btn cursor-pointer self-start"><Upload size={16} />CSV файлын таңдау<input type="file" accept=".csv,text/csv" className="sr-only" aria-label="Way of Life файлы" onChange={pick} /></label>
+      {p && <div className="flex flex-col gap-2 rounded-xl bg-soft p-3" data-preview>
+        <p>Әдет: <b>{p.habits.length}</b> (жаңасы {newHabits.length})</p>
+        <p>Күндер: <b>{shortDate(p.from)} – {shortDate(p.to)}</b></p>
+        <p>Белгі: <b>{total}</b> (жаңасы {fresh.length})</p>
+        <p>Қате: <b>{p.errors.length}</b></p>
+        {p.errors.slice(0, 10).map((x) => <p key={x} className="text-sm text-bad">{x}</p>)}
+        <div className="flex gap-2"><button className="btn primary" disabled={busy || (!fresh.length && !newHabits.length)} onClick={() => void run()}>Енгізу</button><button className="btn" onClick={() => setP(null)}>Бас тарту</button></div>
+      </div>}
+      {msg && <p role="status" className="text-sm font-semibold">{msg}</p>}
+    </Card>
+  );
+}
+
+function Notes({ habit }: { habit: string }) {
+  const today = useToday();
+  const list = store.useList('daynote').filter((n) => n.habit === habit).sort((a, b) => b.date.localeCompare(a.date));
+  const [date, setDate] = useState(today), [draft, setDraft] = useState<string | null>(null);
+  const saved = list.find((n) => n.date === date)?.text ?? '', text = draft ?? saved;
+  const pick = (d: string) => { setDate(d); setDraft(null); };
+  const save = () => {
+    const id = `daynote:${habit}:${date}`;
+    if (text.trim()) store.put('daynote', id, { habit, date, text: text.trim() });
+    else store.remove(id);
+    setDraft(null);
+  };
+  return (
+    <Card title="Комментарий">
+      <input type="date" className="input" aria-label="Комментарий күні" value={date} max={today} onChange={(e) => e.target.value && pick(e.target.value)} />
+      <textarea className="input min-h-24" aria-label="Комментарий мәтіні" placeholder="Өзіме жазба" value={text} onChange={(e) => setDraft(e.target.value)} />
+      <button className="btn primary self-start" disabled={text.trim() === saved} onClick={save}>Сақтау</button>
+      {list.map((n) => (
+        <button key={n.id} className="row flex-col !items-stretch text-left" data-daynote onClick={() => pick(n.date)}>
+          <span className="text-xs text-mute">{shortDate(n.date)}</span>
+          <span className="whitespace-pre-wrap break-words">{n.text}</span>
+        </button>
+      ))}
+    </Card>
+  );
+}
+
+function Detail({ item, marks, back }: { item: Item; marks: Marks; back: () => void }) {
+  const today = useToday();
+  const [month, setMonth] = useState(today.slice(0, 7)), [title, setTitle] = useState(item.title);
+  const first = month + '-01', pad = weekday(first), count = daysInMonth(+month.slice(0, 4), +month.slice(5));
+  const save = (patch: Partial<Item>) => { const { id, ...d } = item; store.put('track', id, { ...d, ...patch }); };
+  const rows = (['w', 'm', 'y'] as const).map((u) => { const p = periodOf(u, today); return { u, ...stats(marks, p.from, p.to) }; });
+  const all = stats(marks);
+  return (
+    <>
+      <button className="btn self-start" onClick={back}><ArrowLeft size={16} />Барлық әдеттер</button>
+      <Card>
+        <h2 className="text-lg font-bold">{item.title}</h2>
+        <p className="text-sm text-mute">{item.negative ? 'Теріс әдет: жасыл күн = ұстандым' : 'Оң әдет'} · күн сайын</p>
+        <div className="grid grid-cols-3 gap-2">
+          <Stat label="Қатарынан" value={streak(marks, today)} good />
+          <Stat label="Ең ұзақ" value={bestStreak(marks)} />
+          <Stat label="Барлығы" value={all.done} />
+        </div>
+        <div data-rates>{rows.map((r) => <p key={r.u} className="flex justify-between gap-3"><span className="text-mute">{r.u === 'w' ? 'Осы апта' : r.u === 'm' ? 'Осы ай' : 'Осы жыл'}</span><b>{r.pct === null ? '—' : r.pct + '%'} <span className="text-xs font-normal text-mute">({r.done} / {r.done + r.skip + r.fail})</span></b></p>)}</div>
+        <p className="text-xs text-mute">Пайыз белгіленген күндерден саналады. Барлық уақытта: орындалды {all.done}, өткізілді {all.skip}, орындалмады {all.fail}.</p>
+      </Card>
+      <Card title="Күнтізбе">
+        <div className="flex justify-center"><Stepper name="ай" label={`${MONTHS[+month.slice(5) - 1]} ${month.slice(0, 4)}`} onPrev={() => setMonth(addMonths(first, -1).slice(0, 7))} onNext={() => setMonth(addMonths(first, 1).slice(0, 7))} /></div>
+        <div className="grid grid-cols-7 gap-1">
+          {DAYS.map((d) => <span key={d} className="text-center text-xs text-mute">{d}</span>)}
+          {Array.from({ length: pad }, (_, i) => <span key={'p' + i} />)}
+          {Array.from({ length: count }, (_, i) => { const d = addDays(first, i); return <Cell key={d} habit={item.id} date={d} status={marks.get(d) ?? ''} title={item.title} label={String(i + 1)} />; })}
+        </div>
+      </Card>
+      <Notes habit={item.id} />
+      <Card title="Әдетті өзгерту">
+        <div className="flex gap-2"><input className="input min-w-0 flex-1" aria-label="Әдет атауы" value={title} onChange={(e) => setTitle(e.target.value)} /><button className="btn shrink-0" disabled={!title.trim() || title === item.title} onClick={() => save({ title: title.trim() })}>Сақтау</button></div>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={item.negative} onChange={(e) => save({ negative: e.target.checked })} />Теріс әдет (бас тартқым келеді)</label>
+        <div className="flex flex-wrap gap-2"><button className="btn" onClick={() => { save({ archived: !item.archived }); back(); }}>{item.archived ? 'Қайтару' : 'Архивке'}</button><DeleteButton onDelete={() => { store.remove(item.id); back(); }} /></div>
+      </Card>
+    </>
+  );
+}
+
+export function Tracker() {
+  const { items, by } = useTracker(), today = useToday();
+  const [anchor, setAnchor] = useState(today), [open, setOpen] = useState(''), [title, setTitle] = useState(''), [negative, setNegative] = useState(false), [archive, setArchive] = useState(false);
+  const week = periodOf('w', anchor), days = Array.from({ length: 7 }, (_, i) => addDays(week.from, i));
+  const active = items.filter((x) => !x.archived), shown = items.filter((x) => x.archived === archive);
+  const doneToday = active.filter((x) => by.get(x.id)?.get(today) === 'done').length;
+  const item = items.find((x) => x.id === open);
+  if (item) return <Detail key={item.id} item={item} marks={by.get(item.id) ?? new Map()} back={() => setOpen('')} />;
+  const add = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || items.some((x) => x.title.toLowerCase() === title.trim().toLowerCase())) return;
+    store.put('track', store.newId('track'), { title: title.trim(), negative, order: items.reduce((m, x) => Math.max(m, x.order + 1), 0), archived: false });
+    setTitle(''); setNegative(false);
+  };
+  return (
+    <>
+      {!items.length && <Import />}
+      {items.length > 0 && <Card>
+        <p data-today><b className="text-2xl tabular-nums">{doneToday} / {active.length}</b> <span className="text-mute">бүгін орындалды</span></p>
+        <div className="flex justify-center"><Stepper name="апта" label={`${shortDate(week.from).slice(0, 5)} – ${shortDate(week.to).slice(0, 5)}`} onPrev={() => setAnchor(addDays(week.from, -7))} onNext={() => setAnchor(addDays(week.from, 7))} /></div>
+        <div className="grid grid-cols-7 gap-1 text-center text-xs">{days.map((d, i) => <span key={d} className={d === today ? 'font-bold text-accent' : 'text-mute'}>{DAYS[i]}<br />{+d.slice(8)}</span>)}</div>
+        <p className="text-xs text-mute">Бір басу: орындалды → өткізілді → орындалмады → бос.</p>
+      </Card>}
+      {items.length > 0 && !shown.length && <Empty>Бұл жерде әдет жоқ.</Empty>}
+      {shown.map((x) => {
+        const marks = by.get(x.id) ?? new Map();
+        return (
+          <div key={x.id} className="card flex flex-col gap-2" data-habit={x.title}>
+            <button className="flex items-start justify-between gap-3 text-left" onClick={() => setOpen(x.id)}>
+              <span className="min-w-0 font-semibold">{x.title}{x.negative && <span className="ml-2 text-xs font-normal text-bad">теріс</span>}</span>
+              <span className="shrink-0 rounded-full border border-line px-3 text-sm font-semibold tabular-nums" aria-label="Барлық орындалған күн">{stats(marks).done}</span>
+            </button>
+            <div className="grid grid-cols-7 gap-1">{days.map((d) => <Cell key={d} habit={x.id} date={d} status={marks.get(d) ?? ''} title={x.title} />)}</div>
+          </div>
+        );
+      })}
+      <Card title="Жаңа әдет">
+        <form className="flex flex-col gap-2" onSubmit={add}>
+          <div className="flex gap-2"><input className="input min-w-0 flex-1" aria-label="Жаңа әдет атауы" placeholder="Атауы" value={title} onChange={(e) => setTitle(e.target.value)} /><button className="btn shrink-0" disabled={!title.trim()}>Қосу</button></div>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={negative} onChange={(e) => setNegative(e.target.checked)} />Теріс әдет</label>
+        </form>
+        {items.some((x) => x.archived) && <button className="self-start text-sm text-accent underline" onClick={() => setArchive(!archive)}>{archive ? 'Негізгі тізім' : 'Архив'}</button>}
+      </Card>
+      {items.length > 0 && <Import />}
+    </>
+  );
+}
+
+export function TrackerCard({ go }: { go: () => void }) {
+  const { items, by } = useTracker(), today = useToday();
+  const active = items.filter((x) => !x.archived), done = active.filter((x) => by.get(x.id)?.get(today) === 'done').length;
+  return (
+    <button className="card flex items-center justify-between gap-3 text-left" onClick={go} data-trackercard>
+      <span className="font-bold">🔄 Әдеттер</span>
+      <span className="text-sm text-mute">{active.length ? `бүгін ${done} / ${active.length}` : 'ашу'}</span>
+    </button>
+  );
+}

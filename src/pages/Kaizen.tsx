@@ -1,3 +1,4 @@
+import { Tracker } from '../habits/Tracker';
 import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useList, remove } from '../lib/store';
@@ -23,13 +24,13 @@ const TABS: [string, string][] = [['home', 'Басты'], ['results', 'Нәти�
 
 export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; go: Go }) {
   const today = useToday();
-  const tab = arg === 'quit' ? 'habits' : TABS.some((t) => t[0] === arg) ? arg! : 'home';
+  const tab = arg === 'quit' || arg === 'track' ? 'habits' : TABS.some((t) => t[0] === arg) ? arg! : 'home';
   if (arg === 'choose') return <Choose date={sub && isDate(sub) ? sub : today} go={go} />;
   if (arg === 'improve' && sub && isDate(sub)) return <ImproveSession key={sub} date={sub} go={go} />;
   return (
     <>
       <Head title="Kaizen Hour" sub="Оқиға → талдау → шешім → алгоритм → тұрақты ресурс" />
-      <Tabs value={tab} onChange={(t) => go(t === 'home' ? 'kaizen' : 'kaizen/' + t)} items={TABS} />
+      <Tabs value={tab} onChange={(t) => go(t === 'home' ? 'kaizen' : t === 'habits' ? 'kaizen/track' : 'kaizen/' + t)} items={TABS} />
       {tab === 'home' && <Home today={today} go={go} />}
       {tab === 'results' && <Results go={go} />}
       {tab === 'board' && <WorkBoard cardId={sub} go={go} />}
@@ -37,7 +38,8 @@ export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; g
       {tab === 'library' && <Library />}
       {tab === 'improve' && <ImproveList go={go} />}
       {tab === 'stats' && <><Analytics today={today} /><HabitSummary /></>}
-      {tab === 'habits' && !sub && <Tabs value={arg!} onChange={(t) => go('kaizen/' + t)} items={[['habits', 'Зерттеу'], ['quit', 'Зиянды әдеттер']]} />}
+      {tab === 'habits' && !sub && <Tabs value={arg!} onChange={(t) => go('kaizen/' + t)} items={[['track', 'Күнделікті'], ['habits', 'Зерттеу'], ['quit', 'Зиянды әдеттер']]} />}
+      {arg === 'track' && <Tracker />}
       {arg === 'habits' && (sub ? <Study key={sub} id={sub} go={go} /> : <HabitList go={go} />)}
       {arg === 'quit' && <QuitPage key={sub ?? ''} id={sub} go={go} />}
     </>

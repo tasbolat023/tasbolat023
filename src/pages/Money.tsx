@@ -135,22 +135,25 @@ function History({ list: every, filter, accounts, period, cat, setCat, onOpen }:
 
 function AccountRow({ a, list }: { a: A; list: M[] }) {
   const [value, setValue] = useState(''), [open, setOpen] = useState(false);
+  // iPhone сан пернетақтасында минус жоқ, сондықтан қарыздың бағыты батырмамен таңдалады
+  const [owe, setOwe] = useState(a.balance < 0);
   const b = balanceOf(a, list, todayKZ()), used = list.some((t) => t.account === a.id || t.toAccount === a.id);
   const save = () => {
     const n = Number(value.replace(/\s/g, '').replace(',', '.'));
     if (!value.trim() || !Number.isFinite(n)) return;
     const { id, ...d } = a;
-    store.put('account', id, { ...d, balance: n, balanceDate: todayKZ(), balanceAt: Date.now() });
+    store.put('account', id, { ...d, balance: a.kind === 'debt' && (owe || n < 0) ? -Math.abs(n) : n, balanceDate: todayKZ(), balanceAt: Date.now() });
     setValue(''); setOpen(false);
   };
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-soft p-3" data-account={a.name}>
       <button className="flex justify-between gap-3 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="min-w-0"><span className="block truncate font-semibold">{a.name}</span><span className="text-xs text-mute">{ACC_KINDS.find((k) => k[0] === a.kind)?.[1]}</span></span>
-        <b className="shrink-0 tabular-nums">{b === null ? 'қалдық жоқ' : fmt(b)}</b>
+        <b className="shrink-0 tabular-nums">{b === null ? 'қалдық жоқ' : (b < 0 ? '−' : '') + fmt(Math.abs(b))}</b>
       </button>
       {(open || b === null) && <>
-        <div className="flex gap-2"><input className="input min-w-0 flex-1" inputMode="decimal" aria-label={`${a.name}: қазіргі қалдық`} placeholder="Қазіргі қалдық, ₸" value={value} onChange={(e) => setValue(e.target.value)} /><button className="btn primary shrink-0" onClick={save}>Сақтау</button></div>
+        {a.kind === 'debt' && <Tabs value={owe ? 'owe' : 'owed'} onChange={(v) => setOwe(v === 'owe')} items={[['owed', 'Маған қарыз'], ['owe', 'Мен қарызбын']]} />}
+        <div className="flex gap-2"><input className="input min-w-0 flex-1" inputMode="decimal" aria-label={`${a.name}: қазіргі қалдық`} placeholder={a.kind === 'debt' ? 'Қарыз сомасы, ₸' : 'Қазіргі қалдық, ₸'} value={value} onChange={(e) => setValue(e.target.value)} /><button className="btn primary shrink-0" onClick={save}>Сақтау</button></div>
         {open && <>
           <select className="input" aria-label="Шот түрі" value={a.kind} onChange={(e) => { const { id, ...d } = a; store.put('account', id, { ...d, kind: e.target.value }); }}>{ACC_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           {!used && <div className="self-start"><DeleteButton label="Шотты өшіру" onDelete={() => store.remove(a.id)} /></div>}

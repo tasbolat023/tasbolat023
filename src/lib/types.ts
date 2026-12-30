@@ -30,7 +30,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'], ['note', 'Толық жазбалар'],
 ] as const;
 
-export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario';
+export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -43,6 +43,9 @@ export interface StrategyVersion { section: string; date: string; title: string;
 export interface Node { text: string; x: number; y: number }
 export interface Edge { from: string; to: string }
 export interface Summary { period: string; text: string }
+export interface Track { title: string; negative: boolean; order: number; archived: boolean }
+export interface Mark { habit: string; date: string; status: string }
+export interface DayNote { habit: string; date: string; text: string }
 export interface Category { name: string; type: string; icon: string; color: string }
 export interface Asset { name: string; group: string }
 export interface AssetValue { asset: string; date: string; value: number; at: number }
@@ -84,11 +87,14 @@ export interface HStudy { date: string; title: string; stage: number; status: st
 export interface HObs { studyId: string; at: string; fields: Record<string, string> }
 export interface HExp { studyId: string; date: string; fields: Record<string, string> }
 export interface HMark { studyId: string; date: string; fields: Record<string, string> }
-export interface DataMap { money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
+export interface DataMap { daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean }
 
 export const DEFAULTS: DataMap = {
+  daynote: { habit: '', date: '', text: '' },
+  track: { title: '', negative: false, order: 0, archived: false },
+  mark: { habit: '', date: '', status: 'done' },
   category: { name: '', type: 'expense', icon: '', color: '' },
   asset: { name: '', group: 'other' },
   value: { asset: '', date: '', value: 0, at: 0 },

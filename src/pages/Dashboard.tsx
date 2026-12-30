@@ -1,3 +1,4 @@
+import { TrackerCard } from '../habits/Tracker';
 import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useList, patch, allRecords } from '../lib/store';
@@ -62,6 +63,7 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
                         {later.length > 0 && <><b className="text-sm text-mute">Алда</b>{later.map(action)}</>}
           </Card>
         </div>
+        <div className="flex flex-col md:col-span-2"><TrackerCard go={() => go('kaizen/track')} /></div>
         <Card title={`${parse(today).y} жыл`}>
           <div className="big-num">{y.left}<small>күн жыл соңына дейін қалды</small></div>
           <Bar pct={y.pct} label="Жыл прогресі" /><Pct pct={y.pct} />
