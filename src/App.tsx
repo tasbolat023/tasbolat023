@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import SyncChip from './components/SyncChip';
-import { LayoutDashboard, NotebookText, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet } from 'lucide-react';
+import { LayoutDashboard, NotebookText, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet, Repeat } from 'lucide-react';
+import HabitsPage from './habits/Tracker';
 import MoneyPage from './pages/Money';
 import { useVersion, storageError } from './lib/store';
 import Dashboard from './pages/Dashboard';
@@ -23,12 +24,12 @@ import Board from './trello/Board';
 import { zoneBoard } from './trello/actions';
 
 const NAV = [
-  ['dashboard', 'Басты бет', LayoutDashboard], ['money', 'Қаржы', Wallet], ['reflect', 'Рефлексия', PenLine], ['kaizen', 'Kaizen Hour', Target], ['archive', 'Жалпы заметки', NotebookText],
+  ['dashboard', 'Басты бет', LayoutDashboard], ['habits', 'Әдеттер', Repeat], ['money', 'Қаржы', Wallet], ['reflect', 'Рефлексия', PenLine], ['kaizen', 'Kaizen Hour', Target], ['archive', 'Жалпы заметки', NotebookText],
   ['goals', 'Мақсаттар', Flag], ['analytics', 'Архив және аналитика', BarChart3], ['settings', 'Баптаулар', Gear],
 ] as const;
 // Мәзірден уақытша алынған бөлімдер: деректері мен коды сақталған, кейін қайта жүйелеп қосамыз
 const HIDDEN = ['strategy', 'constitution', 'boards', 'calendar'];
-const MOBILE: [string, string][] = [['dashboard', 'Басты'], ['reflect', 'Рефлексия'], ['kaizen', 'Kaizen'], ['goals', 'Мақсаттар'], ['money', 'Қаржы']];
+const MOBILE: [string, string][] = [['dashboard', 'Басты'], ['habits', 'Әдеттер'], ['reflect', 'Рефлексия'], ['kaizen', 'Kaizen'], ['goals', 'Мақсаттар'], ['money', 'Қаржы']];
 
 export default function App() {
   useVersion();
@@ -60,6 +61,7 @@ export default function App() {
       case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} sub={b} go={go} />;
       case 'goals': return <Goals key={a === 'tasks' ? 'tasks' : 'goals'} arg={a} go={go} />;
       case 'analytics': return <Analytics />;
+      case 'habits': return <HabitsPage />;
       case 'money': return <MoneyPage arg={a} go={go} />;
       case 'boards': return <Trello boardId={b} cardId={c} go={go} />;
       case 'settings': return a === 'license' || page === 'license' ? <License /> : a === 'habits' ? <Kaizen arg="quit" sub={b} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
@@ -93,7 +95,7 @@ export default function App() {
       )}
       <nav className="tabbar fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-card md:hidden" aria-label="Мәзір">
         {MOBILE.map(([id, label]) => { const Icon = NAV.find((n) => n[0] === id)![2]; return (
-          <button key={id} onClick={() => go(id)} className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${section === id ? 'text-accent' : 'text-mute'}`}><Icon size={20} />{label}</button>
+          <button key={id} onClick={() => go(id)} className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] min-w-0 font-medium ${section === id ? 'text-accent' : 'text-mute'}`}><Icon size={20} />{label}</button>
         ); })}
         <button onClick={() => setMenu(!menu)} aria-expanded={menu} className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${MOBILE.some((m) => m[0] === section) ? 'text-mute' : 'text-accent'}`}><Menu size={20} />Тағы</button>
       </nav>

@@ -23,7 +23,7 @@ const shot = (n) => page.screenshot({ path: `${SHOTS}/habit-${n}.png` });
 await page.goto(URL_ + '#/kaizen'); await page.waitForSelector('h1');
 const tabs = await page.locator('main button[aria-pressed]').allInnerTexts();
 assert.deepEqual(tabs.slice(0, 8), ['Басты', 'Нәтижелер', 'Доска', 'Проблемалар', 'Оптимизация', 'Әдеттер', 'Алгоритмдер', 'Аналитика']);
-await exact('Әдеттер'); await exact('Зерттеу'); await btn('Жаңа әдетті зерттеу');
+await page.click('main button:text-is("Әдеттер")'); await btn('Жаңа әдетті зерттеу');
 await page.fill('#hs-title', 'Кешкі телефон'); await page.fill('#hs-behavior', 'Ұйықтар алдында телефон қараймын'); await exact('Бастау');
 await page.waitForSelector('text=1-кезең: Бақылау'); ok('зерттеу құрылды, навигация реті дұрыс');
 
@@ -61,7 +61,7 @@ await step('Сигналды анықтау'); await page.click('summary:text-is
 await page.reload(); await page.waitForSelector('text=Кешкі телефон');
 await step('Бақылау'); assert.equal(await page.locator('[data-obs]').count(), 3); ok('қайта жүктегенде сақталған');
 await exact('Алгоритмдер'); await page.waitForSelector('section[aria-label="Алгоритмдер"]'); assert.equal(await page.locator('section[aria-label="Алгоритмдер"] button:has-text("Қалай өзгерту: Кешкі телефон")').count(), 1); ok('алгоритм дубликатсыз');
-await exact('Әдеттер'); await exact('Зерттеу'); await page.waitForSelector('[data-study]'); assert.match(await page.innerText('[data-study]'), /100%/); await shot('0-list');
+await page.click('main button:text-is("Әдеттер")'); await page.waitForSelector('[data-study]'); assert.match(await page.innerText('[data-study]'), /100%/); await shot('0-list');
 await exact('Проблемалар'); await page.fill('[aria-label="Жаңа проблема"]', 'Кеш ұйықтау'); await page.press('[aria-label="Жаңа проблема"]', 'Enter');
 await page.click('[data-problem="Кеш ұйықтау"]'); await btn('Әдет ретінде зерттеу'); await page.waitForSelector('text=1-кезең'); ok('проблемадан зерттеу');
 await page.goto(URL_ + '#/kaizen/stats'); await page.waitForSelector('text=Әдеттерді зерттеу'); ok('жалпы аналитика');

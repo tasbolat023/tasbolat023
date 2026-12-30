@@ -5,7 +5,8 @@ import { MONTHS, addDays, addMonths, daysInMonth, shortDate, todayKZ } from '../
 import { exportJSON } from '../lib/backup';
 import { periodOf } from '../lib/period';
 import { NEXT, STATUS_NAME, bestStreak, parseWayOfLife, stats, streak, type Imported, type Marks, type Status } from '../lib/track';
-import { Card, Empty, Stat, Stepper, DeleteButton, useToday } from '../components/ui';
+import { Card, Head, Tabs, Empty, Stat, Stepper, DeleteButton, useToday } from '../components/ui';
+import { Analysis } from './Analysis';
 
 type Item = { id: string; title: string; negative: boolean; order: number; archived: boolean };
 const DAYS = ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'];
@@ -194,13 +195,30 @@ export function Tracker() {
   );
 }
 
-export function TrackerCard({ go }: { go: () => void }) {
+export function TodayHabits({ go }: { go: () => void }) {
   const { items, by } = useTracker(), today = useToday();
   const active = items.filter((x) => !x.archived), done = active.filter((x) => by.get(x.id)?.get(today) === 'done').length;
   return (
-    <button className="card flex items-center justify-between gap-3 text-left" onClick={go} data-trackercard>
-      <span className="font-bold">🔄 Әдеттер</span>
-      <span className="text-sm text-mute">{active.length ? `бүгін ${done} / ${active.length}` : 'ашу'}</span>
-    </button>
+    <Card title={active.length ? `🔄 Әдеттер · ${done} / ${active.length}` : '🔄 Әдеттер'} action={<button className="text-sm font-semibold text-accent" onClick={go} data-trackercard>Бәрі, анализ →</button>}>
+      {!active.length && <Empty>Әдеттерді енгізу үшін «Бәрі, анализ» басыңыз.</Empty>}
+      {active.map((x) => (
+        <div key={x.id} className="flex items-center gap-3" data-todayhabit={x.title}>
+          <span className="min-w-0 flex-1 break-words text-sm">{x.title}</span>
+          <span className="grid w-14 shrink-0"><Cell habit={x.id} date={today} status={by.get(x.id)?.get(today) ?? ''} title={x.title} /></span>
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+export default function HabitsPage() {
+  const { items, by } = useTracker();
+  const [tab, setTab] = useState('day');
+  return (
+    <>
+      <Head title="Әдеттер" />
+      <Tabs value={tab} onChange={setTab} items={[['day', 'Күнделікті'], ['analysis', 'Анализ']]} />
+      {tab === 'day' ? <Tracker /> : <Analysis items={items.filter((x) => !x.archived)} by={by} />}
+    </>
   );
 }

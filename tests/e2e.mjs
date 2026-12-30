@@ -230,7 +230,7 @@ await nav(d2.page, 'archive'); assert.equal(await d2.page.locator('[data-entry]'
   const p = h.page;
   await p.clock.install({ time: new Date('2027-01-31T21:00:00+05:00') });
   await p.reload(); await p.waitForSelector('h1');
-  await nav(p, 'kaizen'); await p.click('button:text-is("Әдеттер")'); await p.click('button:text-is("Зиянды әдеттер")');
+  await nav(p, 'kaizen'); await p.click('main button:text-is("Әдеттер")'); await p.click('button:text-is("Зиянды әдеттер")');
   const add = async (title, cost) => {
     await p.click('button:has-text("Әдет қосу")'); await p.fill('#q-title', title); await p.click('[data-icon="🥤"]'); await p.click('[data-color="#dc2626"]');
     await p.fill('#q-date', '2027-01-01'); await p.fill('#q-time', '09:00'); if (cost) await p.fill('#q-cost', cost); await p.click('button:text-is("Сақтау")');

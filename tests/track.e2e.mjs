@@ -17,7 +17,7 @@ writeFileSync('/tmp/wol-test.csv', '"Дата","Жүгіру","Заметки (�
 const p = await (await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, serviceWorkers: 'block' })).newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
 await p.clock.setFixedTime(new Date('2026-12-30T08:00:00Z'));
 const fits = async (w) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), w + ' енінен асты');
-await p.goto(URL_); await p.click('[data-trackercard]'); await p.waitForSelector('text=Way of Life-тан енгізу');
+await p.goto(URL_); await p.click('.tabbar button:text-is("Әдеттер")'); await p.waitForSelector('text=Way of Life-тан енгізу');
 const load = async () => { await p.setInputFiles('[aria-label="Way of Life файлы"]', '/tmp/wol-test.csv'); await p.waitForSelector('[data-preview]'); return p.locator('[data-preview]').innerText(); };
 assert.match(await load(), /жаңасы 6/); await p.click('button:text-is("Енгізу")'); await p.waitForSelector('[data-habit="Жүгіру"]');
 const cell = (h, d) => p.locator(`[data-habit="${h}"] [data-mark="${d}"]`);
@@ -40,4 +40,13 @@ await p.click('[data-habit="Жүгіру"] >> text=Жүгіру'); assert.equal(
 await p.clock.setFixedTime(new Date('2026-12-31T08:00:00Z')); await p.reload(); await p.waitForSelector('[data-habit="Жүгіру"]');
 assert.equal(await cell('Жүгіру', '2026-12-31').isDisabled(), false); assert.match(await p.locator('[data-today]').innerText(), /0 \/ 2/);
 await p.fill('[aria-label="Жаңа әдет атауы"]', 'Кола ішпеу'); await p.check('text=Теріс әдет'); await p.click('button:text-is("Қосу")'); await p.waitForSelector('[data-habit="Кола ішпеу"] >> text=теріс');
+await p.click('button:text-is("Анализ")'); await p.waitForSelector('[data-chart]');
+assert.match(await p.locator('[data-sum]').innerText(), /%/);
+for (const t of ['Ай', 'Тоқсан', 'Жыл', 'Жалпы']) { await p.click(`button:text-is("${t}")`); await p.waitForSelector('[data-chart] .recharts-bar-rectangle path'); await fits(t); }
+assert.match(await p.locator('[data-rate="Жүгіру"]').innerText(), /100%\s*4 \/ 4/);
+await p.screenshot({ path: SHOTS + '/track-analysis.png', fullPage: true });
+await p.click('.tabbar button:text-is("Басты")'); await p.waitForSelector('[data-todayhabit="Жүгіру"]');
+await p.click('[data-todayhabit="Жүгіру"] [data-mark]'); await p.waitForSelector('[data-todayhabit="Жүгіру"] [data-status="done"]');
+await fits('басты'); await p.screenshot({ path: SHOTS + '/track-home.png' });
+await p.setViewportSize({ width: 360, height: 700 }); await fits('360'); await p.screenshot({ path: SHOTS + '/track-360.png' });
 assert.deepEqual(errs, []); console.log('✓ track'); await browser.close(); server.close();
