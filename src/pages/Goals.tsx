@@ -10,6 +10,8 @@ import { AddTurnik, TurnikPanel } from '../components/Turnik';
 import ShiftAsk, { patchGoal } from '../components/ShiftAsk';
 import { UP, fits, sunday, weeksIn } from '../lib/goals';
 import GoalBoard, { startOf, withDate } from '../components/GoalBoard';
+import { PriorityBadge, PriorityPick, PrioritySelect, rank } from '../components/Priority';
+import Important from '../components/Important';
 import { Card, Head, Bar, Tabs, Empty, Drawer, DeleteButton, Stepper, useToday } from '../components/ui';
 
 type G = Goal & { id: string };
@@ -102,7 +104,7 @@ export function TaskList({ tasks, goalId, defaultDue = '', showGoal, noAdd }: { 
     store.put('task', store.newId('task'), { title: title.trim(), due, done: false, goalId: goalId ?? (link || null) });
     setTitle('');
   };
-  const sorted = [...tasks].sort((a, b) => Number(a.done) - Number(b.done) || (a.due || '9').localeCompare(b.due || '9'));
+  const sorted = [...tasks].sort((a, b) => Number(a.done) - Number(b.done) || rank(a.priority) - rank(b.priority) || (a.due || '9').localeCompare(b.due || '9'));
   return (
     <div className="flex flex-col gap-1">
       {sorted.map((t) => (
@@ -114,6 +116,7 @@ export function TaskList({ tasks, goalId, defaultDue = '', showGoal, noAdd }: { 
               <input type="date" aria-label="Мерзімі" className="bg-transparent" value={t.due} onChange={(e) => store.patch('task', t.id, { due: e.target.value })} />
               {showGoal && goals.find((g) => g.id === t.goalId)?.title}
             </span>
+            <PrioritySelect value={t.priority} label={t.title} onChange={(priority) => store.patch('task', t.id, { priority })} />
             {!!t.minutes && <label className="mt-1 flex items-center gap-2 text-xs text-mute">Нақты уақыт
               <input type="number" min={0} inputMode="numeric" className="input !min-h-[32px] w-20 !py-1" aria-label={'Нақты минут: ' + t.title} placeholder={t.done ? String(t.minutes) : '0'} value={t.spent || ''} onChange={(e) => store.patch('task', t.id, { spent: Math.max(0, Number(e.target.value)) })} />мин</label>}
             <textarea className="input mt-1 w-full text-sm" rows={t.note ? 2 : 1} aria-label={'Комментарий: ' + t.title} placeholder="Комментарий…" value={t.note ?? ''} onChange={(e) => store.patch('task', t.id, { note: e.target.value })} />
@@ -138,6 +141,7 @@ export function GoalRow({ g, go, depth = 0 }: { g: G; go: (p: string) => void; d
   return (
     <button className="row flex-col !items-stretch text-left" style={{ marginLeft: depth * 16 }} onClick={() => go('goals/' + g.id)}>
       <span className="flex justify-between gap-2"><span className="min-w-0 break-words"><b>{g.title}</b></span><b className="tabular-nums">{pr}%</b></span>
+      <PriorityBadge value={g.priority} />
       <Bar pct={pr} label={g.title} />
       <span className="text-xs text-mute">{dated(g.level) ? '' : g.level === 'month' ? MONTHS[g.month - 1] + ' · ' : g.level === 'quarter' ? g.quarter + '-цикл · ' : g.category ? g.category + ' · ' : ''}{STATUS[g.status]} · {g.level === 'day' ? 'күні ' : shortDate(startOf(g)) + ' – '}{shortDate(g.deadline)}</span>
     </button>
@@ -194,6 +198,7 @@ function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
           {parent && <p className="text-sm text-mute">«{parent.title}» мақсатына қосқан үлесі: <b data-share>{String(shareOf(g, parent, goals, tasks)).replace('.', ',')}%</b></p>}
           {g.status !== 'done' && next && <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm" data-next><b>Келесі қадам: </b>{next}</p>}
           <label className="lbl">Атауы<textarea key={g.id} id="g-name" className="input grow-area font-semibold" rows={2} defaultValue={g.title} onChange={(e) => e.target.value.trim() && store.patch('goal', g.id, { title: e.target.value.replace(/\n/g, ' ') })} onBlur={(e) => { e.target.value = store.get<'goal'>(g.id)?.title ?? g.title; }} /></label>
+          <PriorityPick value={g.priority} onChange={(priority) => store.patch('goal', g.id, { priority })} />
           <label className="lbl">Жазбалар<textarea id="g-notes" className="input grow-area" rows={4} placeholder="Осында жазыңыз…" value={g.description} onChange={(e) => store.patch('goal', g.id, { description: e.target.value })} /></label>
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="lbl">Басталуы<input id="g-start-date" type="date" className="input" value={startOf(g)} onChange={(e) => store.patch('goal', g.id, { start: e.target.value })} /></label>
@@ -232,7 +237,7 @@ function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
 
 export default function Goals({ arg, go }: { arg?: string; go: (p: string) => void }) {
   const goals = useList('goal'), tasks = useList('task');
-  const [tab, setTab] = useState<Goal['level']>(arg === 'tasks' ? 'day' : 'year');
+  const [tab, setTab] = useState<Goal['level'] | 'top'>(arg === 'tasks' ? 'day' : 'year');
   const [year, setYear] = useState(2027);
   const [form, setForm] = useState(false);
   const selected = goals.find((g) => g.id === arg);
@@ -241,7 +246,8 @@ export default function Goals({ arg, go }: { arg?: string; go: (p: string) => vo
   return (
     <>
       <Head title="Мақсаттар" sub="Жыл → Тоқсан → Ай → Апта → Күн"><Stepper name="жыл" label={year} onPrev={() => setYear(year - 1)} onNext={() => setYear(year + 1)} /></Head>
-      <Tabs value={tab} onChange={(t) => { setTab(t); setForm(false); }} items={[['year', 'Жылдық'], ['quarter', 'Тоқсандық'], ['month', 'Айлық'], ['week', 'Апталық'], ['day', 'Күнделікті']]} />
+      <Tabs value={tab} onChange={(t) => { setTab(t); setForm(false); }} items={[['top', '❗ Маңызды'], ['year', 'Жылдық'], ['quarter', 'Тоқсандық'], ['month', 'Айлық'], ['week', 'Апталық'], ['day', 'Күнделікті']]} />
+      {tab === 'top' ? <Important year={year} go={go} /> : <>
       {tab !== 'day' && (form ? <Card title={'Жаңа: ' + LEVEL[tab]}><GoalForm preset={{ level: tab, year }} onDone={() => setForm(false)} /></Card>
         : <button className="btn primary self-start" onClick={() => setForm(true)}><Plus size={16} />{LEVEL[tab]} қосу</button>)}
       {tab === 'year' && year === 2027 && !form && <AddEnglish />}
@@ -261,6 +267,7 @@ export default function Goals({ arg, go }: { arg?: string; go: (p: string) => vo
           </Card>}
         </>
       )}
+      </>}
       <ShiftAsk />
       {selected && <GoalDetail key={selected.id} g={selected} go={go} />}
     </>

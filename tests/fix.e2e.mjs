@@ -55,4 +55,10 @@ await p.screenshot({ path: SHOTS + '/matrix.png' }); await p.click('button:text-
 assert.equal(await p.locator('[data-problem]').first().getAttribute('data-problem'), 'ескі сынақ проблема');
 assert.equal(await p.locator('[data-problem]').first().getAttribute('data-priority'), 'do');
 await p.screenshot({ path: SHOTS + '/matrix-list.png' });
-assert.deepEqual(errs, []); console.log('✓ fix'); await browser.close(); server.close();
+assert.deepEqual(errs, []); // мақсаттар: маңыздылық санаттары
+await p.goto(URL_ + '#/goals'); await p.click('button:has-text("Жылдық мақсат қосу")'); await p.fill('#g-title', 'сынақ маңызды мақсат'); await p.click('button:text-is("Сақтау")');
+await p.click('button:text-is("❗ Маңызды")'); await p.click('[data-group="none"] summary');
+await p.selectOption('[aria-label="Маңыздылығы: сынақ маңызды мақсат"]', 'do');
+await p.waitForSelector('[data-group="do"] [data-important="сынақ маңызды мақсат"]');
+await p.screenshot({ path: SHOTS + '/goals-top.png' });
+console.log('✓ fix'); await browser.close(); server.close();

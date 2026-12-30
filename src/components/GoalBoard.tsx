@@ -9,10 +9,11 @@ import { sunday } from '../lib/goals';
 import { patchGoal } from './ShiftAsk';
 import { useDrag } from '../trello/useDrag';
 import { Bar, Stepper } from './ui';
+import { PriorityBadge, rank } from './Priority';
 
 type G = Goal & { id: string };
 export type BoardLevel = 'year' | 'quarter' | 'month' | 'week';
-const byPlace = (a: G, b: G) => (a.order || 1e9) - (b.order || 1e9) || a.deadline.localeCompare(b.deadline) || a.title.localeCompare(b.title);
+const byPlace = (a: G, b: G) => rank(a.priority) - rank(b.priority) || (a.order || 1e9) - (b.order || 1e9) || a.deadline.localeCompare(b.deadline) || a.title.localeCompare(b.title);
 const TERM_COLORS = ['var(--accent)', 'var(--ok)', 'var(--warn)', '#8b5cf6'];
 // апта мен айдың мақсатында жыл/ай датадан шығады
 export const withDate = (level: Goal['level'], d: string) =>
@@ -97,6 +98,7 @@ export default function GoalBoard({ level, year, go }: { level: BoardLevel; year
         <div className="flex items-start gap-1.5"><GripVertical size={16} className="mt-0.5 shrink-0 text-mute" />
           <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" aria-label={'Орындалды: ' + g.title} checked={g.status === 'done'} onClick={(e) => e.stopPropagation()} onChange={(e) => store.patch('goal', g.id, e.target.checked ? { status: 'done' } : reopen(g))} />
           <b className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${g.status === 'done' ? 'text-mute line-through' : ''}`}>{g.title}</b><span className="text-sm font-semibold tabular-nums">{pr}%</span></div>
+        <PriorityBadge value={g.priority} />
         <Bar pct={pr} label={g.title} />
         {g.description && <p className="line-clamp-2 whitespace-pre-wrap text-sm text-mute">{g.description}</p>}
         {g.status === 'done' && (level === 'month' || level === 'quarter') && <span className="text-xs font-semibold text-ok">{level === 'month' ? `${Math.ceil(g.month / 3)}-тоқсан · ${MONTHS[g.month - 1]}` : `${g.quarter}-цикл`}</span>}
