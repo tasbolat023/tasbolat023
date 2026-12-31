@@ -4,20 +4,11 @@ import * as store from '../lib/store';
 import { DEFAULTS } from '../lib/types';
 import { longDate, shortDate } from '../lib/dates';
 import { Card, DeleteButton, Drawer, Field, Stat, Tabs } from '../components/ui';
+import { SAFE, shrink } from '../lib/photo';
 import { AGES, QUESTIONS, okBirth, until } from './model';
 import { ProfileForm, useProf } from './parts';
 
-const MAX = 12, SAFE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
-// фото кішірейтіліп сақталады: қосымша баяуламайды, көшірме файлы да шағын болады
-async function shrink(f: File): Promise<string> {
-  const url = URL.createObjectURL(f);
-  try {
-    const img = await new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
-    const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
-    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
-    const out = c.toDataURL('image/jpeg', 0.72); if (!SAFE.test(out)) throw new Error('image'); return out;
-  } finally { URL.revokeObjectURL(url); }
-}
+const MAX = 12;
 function Photos({ age }: { age: number }) {
   const all = store.useList('lifephoto').filter((p) => p.age === age && SAFE.test(p.data)).sort((a, b) => a.created - b.created), input = useRef<HTMLInputElement>(null), [msg, setMsg] = useState(''), [open, setOpen] = useState(''), cur = all.find((p) => p.id === open);
   const add = async (e: React.ChangeEvent<HTMLInputElement>) => {

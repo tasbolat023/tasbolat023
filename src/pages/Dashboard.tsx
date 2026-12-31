@@ -1,3 +1,4 @@
+import { DashFood } from '../food/Food';
 import { TodayHabits } from '../habits/Tracker';
 import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
@@ -82,6 +83,7 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
           </Card>
         </div>
         <div className="md:col-span-2"><TodayHabits go={() => go('habits')} /></div>
+        <div className="md:col-span-2"><DashFood go={go} /></div>
         <Card title={`${parse(today).y} жыл`}>
           <div className="big-num">{y.left}<small>күн жыл соңына дейін қалды</small></div>
           <Bar pct={y.pct} label="Жыл прогресі" /><Pct pct={y.pct} />

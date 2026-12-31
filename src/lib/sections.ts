@@ -6,12 +6,13 @@ import { csv } from './export';
 import { ASKS, STATE, placeName } from '../plan/model';
 import { KQ, PSTATUS, label } from '../kaizen/model';
 import { QUESTIONS } from '../reflect/stats';
+import { KINDS, LEVELS, SIZES, WHY, byTime, levelOf, nameOf } from '../food/model';
 import { PRIORITY } from '../components/Priority';
 import { TYPES, SPHERES, STATUSES } from './constitution';
 
 const REFLECT_NAMES: Record<string, string> = Object.fromEntries([['fix', 'Фиксация дня'], ...QUESTIONS.map(([k, l]) => [k, l])]);
 const list = <K extends Kind>(k: K) => store.allRecords().filter((r) => r.kind === k && !r.deleted).map((r) => ({ ...(r.data as DataMap[K]), id: r.id }));
-export const SECTIONS = { notes: 'Заметки', kaizen: 'Kaizen', algorithms: 'Алгоритмдер', goals: 'Мақсаттар', habits: 'Қайталанатын әрекеттер', plan: 'Стратегия', strategy: 'Ескі стратегия беті', constitution: 'Жеке Конституция', tracker: 'Күнделікті әдеттер', problems: 'Проблемалар', reflect: 'Рефлексия' } as const;
+export const SECTIONS = { notes: 'Заметки', kaizen: 'Kaizen', algorithms: 'Алгоритмдер', goals: 'Мақсаттар', habits: 'Қайталанатын әрекеттер', plan: 'Стратегия', strategy: 'Ескі стратегия беті', constitution: 'Жеке Конституция', food: 'Тамақтану', tracker: 'Күнделікті әдеттер', problems: 'Проблемалар', reflect: 'Рефлексия' } as const;
 export type SectionKey = keyof typeof SECTIONS;
 
 function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
@@ -28,6 +29,7 @@ function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
   if (key === 'constitution') return { head: ['Атауы', 'Түрі', 'Салалары', 'Күйі', 'Күні', 'Сипаттама', 'Мәселе', 'Қашан', 'Мақсаты', 'Мәтін', 'Қадамдар', 'Әрекеттер', 'Болмайды', 'Нәтиже', 'Қорытынды', 'Тегтер'], rows: list('material').map((m) => [m.title, TYPES.find((x) => x[0] === m.type)?.[1] ?? m.type,
     [...new Set([m.category, ...m.spheres])].map((id) => SPHERES.find((x) => x[0] === id)?.[1]).filter(Boolean).join(', '), STATUSES.find((x) => x[0] === m.status)?.[1] ?? m.status, m.createdAt, m.description, m.problem, m.when, m.goal, m.text, m.steps.map((s, i) => `${i + 1}. ${s}`).join('\n'), m.actions, m.forbidden, m.result, m.conclusion, m.tags.join(', ')]) };
   if (key === 'habits') { const h = new Map(list('habit').map((x) => [x.id, x.title])); return { head: ['Әрекет', 'Орындалған күн'], rows: list('check').filter((c) => h.has(c.habitId)).sort((a, b) => a.date.localeCompare(b.date)).map((c) => [h.get(c.habitId), c.date]) }; }
+  if (key === 'food') return { head: ['Күні', 'Уақыты', 'Түрі', 'Тамақ', 'Аштық', 'Себебі', 'Тоқтық', 'Бағасы', 'Мөлшері', 'Түсініктеме'], rows: list('meal').sort(byTime).map((m) => [m.date, m.time, nameOf(KINDS, m.kind), m.food, m.hunger, m.why.map((w) => nameOf(WHY, w)).join(', '), m.full, LEVELS.find((l) => l[0] === levelOf(m)?.level)?.[1] ?? '', nameOf(SIZES, m.size), m.note]) };
   if (key === 'tracker') {
     const h = new Map(list('track').map((x) => [x.id, x.title])), notes = new Map(list('daynote').map((n) => [n.habit + n.date, n.text]));
     const marks = list('mark'), have = new Set(marks.map((m) => m.habit + m.date));

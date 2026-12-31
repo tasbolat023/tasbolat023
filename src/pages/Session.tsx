@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Plus } from 'lucide-react';
 import * as store from '../lib/store';
 import { DEFAULTS, STAGES, type Session } from '../lib/types';
-import { longDate, shortDate, todayKZ, WEEKDAYS, weekday } from '../lib/dates';
+import { addDays, longDate, shortDate, todayKZ, WEEKDAYS, weekday } from '../lib/dates';
 import { Card, Head, Field, Stat, Empty, DeleteButton, useToday } from '../components/ui';
 import { AlgorithmForm } from '../components/AlgorithmForm';
 import { KQ, addLog, dayCounts, daySummary, byPriority, isAuto, madeOn, workedOn, ANALYSIS, DECISIONS } from '../kaizen/model';
 import { ProblemRow, ProblemView, addProblem, CopyButton } from '../kaizen/parts';
 import { claudeText } from '../kaizen/model';
+import { DayFood } from '../food/Food';
 import { YesterdayReflect } from '../components/Yesterday';
 
 const STEPS = ['Талдау', 'Проблемалар', 'Шешімдер', 'Ресурстар', 'Қорытынды'];
@@ -45,6 +46,7 @@ export default function SessionPage({ date, go }: { date: string; go: (p: string
         {STEPS.map((n, i) => <button key={n} aria-current={i === step ? 'step' : undefined} onClick={() => goStep(i)} className={`chip min-h-[36px] whitespace-nowrap ${i === step ? '!bg-accent !text-white' : ''}`}>{i + 1}. {n}</button>)}
       </nav>
       <YesterdayReflect date={date} />
+      {step === 0 && <DayFood date={addDays(date, -1)} kaizen />}
       {step === 0 && (
         <Card title={`Кешегі күнді талдау · ${q + 1}/${KQ.length}`}>
           <Field id={KQ[q][0]} key={KQ[q][0]} label={KQ[q][1]} rows={4} value={s.fields[KQ[q][0]] ?? ''} onChange={(v) => field(KQ[q][0], v)} />

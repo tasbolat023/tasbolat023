@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import UpdateBar from './components/UpdateBar';
 import Crash from './components/Crash';
 import SyncChip from './components/SyncChip';
-import { LayoutDashboard, NotebookText, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet, Repeat } from 'lucide-react';
+import { LayoutDashboard, NotebookText, Utensils, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet, Repeat } from 'lucide-react';
 import HabitsPage from './habits/Tracker';
 import MoneyPage from './pages/Money';
 import { useVersion, storageError } from './lib/store';
@@ -18,6 +18,7 @@ import Analytics from './pages/Analytics';
 import LifePage from './pages/Life';
 import Settings from './pages/Settings';
 import StrategyPage from './pages/Strategy';
+import FoodPage from './food/Food';
 import LifeCal from './lifecal/LifeCal';
 import PlanPage from './plan/Plan';
 import ReflectPage from './pages/Reflect';
@@ -29,7 +30,7 @@ import Board from './trello/Board';
 import { zoneBoard } from './trello/actions';
 
 const NAV = [
-  ['dashboard', 'Басты бет', LayoutDashboard], ['habits', 'Әдеттер', Repeat], ['money', 'Қаржы', Wallet], ['reflect', 'Рефлексия', PenLine], ['kaizen', 'Kaizen Hour', Target], ['archive', 'Жалпы заметки', NotebookText],
+  ['dashboard', 'Басты бет', LayoutDashboard], ['habits', 'Әдеттер', Repeat], ['money', 'Қаржы', Wallet], ['reflect', 'Рефлексия', PenLine], ['kaizen', 'Kaizen Hour', Target], ['food', 'Тамақтану', Utensils], ['archive', 'Жалпы заметки', NotebookText],
   ['goals', 'Мақсаттар', Flag], ['analytics', 'Жеке аналитика', BarChart3], ['settings', 'Баптаулар', Gear],
 ] as const;
 // Мәзірден уақытша алынған бөлімдер: деректері мен коды сақталған, кейін қайта жүйелеп қосамыз
@@ -64,6 +65,7 @@ export default function App() {
       }
       case 'reflect': return <ReflectPage arg={a} sub={b} go={go} />;
       case 'calendar': return <CalendarPage arg={a} go={go} />;
+      case 'food': return <FoodPage key={a === 'new' ? 'new' : 'food'} arg={a} sub={b} go={go} />;
       case 'archive': return <Archive go={go} />;
       case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} sub={b} go={go} />;
       case 'goals': return <Goals key={a === 'tasks' || a === 'top' ? a : 'goals'} arg={a} go={go} />;

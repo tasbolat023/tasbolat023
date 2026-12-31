@@ -1,3 +1,4 @@
+import { DayFood } from '../food/Food';
 import React, { useMemo, useState } from 'react';
 import { BarChart, Bar as RBar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import * as store from '../lib/store';
@@ -83,6 +84,7 @@ function Form({ date, today, days, go }: { date: string; today: string; days: Da
         <p className="muted">Бүгін жалпы не істедім?</p>
         <textarea id="fix" className="input grow-area" rows={3} value={fix} onChange={(e) => { setSaved(''); save({ fields: { ...(store.get<'reflect'>(id)?.fields ?? {}), fix: e.target.value } }); }} />
       </Card>
+      <DayFood date={date} go={go} />
       {QUESTIONS.map(([q, title, hint], i) => (
         <Card key={q}>
           <label htmlFor={q} className="font-semibold">{i + 1}. {title}</label>

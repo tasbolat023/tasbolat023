@@ -30,7 +30,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'], ['note', 'Толық жазбалар'],
 ] as const;
 
-export type Kind = 'lifeprof' | 'lifeset' | 'lifeevent' | 'lifegoal' | 'lifeitem' | 'lifephoto' | 'sitem' | 'strat' | 'sreview' | 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
+export type Kind = 'meal' | 'mealphoto' | 'lifeprof' | 'lifeset' | 'lifeevent' | 'lifegoal' | 'lifeitem' | 'lifephoto' | 'sitem' | 'strat' | 'sreview' | 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -93,6 +93,9 @@ export interface HMark { studyId: string; date: string; fields: Record<string, s
 export interface SItem { title: string; desc: string; result: string; note: string; places: string[]; ask: string; areas: string[]; status: string; due: string; type: string; parentId: string | null; links: string[]; order: number; dx: number; dy: number; source: string }
 export interface Strat { start: string; ends: string[]; areas: string[] }
 export interface SReview { date: string; answers: Record<string, string>; json: string }
+// Тамақтану күнделігі: бағасы қойылмаған өріс '' болып қалады, 0 болып саналмайды
+export interface Meal { date: string; time: string; kind: string; food: string; size: string; note: string; hunger: string; why: string[]; full: string; slow: string; phone: string; taste: string; more: string; feel: string; energy: string; again: string; own: string }
+export interface MealPhoto { meal: string; data: string }
 // Өмір күнтізбесі
 export interface LifeProf { name: string; birth: string; span: number }
 export interface LifeSet { design: string; past: string; left: string; today: string; event: string; hide: string[] }
@@ -101,11 +104,13 @@ export interface LifeGoal { age: number; answers: Record<string, string>; note: 
 export interface LifeItem { age: number; text: string; done: boolean; order: number }
 export interface LifePhoto { age: number; data: string; caption: string; created: number }
 export const LIFE_KINDS: Kind[] = ['lifeprof', 'lifeset', 'lifeevent', 'lifegoal', 'lifeitem', 'lifephoto'];
-export interface DataMap { lifeprof: LifeProf; lifeset: LifeSet; lifeevent: LifeEvent; lifegoal: LifeGoal; lifeitem: LifeItem; lifephoto: LifePhoto; sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
+export interface DataMap { meal: Meal; mealphoto: MealPhoto; lifeprof: LifeProf; lifeset: LifeSet; lifeevent: LifeEvent; lifegoal: LifeGoal; lifeitem: LifeItem; lifephoto: LifePhoto; sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean }
 
 export const DEFAULTS: DataMap = {
+  meal: { date: '', time: '', kind: 'snack', food: '', size: '', note: '', hunger: '', why: [], full: '', slow: '', phone: '', taste: '', more: '', feel: '', energy: '', again: '', own: '' },
+  mealphoto: { meal: '', data: '' },
   lifeprof: { name: '', birth: '', span: 80 },
   lifeset: { design: 'weeks', past: '', left: '', today: '', event: '', hide: [] },
   lifeevent: { who: 'me', date: '', title: '', note: '' },
@@ -177,7 +182,7 @@ export function normalize(raw: any): Rec | null {
   for (const [k, def] of Object.entries(DEFAULTS[kind])) {
     const v = (raw.data as any)[k];
     if (def === null) out[k] = typeof v === 'string' ? v : null;
-    else if (Array.isArray(def)) out[k] = !Array.isArray(v) ? def : ['spheres', 'steps', 'tags', 'links', 'add', 'drop', 'places', 'areas', 'ends', 'hide'].includes(k)
+    else if (Array.isArray(def)) out[k] = !Array.isArray(v) ? def : ['spheres', 'steps', 'tags', 'links', 'add', 'drop', 'places', 'areas', 'ends', 'hide', 'why'].includes(k)
       ? v.filter((x) => typeof x === 'string')
       : k === 'days'
       ? v.filter((n) => Number.isInteger(n) && n >= 0 && n < 7)
@@ -193,6 +198,7 @@ export function normalize(raw: any): Rec | null {
   if (kind === 'quit' && (Number.isNaN(Date.parse(out.start)) || !/^#[0-9a-f]{6}$/i.test(out.color))) return null;
   if ((kind === 'qrelapse' || kind === 'qslip') && Number.isNaN(Date.parse(out.at))) return null;
   if ((kind === 'qcost' && !(isDate(out.from) && out.amount >= 0)) || (kind === 'qnote' && !isDate(out.date))) return null;
+  if (kind === 'meal' && !(isDate(out.date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(out.time))) return null;
   if (kind === 'settings' && !(isDate(out.start) && isDate(out.end) && out.start < out.end)) return null;
   return { ...base, deleted: !!raw.deleted, data: out };
 }

@@ -85,6 +85,7 @@ const Body = ({ d }: { d: DayAll }) => (
     {d.answers.length > 0 && <Part title="Рефлексия">{d.answers.map((a) => <p key={a.title} className="whitespace-pre-wrap"><span className="block text-mute">{a.title}</span>{a.text}</p>)}</Part>}
     {(d.kaizen.length > 0 || d.problems.length > 0) && <Part title="Кайдзен">{d.kaizen.map((k, i) => <p key={i} className="whitespace-pre-wrap"><b>{k.title}</b>{k.minutes > 0 && <span className="text-mute"> · {time(k.minutes)}</span>}{k.text && <span className="block">{k.text}</span>}</p>)}{d.problems.map((x, i) => <p key={'p' + i}>Проблема: {x}</p>)}</Part>}
     {d.habits.length > 0 && <Part title="Әдеттер">{(['done', 'fail', 'skip'] as const).map((s) => { const l = d.habits.filter((h) => h.status === s); return l.length > 0 && <p key={s}><span className={s === 'done' ? 'text-ok' : s === 'fail' ? 'text-bad' : 'text-mute'}>{STATUS_NAME[s]} ({l.length}): </span>{l.map((h) => h.title).join('; ')}</p>; })}</Part>}
+    {d.meals.length > 0 && <Part title="Тамақтану">{d.meals.map((m, i) => <p key={i}>{m}</p>)}</Part>}
     {d.workouts.length > 0 && <Part title="Турник"><p>{d.workouts.join('; ')}</p></Part>}
     {d.tasks.length > 0 && <Part title="Орындалған істер">{d.tasks.map((t, i) => <p key={i}>✓ {t}</p>)}</Part>}
   </div>
@@ -97,7 +98,7 @@ function Days({ days, single }: { days: DayAll[]; single: boolean }) {
   return (
     <div className="flex flex-col">
       {days.slice(0, count).map((d) => {
-        const ok = d.habits.filter((h) => h.status === 'done').length, tags = [d.fix && 'фиксация', d.answers.length && 'рефлексия', d.kaizen.length && 'кайдзен', d.habits.length && `әдет ${ok}/${d.habits.length}`].filter(Boolean).join(' · ');
+        const ok = d.habits.filter((h) => h.status === 'done').length, tags = [d.fix && 'фиксация', d.answers.length && 'рефлексия', d.kaizen.length && 'кайдзен', d.meals.length && `тамақ ${d.meals.length}`, d.habits.length && `әдет ${ok}/${d.habits.length}`].filter(Boolean).join(' · ');
         return (
           <div key={d.date} className="flex flex-col gap-2 border-t border-line py-2 first:border-0" data-day={d.date}>
             <button className="flex items-start justify-between gap-3 text-left" aria-expanded={open === d.date} onClick={() => setOpen(open === d.date ? '' : d.date)}>
@@ -121,9 +122,9 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
   const [unit, setUnit] = useState<LifeUnit>('d'), [anchor, setAnchor] = useState('');
   const money = useList('money') as M[], accounts = useList('account') as A[], tracks = useList('track'), marks = useList('mark');
   const sessions = useList('session'), opt = useList('improve'), ideas = useList('idea'), problems = useList('problem') as P[], resources = useList('resource'), algorithms = useList('algorithm');
-  const entries = useList('entry'), workouts = useList('workout'), goals = useList('goal'), tasks = useList('task'), reflects = useList('reflect'), summaries = useList('summary'), fixes = useFixes();
-  const ready = useMemo(() => prepareLife({ money, accounts, tracks, marks, sessions, opt, ideas, problems, resources, algorithms, entries, workouts, goals, tasks, reflects, summaries, fixes, days: prepare(reflects) }),
-    [money, accounts, tracks, marks, sessions, opt, ideas, problems, resources, algorithms, entries, workouts, goals, tasks, reflects, summaries, fixes]);
+  const entries = useList('entry'), workouts = useList('workout'), goals = useList('goal'), tasks = useList('task'), reflects = useList('reflect'), meals = useList('meal'), summaries = useList('summary'), fixes = useFixes();
+  const ready = useMemo(() => prepareLife({ money, accounts, tracks, marks, sessions, opt, ideas, problems, resources, algorithms, entries, workouts, goals, tasks, reflects, summaries, fixes, meals, days: prepare(reflects) }),
+    [money, accounts, tracks, marks, sessions, opt, ideas, problems, resources, algorithms, entries, workouts, goals, tasks, reflects, summaries, fixes, meals]);
 
   const span = lifeSpan(unit, anchor || today), p = pair(span, today);
   const a = useMemo(() => collect(ready, ...p.now), [ready, span.from, span.to, today]);
@@ -200,6 +201,13 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
           <Row label="Резинкамен, ең көбі" now={a.health.pullBand} before={b.health.pullBand} /></>}
           {a.health.foodNames.length > 0 && <Row label="Тамақтану, күн" note={names(a.health.foodNames)} now={a.health.food} before={b.health.food} />}
         </Section>
+
+        {meals.length > 0 && <Section title="Тамақтану" to="food" go={go}>
+          <Row label="Тамақтану саны" now={a.meals.count} before={b.meals.count} up={0} />
+          <Row label="Қалыпты және жайлы тоқтық" now={a.meals.good} before={b.meals.good} />
+          <Row label="Артық тоқтық" note={a.meals.extraPct === null ? undefined : `белгіленген жазбаның ${a.meals.extraPct}%-ы`} now={a.meals.extra} before={b.meals.extra} up={-1} />
+          <Row label="Көңіл күйге байланысты" now={a.meals.emotional} before={b.meals.emotional} up={-1} />
+        </Section>}
 
         <Section title="Білім және даму" to="goals" go={go}>
           <Row label="Ағылшын, күн" note={names(a.growth.enNames)} now={a.growth.enDays} before={b.growth.enDays} />
