@@ -2,12 +2,12 @@
 // null = «Дерек жоқ» (жазба жоқ), 0 = жазба бар, бірақ нәтиже нөл.
 import { KINDS, LEVELS, byTime, levelOf, nameOf, sum as sum_, type M as FM } from '../food/model';
 import type { Meal, Entry, Goal, Idea, Improve, Mark, Reflect, Resource, Session, Summary, Task, Track, Workout, Algorithm } from './types';
-import { addDays, diffDays, longDate } from './dates';
+import { addDays, diffDays, longDate, shortDate } from './dates';
 import { periodLabel, periodOf, shiftPeriod, type Unit } from './period';
 import { balanceOf, sum, type A, type M } from './money';
 import { parentOf } from './category';
 import { stats, type Marks, type Status } from './track';
-import { ANALYSIS, DECISIONS, KQ, dayFor, heldStats, isSolved, workedOn, type P } from '../kaizen/model';
+import { ANALYSIS, DECISIONS, KQ, dayFor, heldStats, isSolved, notesOf, workedOn, type P } from '../kaizen/model';
 import { DKEYS, entries as sessionsOf } from '../kaizen/results';
 import { answers, periodStats, rank, PROBLEMS, QUESTIONS, type Day } from '../reflect/stats';
 import { spentOf, PLAN as ENGLISH } from './english';
@@ -133,7 +133,7 @@ export function collect(d: Ready, from: string, to: string) {
   // проблемасы бар сессияның талдауы тізімде көрінеді, бірақ бөлек тақырып болып саналмайды
   const talk = talks.filter((e) => !seen.some((p) => workedOn(p, e.date)));
   const topics: Topic[] = [
-    ...seen.map((p) => ({ date: lastDay(p), text: 'Проблема: ' + p.title, parts: filled([...ANALYSIS, ...DECISIONS].map(([k, l]) => [l, String(p[k])])) })),
+    ...seen.map((p) => ({ date: lastDay(p), text: 'Проблема: ' + p.title, parts: filled([...notesOf(p).filter((n) => inside(n.date)).reverse().map((n): [string, string] => [`${shortDate(n.date)}, не істедім`, [n.day, n.next && `Келесі қадам: ${n.next}`].filter(Boolean).join('\n')]), ...[...ANALYSIS, ...DECISIONS].map(([k, l]): [string, string] => [l, String(p[k])]), ['Немен бітті', p.outcome]]) })),
     ...better.map((e) => { const o = d.opt.find((x) => x.id === e.id); return { date: e.date, text: 'Оптимизация: ' + (e.d.title === e.auto.title && o?.title.trim() ? o.title.trim() : e.d.title), parts: filled(DKEYS.slice(2).map(([k, l]) => [l, e.d[k]])) }; }),
     ...talks.map((e) => ({ date: e.date, text: 'Талдау' + (e.d.title !== e.auto.title ? ': ' + e.d.title : ''), parts: answersOf(e) })),
   ].sort((a, b) => b.date.localeCompare(a.date));

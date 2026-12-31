@@ -72,7 +72,7 @@ export interface Task { minutes?: number; spent?: number; skill?: string; title:
 export interface Cycle { year: number; q: number; weeks: Record<string, { plan: string; result: string }>; problems: string; analysis: string; rest: Record<string, string> }
 // таңдаулы карточка; карточканың өз мазмұнына тиіспейді
 // Kaizen проблемасы және одан шыққан ресурс (алгоритм бөлек сақталады)
-export interface Problem { date: string; title: string; what: string; why: string; root: string; effect: string; chance: string; category: string; status: string; solution: string; prevent: string; ifAgain: string; precaution: string; stop: string; parentId: string | null; algorithmId: string | null; priority: string; top?: number; log?: Record<string, string> }
+export interface Problem { date: string; title: string; what: string; why: string; root: string; effect: string; chance: string; category: string; status: string; solution: string; prevent: string; ifAgain: string; precaution: string; stop: string; parentId: string | null; algorithmId: string | null; priority: string; top?: number; log?: Record<string, string>; focus?: number; from?: string; days?: Record<string, string>; nexts?: Record<string, string>; outcome?: string }
 export interface Resource { date: string; type: string; title: string; text: string; problemId: string | null }
 export interface QuitSlip { quitId: string; at: string; litres: number; money: number; place: string; note: string }
 export interface Pin { cardId: string }
@@ -160,7 +160,7 @@ export const DEFAULTS: DataMap = {
   hobs: { studyId: '', at: '', fields: {} },
   hexp: { studyId: '', date: '', fields: {} },
   hmark: { studyId: '', date: '', fields: {} },
-  problem: { date: '', title: '', what: '', why: '', root: '', effect: '', chance: '', category: 'Басқа', status: 'new', solution: '', prevent: '', ifAgain: '', precaution: '', stop: '', parentId: null, algorithmId: null, priority: '', top: 0, log: {} },
+  problem: { date: '', title: '', what: '', why: '', root: '', effect: '', chance: '', category: 'Басқа', status: 'new', solution: '', prevent: '', ifAgain: '', precaution: '', stop: '', parentId: null, algorithmId: null, priority: '', top: 0, log: {}, focus: 0, from: '', days: {}, nexts: {}, outcome: '' },
   resource: { date: '', type: 'rule', title: '', text: '', problemId: null },
   reflect: { date: '', fields: {}, done: false, doneAt: '', add: [], drop: [] },
   ...T_DEFAULTS,

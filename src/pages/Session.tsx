@@ -8,6 +8,7 @@ import { AlgorithmForm } from '../components/AlgorithmForm';
 import { KQ, addLog, dayCounts, daySummary, byPriority, isAuto, madeOn, workedOn, ANALYSIS, DECISIONS } from '../kaizen/model';
 import { ProblemRow, ProblemView, addProblem, CopyButton } from '../kaizen/parts';
 import { claudeText } from '../kaizen/model';
+import { FocusBrief, FocusCard } from '../kaizen/Focus';
 import { DayFood } from '../food/Food';
 import { YesterdayReflect } from '../components/Yesterday';
 
@@ -57,8 +58,10 @@ export default function SessionPage({ date, go }: { date: string; go: (p: string
           <p className="muted">Жазғаныңыз автоматты сақталады. Бос қалдыруға болады.</p>
         </Card>
       )}
+      {step === 0 && <FocusBrief date={date} onGo={() => goStep(1)} action="Осыған өту" />}
       {(step === 1 || step === 2) && (
         <>
+          <FocusCard date={date} onOpen={setOpen} onStart={() => { if (!store.get('session:' + date)) save({}); }} />
           <p className="muted">{step === 1 ? 'Әр проблеманы бөлек жазыңыз, сосын басып талдаңыз.' : 'Проблеманы басып, шешім сұрақтарына жауап беріңіз.'}</p>
           {step === 1 && (
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
@@ -67,7 +70,7 @@ export default function SessionPage({ date, go }: { date: string; go: (p: string
             </form>
           )}
           {!all.length && <Empty>Проблема жоқ.</Empty>}
-          {all.map((p) => <ProblemRow key={p.id} p={p} onOpen={setOpen} />)}
+          {all.map((p) => <ProblemRow key={p.id} p={p} onOpen={setOpen} date={date} onStart={() => { if (!store.get('session:' + date)) save({}); }} />)}
         </>
       )}
       {step === 3 && (

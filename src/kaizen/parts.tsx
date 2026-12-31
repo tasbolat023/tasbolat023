@@ -8,7 +8,8 @@ import { Drawer, DeleteButton, Field, Empty } from '../components/ui';
 import { TaskList } from '../pages/Goals';
 import { ResearchButton } from '../habits/ResearchButton';
 import { AlgorithmForm, hasDraft } from '../components/AlgorithmForm';
-import { addLog, ANALYSIS, DECISIONS, CHANCE, CATS, PSTATUS, RTYPES, label, similar, guessCategory, rootId, claudeText, type P } from './model';
+import { FocusButton, Notes } from './Focus';
+import { notesOf, addLog, ANALYSIS, DECISIONS, CHANCE, CATS, PSTATUS, RTYPES, label, similar, guessCategory, rootId, claudeText, type P } from './model';
 
 export function CopyButton({ text, label: title = 'Claude-ға көшіру', done = 'Көшірілді. Claude чатына қойып жіберіңіз.' }: { text: () => string; label?: string; done?: string }) {
   const [msg, setMsg] = useState('');
@@ -38,13 +39,14 @@ function Points({ id }: { id: string }) {
   );
 }
 
-export const ProblemRow = ({ p, onOpen }: { p: P; onOpen: (id: string) => void }) => (
+export const ProblemRow = ({ p, onOpen, date = todayKZ(), onStart }: { p: P; onOpen: (id: string) => void; date?: string; onStart?: () => void }) => (
   <div className="flex min-w-0 flex-col gap-1">
   <button className={`card !gap-1 text-left ${p.priority === 'do' && p.status !== 'solved' ? '!border-2 !border-bad' : ''}`} data-problem={p.title} data-priority={p.priority} onClick={() => onOpen(p.id)}>
     <PriorityBadge value={p.priority} />
     <span className="flex items-start justify-between gap-2"><b className="min-w-0 break-words">{p.title}</b><span className={`chip shrink-0 ${p.status === 'solved' ? '!bg-ok-soft !text-ok' : ''}`}>{label(PSTATUS, p.status)}</span></span>
     <span className="text-xs text-mute">{shortDate(p.date)} · {p.category}{p.parentId ? ' · қайталанған' : ''}</span>
   </button>
+  <FocusButton p={p} date={date} onStart={onStart} />
   <Points id={p.id} />
   </div>
 );
@@ -93,9 +95,11 @@ export function ProblemView({ id, onClose, day = todayKZ() }: { id: string; onCl
       <Field id="p-title" label="Проблеманың атауы" rows={1} value={p.title} onChange={(v) => set({ title: v })} />
       <PriorityPick value={p.priority} onChange={(priority) => set({ priority })} />
       <div className="grid grid-cols-2 gap-2">
-        <label className="lbl">Статус<select id="p-status" className="input" value={p.status} onChange={(e) => set({ status: e.target.value, log: addLog(p, day, e.target.value === 'solved' ? 's' : '') })}>{PSTATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label className="lbl">Статус<select id="p-status" className="input" value={p.status} onChange={(e) => set({ status: e.target.value, ...(e.target.value === 'solved' && { focus: 0 }), log: addLog(p, day, e.target.value === 'solved' ? 's' : '') })}>{PSTATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="lbl">Санат<select id="p-category" className="input" value={p.category} onChange={(e) => set({ category: e.target.value })}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></label>
       </div>
+      {notesOf(p).length > 0 && <details open data-days><summary className="cursor-pointer font-semibold">Күндер бойынша ({notesOf(p).length})</summary><Notes list={notesOf(p)} /></details>}
+      {p.status === 'solved' && <Field id="p-outcome" label="Немен бітті?" value={p.outcome ?? ''} onChange={(v) => set({ outcome: v })} />}
       <h3 className="font-semibold">Пункттер</h3>
       <TaskList tasks={points} goalId={id} />
       <h3 className="font-semibold">Талдау</h3>

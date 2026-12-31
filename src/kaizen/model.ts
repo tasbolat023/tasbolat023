@@ -1,6 +1,6 @@
 import { rank } from '../components/Priority';
 // Kaizen Hour: сұрақтар, статистика, қайталанған проблеманы тану. Бәрі тек сақталған деректерден есептеледі.
-import { longDate } from '../lib/dates';
+import { diffDays, isDate, longDate, shortDate } from '../lib/dates';
 import { fold, detect } from '../reflect/themes';
 import { periodStats } from '../reflect/stats';
 import type { Problem, Resource, Session, Algorithm, Improve, Idea, Task } from '../lib/types';
@@ -65,6 +65,18 @@ export const workedOn = (p: Problem, date: string) => p.date === date || !!logOf
 export const decidedOn = (p: Problem, date: string) => DECISIONS.some(([k]) => String(p[k]).trim()) && (logOf(p, date).includes('d') || (p.date === date && !!p.solution.trim()));
 // шешім мен нәтиже бір-ақ сессияға жазылады, екі рет саналмайды: соңғы жұмыс күні, ондай сессия болмаса құрылған күні
 export const dayFor = (p: Problem, flag: string, has: (date: string) => boolean) => Object.keys(p.log ?? {}).filter((d) => logOf(p, d).includes(flag) && has(d)).sort().pop() ?? p.date;
+// ── негізгі проблема ── біреу ғана; нүкте қойылғанша (шешілді) келесі күндерге өзі көшеді
+export const focusOf = (all: P[]) => all.filter((p) => (p.focus ?? 0) > 0 && !isSolved(p)).sort((a, b) => b.focus! - a.focus! || a.id.localeCompare(b.id))[0] as P | undefined;
+export const focusOn = (p: P, date: string) => !p.from || p.from <= date;
+const str = (o: Record<string, string> | undefined, d: string) => (typeof o?.[d] === 'string' ? o[d].trim() : '');
+export const notesOf = (p: Problem) => [...new Set([...Object.keys(p.days ?? {}), ...Object.keys(p.nexts ?? {})])].filter(isDate).map((date) => ({ date, day: str(p.days, date), next: str(p.nexts, date) })).filter((n) => n.day || n.next).sort((a, b) => b.date.localeCompare(a.date));
+export const nextStep = (p: Problem, date: string) => { const n = notesOf(p).find((x) => x.date < date); return n?.next ? { date: n.date, text: n.next } : null; };
+export const dayNo = (p: Problem, date: string) => (p.from && p.from <= date ? diffDays(p.from, date) + 1 : 1);
+export const workDays = (p: Problem) => new Set([...notesOf(p).map((n) => n.date), ...Object.keys(p.log ?? {}).filter((d) => logOf(p, d) && (!p.from || d >= p.from))]).size;
+export function startFocus(all: P[], id: string, date: string, at: number): [string, Partial<P>][] {
+  const p = all.find((x) => x.id === id); if (!p) return [];
+  return [...all.filter((x) => x.id !== id && (x.focus ?? 0) > 0).map((x) => [x.id, { focus: 0 }] as [string, Partial<P>]), [id, { focus: at, from: p.from && p.from <= date ? p.from : date, ...(p.status === 'new' && { status: 'analysis' }) }]];
+}
 export const madeOn = (a: Algorithm, date: string) => (a.sessionDate || a.date) === date;
 export const answered = (s: Session) => KQ.filter(([k]) => s.fields[k]?.trim()).length;
 export function dayCounts(date: string, s: Session, problems: P[], algorithms: Algorithm[], resources: Resource[]) {
@@ -83,7 +95,7 @@ export const isAuto = (t = '') => /^(Талдауда \d+ сұраққа жау�
 export function claudeText(title: string, sessions: S[], problems: P[]) {
   return `Төменде менің Kaizen жазбаларым (${title}). Тек осы фактілерге сүйен, қазақша жаз, жалпылама мотивация жазба. Негізгі проблемаларды, қайталанатын жағдайларды, себеп-салдарды көрсет, практикалық шешім және «Как…» деп басталатын алгоритм ұсын. Шешімді өзім қабылдаймын.\n\n`
     + sessions.map((s) => `## ${longDate(s.date)}\n` + KQ.filter(([k]) => s.fields[k]?.trim()).map(([k, q]) => `${q} ${s.fields[k].trim()}`).join('\n')).join('\n\n')
-    + (problems.length ? '\n\n## Проблемалар\n' + problems.map((p) => `- ${longDate(p.date)}: ${p.title} [${label(PSTATUS, p.status)}]. ${[...ANALYSIS, ...DECISIONS].filter(([k]) => String(p[k]).trim()).map(([k, q]) => `${q} ${p[k]}`).join(' ')}`).join('\n') : '');
+    + (problems.length ? '\n\n## Проблемалар\n' + problems.map((p) => `- ${longDate(p.date)}: ${p.title} [${label(PSTATUS, p.status)}]. ${[...ANALYSIS, ...DECISIONS].filter(([k]) => String(p[k]).trim()).map(([k, q]) => `${q} ${p[k]}`).join(' ')}${notesOf(p).reverse().map((n) => ` ${shortDate(n.date)}: ${n.day}${n.next ? ` Келесі қадам: ${n.next}` : ''}`).join('')}${p.outcome?.trim() ? ` Нәтижесі: ${p.outcome.trim()}` : ''}`).join('\n') : '');
 }
 
 // ---- Екі бағыт бір «Кайдзен сағатына» есептеледі ----

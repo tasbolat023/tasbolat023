@@ -12,6 +12,7 @@ import Results, { DayCards, useEntries } from '../kaizen/Results';
 import { Choose, ImproveList, ImproveSession } from '../kaizen/Improve';
 import { WorkBoard } from '../kaizen/WorkBoard';
 import { CATS, PSTATUS, sessionStats, heldStats, hours, isSolved, type S, byPriority } from '../kaizen/model';
+import { FocusBrief } from '../kaizen/Focus';
 import { ProblemRow, ProblemView, ResourceList, addProblem, CopyButton } from '../kaizen/parts';
 import { asText } from '../kaizen/results';
 
@@ -52,6 +53,7 @@ function Home({ today, go }: { today: string; go: Go }) {
   const solved = problems.filter((p) => isSolved(p) && p.date >= from && p.date <= to);
   return (
     <>
+      <FocusBrief date={today} onGo={() => go('kaizen/' + today)} action="Жалғастыру" />
       <Card title={`Бүгінгі сессия · ${longDate(today)}`}>
         <p className="muted" data-today>Проблеманы шешу: {state(now)}.<br />Оптимизация: {state(nowOpt)}.</p>
         <button className="btn primary self-start" onClick={() => go('kaizen/choose')}>Сессияны бастау</button>
