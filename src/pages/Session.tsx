@@ -110,11 +110,11 @@ export default function SessionPage({ date, go }: { date: string; go: (p: string
 }
 
 // Сол күні өзгертілген, бірақ басқа күнге тіркелген жазбалар: пайдаланушы өзі қосады, ештеңе өздігінен өзгермейді
-function Missed({ date, onAdd }: { date: string; onAdd: () => void }) {
+export function Missed({ date, onAdd = () => {} }: { date: string; onAdd?: () => void }) {
   const problems = store.useList('problem'), algorithms = store.useList('algorithm'), resources = store.useList('resource');
   const touched = (id: string) => todayKZ(store.rawRecord(id)?.updatedAt ?? 0) === date;
   const rows = [
-    ...problems.filter((p) => !workedOn(p, date) && touched(p.id) && [...ANALYSIS, ...DECISIONS].some(([k]) => String(p[k]).trim())).map((p) => ({ id: p.id, kind: 'Проблема', title: p.title, date: p.date, add: () => store.patch('problem', p.id, { log: addLog(p, date, DECISIONS.some(([k]) => String(p[k]).trim()) ? 'd' : '') }) })),
+    ...problems.filter((p) => !workedOn(p, date) && touched(p.id) && (p.status !== 'new' || !!p.algorithmId || [...ANALYSIS, ...DECISIONS].some(([k]) => String(p[k]).trim()))).map((p) => ({ id: p.id, kind: 'Проблема', title: p.title, date: p.date, add: () => store.patch('problem', p.id, { log: addLog(p, date, DECISIONS.some(([k]) => String(p[k]).trim()) ? 'd' : '') }) })),
     ...algorithms.filter((a) => !madeOn(a, date) && touched(a.id)).map((a) => ({ id: a.id, kind: 'Алгоритм', title: a.title, date: a.sessionDate || a.date, add: () => store.patch('algorithm', a.id, { sessionDate: date }) })),
     ...resources.filter((r) => r.date !== date && touched(r.id)).map((r) => ({ id: r.id, kind: r.type === 'insight' ? 'Инсайт' : 'Ереже', title: r.title, date: r.date, add: () => store.patch('resource', r.id, { date }) })),
   ];

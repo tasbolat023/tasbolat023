@@ -9,6 +9,7 @@ import { useFixes } from '../reflect/fix';
 import { prepare } from '../reflect/stats';
 import { UNITS, collect, daysIn, delta, lifeLabel, lifeSpan, pair, prepareLife, shiftSpan, verdict, type DayAll, type LifeUnit } from '../lib/life';
 import type { P } from '../kaizen/model';
+import { Missed } from './Session';
 import type { M, A } from '../lib/money';
 import { Card, Head, Stepper, useToday } from '../components/ui';
 
@@ -146,6 +147,7 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
         <Tile label="Орындалған іс" now={a.tasks} before={b.tasks} />
       </div>
 
+      {unit === 'd' && <Missed date={span.from} />}
       <div data-days><Card title={unit === 'd' ? 'Осы күні' : 'Күндер бойынша'}><Days key={span.from + unit} days={daysIn(ready, ...p.now)} single={unit === 'd'} /></Card></div>
 
       <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
@@ -167,8 +169,8 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
 
         <Section title="Кайдзен" to="kaizen" go={go}>
           <Row label="Жалпы бөлінген уақыт" note={a.kaizen.sessions === null ? undefined : `${a.kaizen.sessions} сессия`} now={a.kaizen.minutes} before={b.kaizen.minutes} show={time} />
-          <Row label="Проблема" note={a.kaizen.solved === null ? undefined : `жаңа: ${a.kaizen.born}, бұрынғы: ${a.kaizen.problems! - a.kaizen.born}, шешілгені: ${a.kaizen.solved}`} now={a.kaizen.problems} before={b.kaizen.problems} up={0} />
-          <More title="Қандай проблемалар" count={a.kaizen.problemList.length}><Texts rows={a.kaizen.problemList} /></More>
+          <Row label="Қаралған тақырып" note={a.kaizen.topics.length ? [a.kaizen.problems && `проблема: ${a.kaizen.problems}`, a.kaizen.better && `оптимизация: ${a.kaizen.better}`, a.kaizen.talk && `талдау: ${a.kaizen.talk}`, a.kaizen.solved && `шешілген проблема: ${a.kaizen.solved}`].filter(Boolean).join(', ') : undefined} now={a.kaizen.topics.length || null} before={b.kaizen.topics.length || null} up={0} />
+          {a.kaizen.topics.length > 0 && <More title="Қандай тақырыптар" count={a.kaizen.topics.length}><Texts rows={a.kaizen.topics} /></More>}
           <More title="Қабылданған шешімдер" count={a.kaizen.decisions.length}><Texts rows={a.kaizen.decisions} /></More>
           <More title="Негізгі инсайттар" count={a.kaizen.insights.length}><Texts rows={a.kaizen.insights} /></More>
           <More title="Шешілмеген проблемалар" count={a.kaizen.open.length}><Texts rows={a.kaizen.open} /></More>

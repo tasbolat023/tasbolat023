@@ -111,7 +111,17 @@ test('бүгін қаралған ескі проблема аналитикад
   const d = base(), day = '2026-12-31', p = (id: string, date: string, x: any = {}) => ({ ...DEFAULTS.problem, id, date, title: id, ...x });
   d.problems = [p('ескі', '2026-12-10', { solution: 'ш', log: { [day]: 'ad' } }), p('шешілген', '2026-11-10', { status: 'solved', log: { [day]: 'as' } }), p('жаңа', day), p('бөтен', '2026-12-10', { status: 'solved' })];
   const r = prepareLife(d), k = collect(r, day, day).kaizen;
-  assert.deepEqual([k.problems, k.born, k.solved, k.open.map((x) => x.text).sort(), k.problemList.length, k.problemList.every((x) => x.date === day)], [3, 1, 1, ['ескі', 'жаңа'].sort(), 3, true]);
+  assert.deepEqual([k.problems, k.born, k.solved, k.open.map((x) => x.text).sort(), k.topics.length, k.topics.every((x) => x.date === day)], [3, 1, 1, ['ескі', 'жаңа'].sort(), 3, true]);
   assert.deepEqual([k.decisions.map((x) => x.text), collect(r, '2026-12-10', '2026-12-10').kaizen.decisions.length], [['ескі: ш'], 0]);
   assert.deepEqual([collect(r, '2026-12-01', day).kaizen.problems, collect(r, '2026-12-10', '2026-12-10').kaizen.problems, collect(r, '2026-11-01', '2026-11-30').kaizen.solved], [4, 2, 0]);
+});
+
+test('оптимизацияда қаралған тақырып та көрінеді, бос сессия көрінбейді', () => {
+  const d = base(), day = '2026-12-31';
+  d.opt = [{ ...DEFAULTS.improve, id: 'improve:1', date: day, title: 'Сынақ тақырып', chosen: 'Таңдау' }, { ...DEFAULTS.improve, id: 'improve:2', date: '2026-12-30' }];
+  d.sessions = [{ ...DEFAULTS.session, id: 'session:1', date: day, status: 'done', minutes: 60 }, { ...DEFAULTS.session, id: 'session:2', date: '2026-12-29', fields: { k4: 'Тек талдау' } }, { ...DEFAULTS.session, id: 'session:3', date: '2026-12-28', fields: { k1: 'Бір жауап', summary: 'x' } }];
+  const r = prepareLife(d), k = collect(r, day, day).kaizen;
+  assert.deepEqual([k.problems, k.topics.map((x) => x.text), k.decisions.map((x) => x.text)], [null, ['Оптимизация: Сынақ тақырып'], ['Таңдау']]);
+  assert.deepEqual(collect(r, '2026-12-29', '2026-12-30').kaizen.topics.map((x) => x.text), ['Талдау: Тек талдау']);
+  assert.deepEqual(collect(r, '2026-12-28', '2026-12-28').kaizen.topics.map((x) => x.text), ['Талдау: Бір жауап']);
 });
