@@ -5,6 +5,7 @@ import { DEFAULTS, type LifeEvent, type LifeProf, type LifeSet } from '../lib/ty
 import { MONTHS, WEEKDAYS, diffDays, fmtPct, isDate, longDate, parse, shortDate, weekday, addDays, addMonths } from '../lib/dates';
 import { Bar, Card, DeleteButton, Drawer, Stat, Stepper } from '../components/ui';
 import { Month, Months } from '../components/Calendar';
+import { CellCard } from './CellCard';
 import { COLORS, PEOPLE, ageAt, birthday, dateAt, grid, hex, okBirth, okSpan, profId, stats, type Design, type Who } from './model';
 
 export type Ev = LifeEvent & { id: string };
@@ -114,11 +115,13 @@ function DayCard({ who, birth, span, day, today, events, onDay, onClose }: { who
 }
 
 export function LifeView({ who, today }: { who: Who; today: string }) {
-  const p = useProf(who), set = useSet(), events = useEvents(who), [edit, setEdit] = useState(false), [cur, setCur] = useState(today), [span, setSpan] = useState<[string, string] | null>(null), [day, setDay] = useState('');
+  const p = useProf(who), set = useSet(), events = useEvents(who), [edit, setEdit] = useState(false), [cur, setCur] = useState(today), [span, setSpan] = useState<[string, string] | null>(null), [day, setDay] = useState(''), [inside, setInside] = useState(false);
   const days = React.useRef<HTMLDivElement>(null), wide = window.innerWidth >= 700;
   if (!okBirth(p.birth, today)) return <Card title={p.name}><p>Күнтізбе ашылуы үшін туған күнді жазыңыз.</p><ProfileForm who={who} today={today} /></Card>;
   const s = stats(p.birth, p.span, today), on = (k: string) => !set.hide.includes(k), { y, m } = parse(cur), design = (['weeks', 'months', 'years'].includes(set.design) ? set.design : 'weeks') as Design;
-  const pick = (a: string, b: string) => { setSpan([a, b]); setCur(a); };
+  // көк шаршыны қайта басса, іші ашылады
+  const pick = (a: string, b: string) => { if (span?.[0] === a) return setInside(true); setSpan([a, b]); setCur(a); };
+  const move = (n: number) => { const { cells } = grid(p.birth, p.span, today, design), at = cells.findIndex((c) => dateAt(p.birth, c.from) === span?.[0]), c = cells[at + n]; if (at >= 0 && c) { setSpan([dateAt(p.birth, c.from), dateAt(p.birth, c.to)]); setCur(dateAt(p.birth, c.from)); } };
   const picked = span && (() => { const age = ageAt(p.birth, span[0]), n = diffDays(birthday(p.birth, age), span[0]); return `${age} жас${design === 'weeks' ? `, ${Math.floor(n / 7) + 1}-апта` : design === 'months' ? `, ${Math.round(n / 30.44) + 1}-ай` : ''}`; })();
   const tint = (k: 'past' | 'today') => (hex(set[k]) ? set[k] : '');
   const style = { ...(tint('past') && { '--ok': `color-mix(in srgb, ${set.past} 55%, var(--ink))`, '--ok-soft': `${set.past}33` }), ...(tint('today') && { '--accent': set.today }) } as React.CSSProperties;
@@ -138,7 +141,7 @@ export function LifeView({ who, today }: { who: Who; today: string }) {
         <p className="text-xs text-mute">{p.span} жас — тек болжам, нақты өмір ұзақтығы емес. Оны «Өңдеу» арқылы ауыстырасыз.{s.over && ' Қазіргі жас болжамнан асты, қаласаңыз үлкейтіңіз.'}</p>
       </Card>
       <Card title="Өмір торы"><Grid birth={p.birth} span={p.span} today={today} design={design} events={events} set={set} sel={span} pick={pick} />
-        {span ? <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft p-3" data-picked-info><span className="min-w-0 text-sm"><b className="block">{picked}</b>{shortDate(span[0])} – {shortDate(span[1])}</span><button className="btn primary" onClick={() => days.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}>Күндерін ашу</button></div> : <p className="muted">Шаршыны бассаңыз, көк болып белгіленіп, қай уақыт екені осында шығады.</p>}
+        {span ? <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft p-3" data-picked-info><span className="min-w-0 text-sm"><b className="block">{picked}</b>{shortDate(span[0])} – {shortDate(span[1])}</span><button className="btn primary" onClick={() => setInside(true)}>Ішін ашу</button></div> : <p className="muted">Шаршыны бассаңыз, көк болып белгіленеді. Қайта бассаңыз, іші ашылып, толық ақпараты шығады.</p>}
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">{COLORS.map(([k, l]) => <span key={k} className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm" style={{ background: color(set, k) }} />{l}</span>)}</div></Card>
       <div ref={days} className="flex scroll-mt-4 flex-col gap-3 [&>section.card]:self-stretch" style={style} data-days>
         <div className="flex flex-wrap items-center justify-between gap-2"><Stepper name={wide ? 'жыл' : 'ай'} label={wide ? y : `${MONTHS[m - 1]} ${y}`} onPrev={() => setCur(addMonths(cur, wide ? -12 : -1))} onNext={() => setCur(addMonths(cur, wide ? 12 : 1))} />
@@ -147,6 +150,7 @@ export function LifeView({ who, today }: { who: Who; today: string }) {
         <p className="muted">Күнді бассаңыз, оның статистикасы шығады.</p>
       </div>
       {events.length > 0 && <Card title="Маңызды оқиғалар"><EventList items={events} onOpen={(d) => { setCur(d); setDay(d); }} /></Card>}
+      {inside && span && !day && <CellCard title={String(picked)} who={who} birth={p.birth} span={p.span} from={span[0]} to={span[1]} today={today} design={design} events={events} onMove={move} onDay={setDay} onCalendar={() => { setInside(false); setTimeout(() => days.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }} onClose={() => setInside(false)} />}
       {day && <DayCard who={who} birth={p.birth} span={p.span} day={day} today={today} events={events} onDay={(d) => { setDay(d); setCur(d); }} onClose={() => setDay('')} />}
     </>
   );
