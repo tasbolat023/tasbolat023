@@ -3,12 +3,12 @@ import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
 import * as store from '../lib/store';
 import { DEFAULTS, ALG_FIELDS, type Problem, type Resource } from '../lib/types';
-import { longDate, shortDate } from '../lib/dates';
+import { longDate, shortDate, todayKZ } from '../lib/dates';
 import { Drawer, DeleteButton, Field, Empty } from '../components/ui';
 import { TaskList } from '../pages/Goals';
 import { ResearchButton } from '../habits/ResearchButton';
-import { AlgorithmForm } from '../components/AlgorithmForm';
-import { ANALYSIS, DECISIONS, CHANCE, CATS, PSTATUS, RTYPES, label, similar, guessCategory, rootId, claudeText, type P } from './model';
+import { AlgorithmForm, hasDraft } from '../components/AlgorithmForm';
+import { addLog, ANALYSIS, DECISIONS, CHANCE, CATS, PSTATUS, RTYPES, label, similar, guessCategory, rootId, claudeText, type P } from './model';
 
 export function CopyButton({ text, label: title = 'Claude-ға көшіру', done = 'Көшірілді. Claude чатына қойып жіберіңіз.' }: { text: () => string; label?: string; done?: string }) {
   const [msg, setMsg] = useState('');
@@ -49,18 +49,19 @@ export const ProblemRow = ({ p, onOpen }: { p: P; onOpen: (id: string) => void }
   </div>
 );
 
-export function ProblemView({ id, onClose }: { id: string; onClose: () => void }) {
+// day: жұмыс қай сессияға жазылады (сессиядан ашылса сол күн, әйтпесе бүгін)
+export function ProblemView({ id, onClose, day = todayKZ() }: { id: string; onClose: () => void; day?: string }) {
   const p = store.useRec<'problem'>(id);
   const problems = store.useList('problem'), algorithms = store.useList('algorithm'), resources = store.useList('resource');
   const points = store.useList('task').filter((t) => t.goalId === id);
-  const [form, setForm] = useState(false);
+  const [form, setForm] = useState(() => !!p && hasDraft('p:' + p.title));
   const [res, setRes] = useState({ type: 'rule', title: '', text: '' });
   if (!p) return null;
   const set = (part: Partial<Problem>) => store.patch('problem', id, part);
   // жазу кезінде статус өзі алға жылжиды; қолмен қойылған соңғы статустарға тиіспейді
   const write = (k: keyof Problem, v: string) => {
     const early = p.status === 'new' || p.status === 'analysis';
-    set({ [k]: v, ...(early && v.trim() && { status: DECISIONS.some((d) => d[0] === k) && k === 'solution' ? 'decided' : p.status === 'new' ? 'analysis' : p.status }) });
+    set({ [k]: v, log: addLog(p, day, DECISIONS.some((d) => d[0] === k) ? 'd' : ''), ...(early && v.trim() && { status: DECISIONS.some((d) => d[0] === k) && k === 'solution' ? 'decided' : p.status === 'new' ? 'analysis' : p.status }) });
   };
   const byId = new Map(problems.map((x) => [x.id, x]));
   const me = { ...p, id };
@@ -71,7 +72,8 @@ export function ProblemView({ id, onClose }: { id: string; onClose: () => void }
   const mine = resources.filter((r) => r.problemId === id);
   const save = () => {
     if (!res.title.trim()) return;
-    store.put('resource', store.newId('resource'), { ...res, title: res.title.trim(), date: p.date, problemId: id } as Resource);
+    store.put('resource', store.newId('resource'), { ...res, title: res.title.trim(), date: day, problemId: id } as Resource);
+    set({ log: addLog(p, day, '') });
     setRes({ type: res.type, title: '', text: '' });
   };
   return (
@@ -91,7 +93,7 @@ export function ProblemView({ id, onClose }: { id: string; onClose: () => void }
       <Field id="p-title" label="Проблеманың атауы" rows={1} value={p.title} onChange={(v) => set({ title: v })} />
       <PriorityPick value={p.priority} onChange={(priority) => set({ priority })} />
       <div className="grid grid-cols-2 gap-2">
-        <label className="lbl">Статус<select id="p-status" className="input" value={p.status} onChange={(e) => set({ status: e.target.value })}>{PSTATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label className="lbl">Статус<select id="p-status" className="input" value={p.status} onChange={(e) => set({ status: e.target.value, log: addLog(p, day, e.target.value === 'solved' ? 's' : '') })}>{PSTATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="lbl">Санат<select id="p-category" className="input" value={p.category} onChange={(e) => set({ category: e.target.value })}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></label>
       </div>
       <h3 className="font-semibold">Пункттер</h3>
@@ -103,8 +105,8 @@ export function ProblemView({ id, onClose }: { id: string; onClose: () => void }
       {DECISIONS.map(([k, q]) => <Field key={k} id={'p-' + k} label={q} value={String(p[k])} onChange={(v) => write(k, v)} />)}
       <h3 className="font-semibold">Ресурс (міндетті емес)</h3>
       {alg ? <p className="rounded-xl bg-soft p-2 text-sm"><b>Алгоритм: </b>{alg.title}</p>
-        : form ? <AlgorithmForm initial={{ title: 'Как ', category: p.category, date: p.date, sessionDate: p.date, fields: { [ALG_FIELDS[0][0]]: p.title, do: p.solution, dont: p.stop } }}
-          onSaved={(a) => set({ algorithmId: a, ...(!['solved', 'repeated'].includes(p.status) && { status: 'algorithm' }) })} onDone={() => setForm(false)} />
+        : form ? <AlgorithmForm initial={{ title: 'Как ', category: p.category, date: day, sessionDate: day, fields: { [ALG_FIELDS[0][0]]: p.title, do: p.solution, dont: p.stop } }}
+          onSaved={(a) => set({ algorithmId: a, log: addLog(p, day, ''), ...(!['solved', 'repeated'].includes(p.status) && { status: 'algorithm' }) })} onDone={() => setForm(false)} />
           : <button className="btn self-start" onClick={() => setForm(true)}><Plus size={16} />Алгоритм жасау</button>}
       {mine.map((r) => <div key={r.id} className="row justify-between bg-soft"><span className="min-w-0 break-words text-sm"><b>{label(RTYPES, r.type)}: </b>{r.title}{r.text && <span className="block whitespace-pre-wrap text-mute">{r.text}</span>}</span><DeleteButton onDelete={() => store.remove(r.id)} /></div>)}
       <div className="flex flex-col gap-2 rounded-xl border border-line p-3">

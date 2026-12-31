@@ -1,6 +1,6 @@
 // Кайдзен нәтижелері: әр сессияның қорытындысы тек сол сессияда жазылғаннан құралады (ойдан ештеңе қосылмайды).
 // Қолмен өзгертілгені сессияның өзінде (digest) сақталады, сондықтан бөлек жазба, қайталау жоқ.
-import { daySummary, isSolved, type P } from './model';
+import { daySummary, dayFor, isAuto, isSolved, workedOn, type P } from './model';
 import type { Session, Improve, Idea, Task, Algorithm, Resource } from '../lib/types';
 import { shortDate } from '../lib/dates';
 
@@ -21,18 +21,20 @@ const wrap = (rec: { id: string; date: string; status: string; minutes: number; 
 };
 
 export function entries({ sessions, opt, problems, ideas, tasks, algorithms, resources }: Data): Entry[] {
+  const dates = new Set(sessions.map((s) => s.date)), has = (d: string) => dates.has(d);
   const problem = sessions.map((s) => {
-    const mine = problems.filter((p) => p.date === s.date), solved = mine.filter(isSolved).map((p) => p.title);
+    const mine = problems.filter((p) => workedOn(p, s.date)), solved = mine.filter((p) => isSolved(p) && dayFor(p, 's', has) === s.date).map((p) => p.title);
+    const decided = mine.filter((p) => dayFor(p, 'd', has) === s.date);
     const own = tasks.filter((t) => mine.some((p) => p.id === t.goalId));
     const f = s.fields, titles = join(mine.map((p) => p.title));
     const initial = titles ? join([titles, ...mine.map((p) => p.what)]) : join([f.k4, f.k2, f.k3, f.k5, f.k6]);
-    const decision = join(mine.map((p) => p.solution));
+    const decision = join(decided.map((p) => p.solution));
     const action = join(own.map((t) => t.title)) || join([f.next, ...mine.map((p) => p.prevent || p.ifAgain)]);
     const result = join([solved.length ? `Шешілді: ${solved.join('; ')}` : '', own.some((t) => t.done) ? `Орындалды: ${own.filter((t) => t.done).map((t) => t.title).join('; ')}` : ''], '. ');
-    const written = f.summary && f.summary !== daySummary(s.date, s, problems, algorithms, resources) ? f.summary : '';
+    const written = f.summary && !isAuto(f.summary) && f.summary !== daySummary(s.date, s, problems, algorithms, resources) ? f.summary : '';
     const summary = written || [titles ? `Қаралған проблема: ${titles}` : initial ? `Қаралды: ${initial}` : '', decision ? `Шешім: ${decision}` : mine.length ? 'Шешім әлі жазылмаған' : ''].filter(Boolean).map(sentence).join(' ');
     const d: Digest = { title: short(uniq(mine.map((p) => p.title)).join('; ') || initial || 'Проблеманы шешу сессиясы'), summary, initial, decision, action, result, expected: '' };
-    return wrap(s, 'problem', d, { solved, changed: [], open: !!decision && (mine.some((p) => p.solution.trim() && !isSolved(p)) || own.some((t) => !t.done)), path: 'kaizen/' + s.date });
+    return wrap(s, 'problem', d, { solved, changed: [], open: !!decision && (decided.some((p) => p.solution.trim() && !isSolved(p)) || own.some((t) => !t.done)), path: 'kaizen/' + s.date });
   });
   const better = opt.map((s) => {
     const mine = ideas.filter((i) => i.date === s.date), own = tasks.filter((t) => t.goalId === s.id), a = s.answers;

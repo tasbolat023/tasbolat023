@@ -4,11 +4,12 @@ import { ALG_FIELDS, type Algorithm } from '../lib/types';
 import { todayKZ } from '../lib/dates';
 import { Field } from './ui';
 
+export const hasDraft = (key: string) => { try { return !!localStorage.getItem('tos:alg-draft:' + key); } catch { return false; } };
 export const validTitle = (t: string) => /^как\s+\S/i.test(t.trim());
 export function AlgorithmForm({ id, initial, sessionDate, onDone, onSaved }: { id?: string; initial?: Algorithm; sessionDate?: string | null; onDone: () => void; onSaved?: (id: string) => void }) {
   const draftKey = 'tos:alg-draft:' + (id ?? sessionDate ?? (initial ? 'p:' + initial.fields.problem : 'new'));
   const [a, setA] = useState<Algorithm>(() => {
-    try { const d = JSON.parse(localStorage.getItem(draftKey) || ''); if (d?.fields) return d; } catch {}
+    try { const d = JSON.parse(localStorage.getItem(draftKey) || ''); if (d?.fields) return id ? d : { ...d, date: initial?.date ?? sessionDate ?? todayKZ(), sessionDate: initial ? initial.sessionDate : sessionDate ?? null }; } catch {}
     return initial ?? { title: 'Как ', category: '', fields: {}, date: sessionDate ?? todayKZ(), sessionDate: sessionDate ?? null };
   });
   const [error, setError] = useState('');

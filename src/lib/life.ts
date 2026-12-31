@@ -6,7 +6,7 @@ import { periodLabel, periodOf, shiftPeriod, type Unit } from './period';
 import { balanceOf, sum, type A, type M } from './money';
 import { parentOf } from './category';
 import { stats, type Marks, type Status } from './track';
-import { heldStats, problemStats, type P } from '../kaizen/model';
+import { heldStats, problemStats, workedOn, type P } from '../kaizen/model';
 import { entries as sessionsOf } from '../kaizen/results';
 import { answers, periodStats, rank, PROBLEMS, QUESTIONS, type Day } from '../reflect/stats';
 import { spentOf, PLAN as ENGLISH } from './english';
@@ -116,7 +116,7 @@ export function collect(d: Ready, from: string, to: string) {
   // КАЙДЗЕН
   const held = heldStats(d.sessions, d.opt, from, to, to), ps = problemStats(d.problems, from, to), kz = at(d.kaizen);
   const decisions = kz.filter((e) => e.d.decision).map((e) => ({ date: e.date, text: e.d.decision }));
-  const alone = ps.withSolution.filter((p: Problem) => !kz.some((e) => e.date === p.date && e.dir === 'problem')).map((p) => ({ date: p.date, text: p.solution }));
+  const alone = ps.withSolution.filter((p: Problem) => !d.kaizen.some((e) => e.dir === 'problem' && workedOn(p, e.date))).map((p) => ({ date: p.date, text: p.solution }));
   const insights = [...at(d.resources).filter((r) => r.type === 'insight').map((r) => ({ date: r.date, text: r.title || r.text })), ...at(d.entries).filter((e) => e.type === 'Инсайт' && e.text.trim()).map((e) => ({ date: e.date, text: e.text.trim() }))].filter((x) => x.text.trim());
   const fixes = [...d.fixes].filter(([date, t]) => date >= from && date <= to && t.trim()).length;
   const kaizen = { minutes: some(held.minutes, held.count > 0), sessions: some(held.count, held.count > 0), fixes: some(fixes, fixes > 0),

@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Plus } from 'lucide-react';
 import * as store from '../lib/store';
 import { DEFAULTS, STAGES, type Session } from '../lib/types';
-import { longDate, WEEKDAYS, weekday } from '../lib/dates';
+import { longDate, shortDate, todayKZ, WEEKDAYS, weekday } from '../lib/dates';
 import { Card, Head, Field, Stat, Empty, DeleteButton, useToday } from '../components/ui';
 import { AlgorithmForm } from '../components/AlgorithmForm';
-import { KQ, dayCounts, daySummary, byPriority } from '../kaizen/model';
+import { KQ, addLog, dayCounts, daySummary, byPriority, isAuto, madeOn, workedOn, ANALYSIS, DECISIONS } from '../kaizen/model';
 import { ProblemRow, ProblemView, addProblem, CopyButton } from '../kaizen/parts';
 import { claudeText } from '../kaizen/model';
 import { YesterdayReflect } from '../components/Yesterday';
@@ -18,7 +18,7 @@ export default function SessionPage({ date, go }: { date: string; go: (p: string
   const rec = store.useRec<'session'>(id);
   const s: Session = rec ?? { ...DEFAULTS.session, date };
   const problems = store.useList('problem'), algorithms = store.useList('algorithm'), resources = store.useList('resource');
-  const mine = problems.filter((p) => p.date === date);
+  const mine = problems.filter((p) => workedOn(p, date));
   // барлық күннің проблемалары маңыздылық ретімен көрініп тұрады
   const all = [...problems].sort(byPriority);
   const [step, setStep] = useState(() => (rec?.status === 'done' ? 4 : Math.min(rec?.step ?? 0, 4)));
@@ -34,6 +34,7 @@ export default function SessionPage({ date, go }: { date: string; go: (p: string
   const status = !rec ? 'Басталмаған' : rec.status === 'done' ? 'Аяқталған' : 'Орындалуда';
   const counts = dayCounts(date, s, problems, algorithms, resources);
   const auto = daySummary(date, s, problems, algorithms, resources);
+  const text = isAuto(s.fields.summary) ? auto : s.fields.summary ?? auto;
   const add = () => { if (!title.trim()) return; if (!rec) save({}); setOpen(addProblem(title, date)); setTitle(''); };
   const old = Object.entries(s.fields).filter(([k, v]) => v.trim() && STAGES.some((st) => st.fields.some((f) => f[0] === k)));
   return (
@@ -71,23 +72,24 @@ export default function SessionPage({ date, go }: { date: string; go: (p: string
         <>
           <p className="muted">Барлық проблемадан алгоритм жасау міндетті емес. Алгоритм атауы «Как…» деп басталады.</p>
           {mine.map((p) => <ProblemRow key={p.id} p={p} onOpen={setOpen} />)}
-          {algorithms.filter((a) => a.sessionDate === date).map((a) => <div key={a.id} className="row bg-soft"><b className="min-w-0 break-words">{a.title}</b></div>)}
+          {algorithms.filter((a) => madeOn(a, date)).map((a) => <div key={a.id} className="row bg-soft"><b className="min-w-0 break-words">{a.title}</b></div>)}
           {form ? <AlgorithmForm sessionDate={date} onSaved={() => { if (!rec) save({}); }} onDone={() => setForm(false)} /> : <button className="btn self-start" onClick={() => setForm(true)}><Plus size={16} />Жеке алгоритм қосу</button>}
         </>
       )}
+      {step === 4 && <Missed date={date} onAdd={() => { if (!rec) save({}); }} />}
       {step === 4 && (
         <Card title="Сессия қорытындысы">
           <div className="grid grid-cols-3 gap-2" data-counts>
-            <Stat label="Оқиға" value={counts.events} /><Stat label="Проблема" value={counts.problems} /><Stat label="Шешім" value={counts.decisions} />
+            <Stat label="Талдау жауабы" value={`${counts.answers}/${KQ.length}`} /><Stat label="Проблема" value={counts.problems} /><Stat label="Шешім" value={counts.decisions} />
             <Stat label="Алгоритм" value={counts.algorithms} /><Stat label="Ереже" value={counts.rules} /><Stat label="Инсайт" value={counts.insights} />
           </div>
-          <Field id="summary" label="Қысқаша қорытынды (өзгертуге болады)" rows={4} value={s.fields.summary ?? auto} onChange={(v) => field('summary', v)} />
-          {s.fields.summary !== undefined && <button className="btn self-start" onClick={() => field('summary', auto)}>Қайта құрастыру</button>}
+          <Field id="summary" label="Қысқаша қорытынды (өзгертуге болады)" rows={4} value={text} onChange={(v) => field('summary', v)} />
+          {text !== auto && <button className="btn self-start" onClick={() => field('summary', auto)}>Қайта құрастыру</button>}
           <Field id="next" label="Келесі күнге арналған әрекеттер" rows={3} value={s.fields.next ?? ''} onChange={(v) => field('next', v)} />
           <label className="lbl w-40">Ұзақтығы (минут)
             <input id="minutes" type="number" min={1} max={600} className="input" value={s.minutes || ''} onChange={(e) => save({ minutes: Math.min(600, Math.max(0, Math.round(+e.target.value))) })} />
           </label>
-          <button className="btn primary self-start" onClick={() => { save({ status: 'done', step: 4, fields: { ...s.fields, summary: s.fields.summary ?? auto } }); go('kaizen'); }}><Check size={16} />{s.status === 'done' ? 'Өзгерістерді сақтау' : 'Сессияны аяқтау'}</button>
+          <button className="btn primary self-start" onClick={() => { save({ status: 'done', step: 4, fields: { ...s.fields, summary: text } }); go('kaizen'); }}><Check size={16} />{s.status === 'done' ? 'Өзгерістерді сақтау' : 'Сессияны аяқтау'}</button>
           <CopyButton text={() => claudeText(longDate(date), [{ ...s, id }], mine)} />
         </Card>
       )}
@@ -102,7 +104,27 @@ export default function SessionPage({ date, go }: { date: string; go: (p: string
           <DeleteButton label="Сессияны өшіру" onDelete={() => { store.remove(id); go('kaizen'); }} />
         </div>
       )}
-      {open && <ProblemView id={open} onClose={() => setOpen(null)} />}
+      {open && <ProblemView id={open} onClose={() => setOpen(null)} day={date} />}
     </>
+  );
+}
+
+// Сол күні өзгертілген, бірақ басқа күнге тіркелген жазбалар: пайдаланушы өзі қосады, ештеңе өздігінен өзгермейді
+function Missed({ date, onAdd }: { date: string; onAdd: () => void }) {
+  const problems = store.useList('problem'), algorithms = store.useList('algorithm'), resources = store.useList('resource');
+  const touched = (id: string) => todayKZ(store.rawRecord(id)?.updatedAt ?? 0) === date;
+  const rows = [
+    ...problems.filter((p) => !workedOn(p, date) && touched(p.id) && [...ANALYSIS, ...DECISIONS].some(([k]) => String(p[k]).trim())).map((p) => ({ id: p.id, kind: 'Проблема', title: p.title, date: p.date, add: () => store.patch('problem', p.id, { log: addLog(p, date, DECISIONS.some(([k]) => String(p[k]).trim()) ? 'd' : '') }) })),
+    ...algorithms.filter((a) => !madeOn(a, date) && touched(a.id)).map((a) => ({ id: a.id, kind: 'Алгоритм', title: a.title, date: a.sessionDate || a.date, add: () => store.patch('algorithm', a.id, { sessionDate: date }) })),
+    ...resources.filter((r) => r.date !== date && touched(r.id)).map((r) => ({ id: r.id, kind: r.type === 'insight' ? 'Инсайт' : 'Ереже', title: r.title, date: r.date, add: () => store.patch('resource', r.id, { date }) })),
+  ];
+  if (!rows.length) return null;
+  const run = (l: typeof rows) => { onAdd(); l.forEach((r) => r.add()); };
+  return (
+    <div data-missed><Card title="Осы күні өзгерткен жазбаларыңыз">
+      <p className="muted">Бұлар басқа күнге тіркеліп қалған. Осы сессияда жұмыс істегеніңізді қосыңыз.</p>
+      {rows.map((r) => <div key={r.id} className="row justify-between bg-soft"><span className="min-w-0 text-sm [overflow-wrap:anywhere]"><b>{r.kind}: </b>{r.title}<span className="block text-xs text-mute">{shortDate(r.date)}</span></span><button className="btn shrink-0" aria-label={`Сессияға қосу: ${r.title}`} onClick={() => run([r])}>Қосу</button></div>)}
+      {rows.length > 1 && <button className="btn primary self-start" onClick={() => run(rows)}>Бәрін қосу ({rows.length})</button>}
+    </Card></div>
   );
 }

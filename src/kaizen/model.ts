@@ -58,18 +58,28 @@ export function sessionStats(all: S[], from: string, to: string, today: string) 
   const minutes = done.filter((s) => s.date >= from && s.date <= to && s.date <= today).reduce((a, s) => a + s.minutes, 0);
   return { planned: st.elapsed, total: st.total, done: st.has, missed: st.elapsed - st.has, pct: st.pct, minutes, avg: st.has ? Math.round(minutes / st.has) : 0 };
 }
-export const events = (s: Session) => (s.fields.k1 || '').split(/[\n;]+|[.!?](?=\s|$)/).filter((x) => x.trim()).length;
+// Проблемамен қай күні жұмыс істелгені (log): a — талдау, d — шешім, s — шешілді. Ескі проблема да бүгінгі сессияға есептеледі.
+export const logOf = (p: Problem, date: string) => (typeof p.log?.[date] === 'string' ? p.log[date] : '');
+export const addLog = (p: Problem, date: string, flags: string) => ({ ...(p.log ?? {}), [date]: [...new Set(logOf(p, date) + 'a' + flags)].sort().join('') });
+export const workedOn = (p: Problem, date: string) => p.date === date || !!logOf(p, date);
+export const decidedOn = (p: Problem, date: string) => DECISIONS.some(([k]) => String(p[k]).trim()) && (logOf(p, date).includes('d') || (p.date === date && !!p.solution.trim()));
+// шешім мен нәтиже бір-ақ сессияға жазылады, екі рет саналмайды: соңғы жұмыс күні, ондай сессия болмаса құрылған күні
+export const dayFor = (p: Problem, flag: string, has: (date: string) => boolean) => Object.keys(p.log ?? {}).filter((d) => logOf(p, d).includes(flag) && has(d)).sort().pop() ?? p.date;
+export const madeOn = (a: Algorithm, date: string) => (a.sessionDate || a.date) === date;
+export const answered = (s: Session) => KQ.filter(([k]) => s.fields[k]?.trim()).length;
 export function dayCounts(date: string, s: Session, problems: P[], algorithms: Algorithm[], resources: Resource[]) {
-  const mine = problems.filter((p) => p.date === date), res = resources.filter((r) => r.date === date);
-  return { events: events(s), problems: mine.length, decisions: mine.filter((p) => p.solution.trim()).length, algorithms: algorithms.filter((a) => a.sessionDate === date).length,
-    rules: res.filter((r) => r.type === 'rule').length, insights: res.filter((r) => r.type === 'insight').length };
+  const mine = problems.filter((p) => workedOn(p, date)), res = resources.filter((r) => r.date === date);
+  return { answers: answered(s), problems: mine.length, decisions: mine.filter((p) => decidedOn(p, date)).length, algorithms: algorithms.filter((a) => madeOn(a, date)).length,
+    rules: res.filter((r) => r.type !== 'insight').length, insights: res.filter((r) => r.type === 'insight').length };
 }
 export function daySummary(date: string, s: Session, problems: P[], algorithms: Algorithm[], resources: Resource[]) {
-  const c = dayCounts(date, s, problems, algorithms, resources), mine = problems.filter((p) => p.date === date);
-  const top = problemStats(mine, date, date).byCat[0];
-  return [`Бұл сессияда ${c.problems} проблема анықталды, ${c.decisions} проблемаға шешім қабылданды.`, `Жаңа алгоритм: ${c.algorithms}, ереже: ${c.rules}, инсайт: ${c.insights}.`,
+  const c = dayCounts(date, s, problems, algorithms, resources), mine = problems.filter((p) => workedOn(p, date));
+  const top = CATS.map((k) => [k, mine.filter((p) => p.category === k).length] as [string, number]).filter((r) => r[1]).sort((a, b) => b[1] - a[1])[0];
+  return [c.answers ? `Талдауда ${c.answers} сұраққа жауап берілді.` : '', `Бұл сессияда ${c.problems} проблема қаралды, ${c.decisions} проблемаға шешім қабылданды.`, `Жаңа алгоритм: ${c.algorithms}, ереже: ${c.rules}, инсайт: ${c.insights}.`,
     top ? `Негізгі бағыт: ${top[0]} (${top[1]}).` : '', mine.length ? `Проблемалар: ${mine.map((p) => p.title).join('; ')}.` : ''].filter(Boolean).join(' ');
 }
+// өзі құралған (қолмен өзгертілмеген) мәтін: сандары ескірсе, қайта есептеледі
+export const isAuto = (t = '') => /^(Талдауда \d+ сұраққа жауап берілді\. )?Бұл сессияда \d+ проблема (анықталды|қаралды), \d+ проблемаға шешім қабылданды\. Жаңа алгоритм: \d+, ереже: \d+, инсайт: \d+\.( Негізгі бағыт: [^.\n]*\.)?( Проблемалар: [^.\n]*\.)?$/.test(t.trim());
 export function claudeText(title: string, sessions: S[], problems: P[]) {
   return `Төменде менің Kaizen жазбаларым (${title}). Тек осы фактілерге сүйен, қазақша жаз, жалпылама мотивация жазба. Негізгі проблемаларды, қайталанатын жағдайларды, себеп-салдарды көрсет, практикалық шешім және «Как…» деп басталатын алгоритм ұсын. Шешімді өзім қабылдаймын.\n\n`
     + sessions.map((s) => `## ${longDate(s.date)}\n` + KQ.filter(([k]) => s.fields[k]?.trim()).map(([k, q]) => `${q} ${s.fields[k].trim()}`).join('\n')).join('\n\n')

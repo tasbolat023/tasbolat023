@@ -5,7 +5,7 @@ import { parse, addMonths, longDate, shortDate, isDate } from '../lib/dates';
 import { ALG_FIELDS, type Algorithm } from '../lib/types';
 import { Card, Head, Stat, Stepper, Tabs, Empty, Drawer, DeleteButton, useToday } from '../components/ui';
 import { Month } from '../components/Calendar';
-import { AlgorithmForm } from '../components/AlgorithmForm';
+import { AlgorithmForm, hasDraft } from '../components/AlgorithmForm';
 import { range, spanLabel } from '../reflect/stats';
 import Analytics from '../kaizen/Analytics';
 import Results, { DayCards, useEntries } from '../kaizen/Results';
@@ -113,7 +113,7 @@ function Library() {
   const algorithms = useList('algorithm');
   const [col, setCol] = useState<'alg' | 'rule'>('alg');
   const rules = useList('resource').length;
-  const [q, setQ] = useState(''), [form, setForm] = useState(false), [open, setOpen] = useState<string | null>(null), [cat, setCat] = useState('');
+  const [q, setQ] = useState(''), [form, setForm] = useState(() => hasDraft('new')), [open, setOpen] = useState<string | null>(null), [cat, setCat] = useState('');
   const cats = [...new Set(algorithms.map((a) => a.category).filter(Boolean))].sort();
   const needle = q.trim().toLowerCase();
   const list = algorithms.filter((a) => [a.title, ...Object.values(a.fields)].join('\n').toLowerCase().includes(needle) && (!cat || a.category === cat)).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));

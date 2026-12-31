@@ -91,3 +91,18 @@ test('кездейсоқ 2 жылдық дерек: бөлек қайта сан
   }
   assert.ok(checks === 600);
 });
+
+test('ескі проблемамен бүгін істелген жұмыс бүгінгі сессияға есептеледі, екі рет саналмайды', async () => {
+  const K = await import('../src/kaizen/model'); const { entries, totals } = await import('../src/kaizen/results');
+  const day = '2026-12-31', p: any = { ...DEFAULTS.problem, id: 'p', date: '2026-12-20', title: 'Ескі', solution: 'Шешім', status: 'solved' };
+  const ses = (date: string): any => ({ ...DEFAULTS.session, id: 'session:' + date, date, status: 'done', fields: date === day ? { k1: 'а', k3: 'б' } : {} });
+  const c = (x: any, alg: any[] = [], res: any[] = []) => K.dayCounts(day, ses(day), [x], alg, res);
+  assert.equal(c(p).problems, 0);
+  const q = { ...p, log: K.addLog(p, day, 'd') };
+  assert.deepEqual(c(q, [{ ...DEFAULTS.algorithm, date: day }, { ...DEFAULTS.algorithm, date: '2026-12-20', sessionDate: day }, { ...DEFAULTS.algorithm, date: day, sessionDate: '2026-12-20' }], [{ ...DEFAULTS.resource, date: day, type: 'checklist' }, { ...DEFAULTS.resource, date: day, type: 'insight' }]), { answers: 2, problems: 1, decisions: 1, algorithms: 2, rules: 1, insights: 1 });
+  const data = (x: any): any => ({ sessions: [ses('2026-12-20'), ses(day)], opt: [], problems: [x], ideas: [], tasks: [], algorithms: [], resources: [] });
+  const s = { ...p, log: K.addLog(q, day, 's') }, l = entries(data(s)); assert.deepEqual(l.map((e) => [e.date, e.solved.length, !!e.d.decision]), [[day, 1, true], ['2026-12-20', 0, false]]); assert.equal(totals(l).solved, 1);
+  assert.deepEqual(entries(data(p)).map((e) => e.solved.length), [0, 1]); // бұрынғы жазбалар өзгеріссіз
+  assert.ok(K.isAuto('Бұл сессияда 0 проблема анықталды, 0 проблемаға шешім қабылданды. Жаңа алгоритм: 0, ереже: 0, инсайт: 0.')); assert.ok(K.isAuto(K.daySummary(day, ses(day), [q], [], [])));
+  assert.ok(!K.isAuto(K.daySummary(day, ses(day), [q], [], []) + ' Өзім қостым.')); assert.ok(!K.isAuto('Өз қорытындым'));
+});
