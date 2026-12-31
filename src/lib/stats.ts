@@ -17,12 +17,19 @@ function slotsOf(g: G): string[] {
   if (g.level === 'quarter') return [1, 2, 3].map((i) => String((g.quarter - 1) * 3 + i));
   return weeksIn(g.year, g.month);
 }
+// «аз болса жақсы» мақсат (салмақ 95 → 80): бастапқы мәннен қанша жол өтілгені
+export const isDown = (g: Pick<Goal, 'from' | 'target'>) => g.target > 0 && (g.from || 0) > g.target;
+export function metricOf(g: Goal): number[] {
+  if (!(g.target > 0)) return [];
+  const part = isDown(g) ? (g.current > 0 ? (g.from! - g.current) / (g.from! - g.target) : 0) : g.current / g.target;
+  return [Math.min(100, Math.max(0, Math.round(part * 100)))];
+}
 function raw(g: G, goals: G[], tasks: T[], zero: string): number {
   if (g.id === zero) return 0;
   if (g.status === 'done') return 100;
   const kids = goals.filter((x) => x.parentId === g.id && x.level !== g.level);
   const own = tasks.filter((t) => t.goalId === g.id).map((t) => (t.done ? 100 : 0));
-  const metric = g.target > 0 ? [Math.min(100, Math.max(0, Math.round((g.current / g.target) * 100)))] : [];
+  const metric = metricOf(g);
   // турник: тек нақты орындалған таза тартылу саналады
   if (g.plan?.startsWith('turnik') && g.target > 0) return metric[0];
   const periodic = g.level === 'year' || g.level === 'quarter' || g.level === 'month';

@@ -8,10 +8,12 @@ export const tiyn = (n: number) => Math.round(n * 100);
 export const sum = (l: M[]) => l.reduce((a, t) => a + tiyn(t.amount), 0) / 100;
 export const fmt = (n: number) => Math.round(n).toLocaleString('ru-RU').replace(/\u00a0/g, ' ') + ' ₸';
 // «4,100,000», «4.100.000», «4 100 000 ₸», «14,5» — бәрі дұрыс оқылады; түсініксіз болса NaN
-export const toNumber = (s: string) => {
+// decimal: пайыз сияқты бөлшек сан, «14.125» мыңдық деп оқылмайды
+export const toNumber = (s: string, decimal = false) => {
   let v = String(s).replace(/[\s\u00a0\u202f₸%]/g, '');
-  if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(v)) v = v.replace(/,/g, '');
-  else if (/^-?\d{1,3}(\.\d{3}){2,}(,\d+)?$/.test(v)) v = v.replace(/\./g, '').replace(',', '.');
+  if (decimal) v = v.replace(',', '.');
+  else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(v)) v = v.replace(/,/g, '');
+  else if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(v)) v = v.replace(/\./g, '').replace(',', '.');
   else v = v.replace(',', '.');
   return v ? Number(v) : NaN;
 };

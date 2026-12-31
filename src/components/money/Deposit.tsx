@@ -19,7 +19,7 @@ export function Deposit() {
   const [initial, setInitial] = useState('1 000 000'), [rate, setRate] = useState('14'), [months, setMonths] = useState('12');
   const [hasTop, setHasTop] = useState(true), [topup, setTopup] = useState('50 000'), [topupDay, setDay] = useState('5');
   const [capitalize, setCap] = useState(true), [every, setEvery] = useState(1), [start, setStart] = useState(today);
-  const input: DepInput = { initial: Math.min(num(initial), 1e12), rate: Math.min(num(rate), 100), months: Math.min(Math.max(Math.round(num(months)), 1), 600), topup: hasTop ? Math.min(num(topup), 1e10) : 0, topupDay: Math.min(Math.max(Math.round(num(topupDay)), 1), 31), capitalize, every, start: start || today };
+  const input: DepInput = { initial: Math.min(num(initial), 1e12), rate: Math.min(toNumber(rate, true) >= 0 ? toNumber(rate, true) : 0, 100), months: Math.min(Math.max(Math.round(num(months)), 1), 600), topup: hasTop ? Math.min(num(topup), 1e10) : 0, topupDay: Math.min(Math.max(Math.round(num(topupDay)), 1), 31), capitalize, every, start: start || today };
   const key = JSON.stringify(input);
   const r = useMemo(() => calcDeposit(input), [key]);
   const terms = useMemo(() => TERMS.map((m) => ({ m, ...calcDeposit({ ...input, months: m }) })), [key]);

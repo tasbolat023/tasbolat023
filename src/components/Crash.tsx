@@ -5,9 +5,11 @@ import { todayKZ } from '../lib/dates';
 import { log } from '../lib/log';
 
 // бір экрандағы қате бүкіл қосымшаны ағартып жібермесін
-export default class Crash extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+export default class Crash extends React.Component<{ children: React.ReactNode; at?: string }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
+  // басқа бетке өткенде қате экраны алынады; дұрыс бет қайта құрылмайды
+  componentDidUpdate(prev: { at?: string }) { if (this.state.failed && prev.at !== this.props.at) this.setState({ failed: false }); }
   componentDidCatch() { log('Экранда қате шықты'); }
   render() {
     if (!this.state.failed) return this.props.children;

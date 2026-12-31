@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import * as store from '../lib/store';
 import { useList } from '../lib/store';
 import { MONTHS, cycles, shortDate, longDate, iso, daysInMonth, todayKZ, addDays } from '../lib/dates';
 import { DEFAULTS, STATUS, type Goal, type Task, type Status } from '../lib/types';
-import { progressOf, autoProgress, shareOf } from '../lib/stats';
+import { progressOf, autoProgress, shareOf, isDown } from '../lib/stats';
 import { AddEnglish, EnglishPanel } from '../components/English';
 import { AddTurnik, TurnikPanel } from '../components/Turnik';
 import ShiftAsk, { patchGoal } from '../components/ShiftAsk';
@@ -40,6 +40,9 @@ export function GoalForm({ id, preset, onDone }: { id?: string; preset: Partial<
     return { ...base, deadline: base.deadline || deadlineFor(base) };
   });
   const set = (p: Partial<Goal>) => setG({ ...g, ...p });
+  // өлшем алғаш енгізілгенде қазіргі мән мақсаттан үлкен болса (салмақ 95 → 80), «азайту» деп ұсынылады
+  const first = useRef(!g.current || !g.target), picked = useRef(false);
+  const guessDown = () => { if (first.current && !picked.current && !g.plan && !g.from && g.target > 0 && g.current > g.target) set({ from: g.current }); };
   const parents = goals.filter((x) => fits(g, x) || x.id === g.parentId);
   // кезең ауысқанда сәйкес келмей қалған байланыс алынады
   const move = (next: Goal) => { const p = goals.find((x) => x.id === next.parentId); setG(p && !fits(next, p) ? { ...next, parentId: null } : next); };
@@ -61,10 +64,14 @@ export function GoalForm({ id, preset, onDone }: { id?: string; preset: Partial<
       </>}
       {(g.level === 'year' || g.level === 'quarter') && <label className="lbl">{g.level === 'year' ? 'Өлшенетін нәтиже' : 'Нәтиже'}<textarea id="g-result" className="input" rows={2} value={g.result} onChange={(e) => set({ result: e.target.value })} /></label>}
       <div className="grid grid-cols-3 gap-2">
-        <label className="lbl">Өлшем: қазір<input id="g-current" type="number" className="input" value={g.current || ''} onChange={(e) => set({ current: Number(e.target.value) })} /></label>
-        <label className="lbl">Мақсатты мән<input id="g-target" type="number" min={0} className="input" value={g.target || ''} onChange={(e) => set({ target: Number(e.target.value) })} /></label>
+        <label className="lbl">Өлшем: қазір<input id="g-current" type="number" className="input" value={g.current || ''} onChange={(e) => set({ current: Number(e.target.value) })} onBlur={guessDown} /></label>
+        <label className="lbl">Мақсатты мән<input id="g-target" type="number" min={0} className="input" value={g.target || ''} onChange={(e) => set({ target: Number(e.target.value) })} onBlur={guessDown} /></label>
         <label className="lbl">Бірлігі<input id="g-unit" className="input" value={g.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="сөз, кг…" /></label>
       </div>
+      {g.target > 0 && !g.plan && <div className="grid grid-cols-2 gap-2">
+        <label className="lbl">Бағыты<select id="g-dir" className="input" value={isDown(g) ? 'down' : 'up'} onChange={(e) => { picked.current = true; set({ from: e.target.value === 'down' ? Math.max(g.current, g.target + 1) : 0 }); }}><option value="up">Көбейту (көп болса жақсы)</option><option value="down">Азайту (аз болса жақсы)</option></select></label>
+        {isDown(g) && <label className="lbl">Бастапқы мән<input id="g-from" type="number" className="input" key={g.from} defaultValue={g.from} onBlur={(e) => { const n = Number(e.target.value); if (n > g.target) set({ from: n }); else e.target.value = String(g.from); }} /></label>}
+      </div>}
       <div className="grid grid-cols-2 gap-2">
         {g.level === 'quarter' && <label className="lbl">Цикл<select id="g-q" className="input" value={g.quarter} onChange={(e) => { const next = { ...g, quarter: +e.target.value }; move({ ...next, deadline: deadlineFor(next) }); }}>{cycles(g.year).map((c) => <option key={c.q} value={c.q}>{c.q}-цикл · {shortDate(c.start).slice(0, 5)}–{shortDate(c.end).slice(0, 5)}</option>)}</select></label>}
         {g.level === 'month' && <label className="lbl">Ай<select id="g-m" className="input" value={g.month} onChange={(e) => { const next = { ...g, month: +e.target.value }; move({ ...next, deadline: deadlineFor(next) }); }}>{MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select></label>}

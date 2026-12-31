@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import UpdateBar from './components/UpdateBar';
 import Crash from './components/Crash';
 import SyncChip from './components/SyncChip';
 import { LayoutDashboard, NotebookText, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet, Repeat } from 'lucide-react';
@@ -89,7 +90,8 @@ export default function App() {
       <main className={`main mx-auto flex w-full min-w-0 flex-col gap-4 ${section === 'boards' && b ? '' : 'max-w-5xl'}`}>
         {storageError() && <div className="banner !bg-soft !text-bad">{storageError()}</div>}
         <SyncChip go={go} />
-        <Crash key={hash}>{view()}</Crash>
+        <UpdateBar />
+        <Crash at={hash}>{view()}</Crash>
       </main>
       {menu && (
         <div className="fixed inset-0 z-20 flex items-end bg-black/40 md:hidden" onClick={() => setMenu(false)}>

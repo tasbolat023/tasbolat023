@@ -214,3 +214,17 @@ test('kaizen: пайыз, қайталану', () => {
   assert.ok(!KZ.similar('Жұмыстан кейін артық тамақ жеймін', 'Таңертең кеш тұрамын'));
   assert.ok(normalize({ id: 'problem:1', kind: 'problem', data: { date: '2027-01-01', title: 'x' }, updatedAt: 1 }));
 });
+
+test('ескі нұсқа білмейтін өрісті өшірмейді', () => {
+  const r = normalize({ id: 'problem:1', kind: 'problem', data: { date: '2027-01-01', title: 'а', keler: 'жаңа өріс', nest: { a: 1 } }, updatedAt: 1 })!;
+  assert.equal((r.data as any).keler, 'жаңа өріс'); assert.deepEqual((r.data as any).nest, { a: 1 });
+  assert.deepEqual(normalize(JSON.parse(JSON.stringify(r)))!.data, r.data);
+});
+test('азайту мақсаты: 95 → 80', () => {
+  const g = (o: any) => ({ level: 'year', status: 'todo', progress: 0, year: 2027, quarter: 1, month: 1, target: 80, id: 'g', ...o }) as any;
+  assert.equal(progressOf(g({ from: 95, current: 95 }), [], []), 0);
+  assert.equal(progressOf(g({ from: 95, current: 89 }), [], []), 40);
+  assert.equal(progressOf(g({ from: 95, current: 79 }), [], []), 100);
+  assert.equal(progressOf(g({ from: 95, current: 0 }), [], []), 0);
+  assert.equal(progressOf(g({ current: 40 }), [], []), 50);
+});

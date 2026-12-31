@@ -87,4 +87,21 @@ await p.evaluate(() => { window.__sort = Array.prototype.sort; Array.prototype.s
 await p.waitForSelector('[data-crash]'); await p.screenshot({ path: SHOTS + '/crash.png' });
 await p.evaluate(() => { Array.prototype.sort = window.__sort; });
 await p.click('nav[aria-label="Мәзір"] button:text-is("Қаржы")'); await p.waitForSelector('[data-crash]', { state: 'detached' });
+// мақсатты ашып жапқанда таңдалған бет сақталады
+await p.goto(URL_ + '#/goals'); await p.click('button:text-is("Айлық")'); await p.evaluate(() => { location.hash = '/goals/x'; }); await p.waitForTimeout(150); await p.evaluate(() => { location.hash = '/goals'; }); await p.waitForTimeout(150);
+assert.equal(await p.locator('button:text-is("Айлық")').getAttribute('aria-pressed'), 'true');
+// қызыл тізім карточкалары: сүйреу, белгілеу, өшіру, қайтару
+await p.evaluate(() => { location.hash = '/dashboard'; }); await p.waitForSelector('[data-urgent-item]');
+const order = () => p.locator('[data-urgent-item]').evaluateAll((l) => l.map((x) => x.dataset.urgentItem));
+const was = await order(); assert.equal(was.length, 2);
+const drag = async () => { await p.locator('[data-urgent-item]').first().scrollIntoViewIfNeeded(); const a = await p.locator('[data-urgent-item]').first().boundingBox(), b = await p.locator('[data-urgent-item]').last().boundingBox();
+  const cdp = await p.context().newCDPSession(p), at = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await at('touchStart', a.x + 14, a.y + 20); await p.waitForTimeout(350); for (let i = 1; i <= 8; i++) { await at('touchMove', a.x + 14, a.y + 20 + ((b.y + b.height - a.y) * i) / 8); await p.waitForTimeout(30); }
+  await p.screenshot({ path: SHOTS + '/urgent-drag.png' }); await at('touchEnd'); await p.waitForTimeout(200); };
+await drag(); assert.deepEqual(await order(), [...was].reverse()); await p.waitForTimeout(400); await p.reload(); await p.waitForSelector('[data-urgent-item]'); assert.deepEqual(await order(), [...was].reverse());
+await p.screenshot({ path: SHOTS + '/urgent.png' });
+const undo = () => p.click('[data-urgent] ~ * button:text-is("Қайтару"), [data-vertical] button:text-is("Қайтару")');
+await p.click(`[aria-label="Орындалды: ${was[0]}"]`); await p.waitForFunction(() => document.querySelectorAll('[data-urgent-item]').length === 1); await undo(); await p.waitForFunction(() => document.querySelectorAll('[data-urgent-item]').length === 2);
+await p.click(`[aria-label="Жою: ${was[0]}"]`); assert.equal((await order()).length, 2); await p.click(`[aria-label="Растау: жою ${was[0]}"]`); await p.waitForFunction(() => document.querySelectorAll('[data-urgent-item]').length === 1);
+await undo(); await p.waitForFunction(() => document.querySelectorAll('[data-urgent-item]').length === 2); assert.deepEqual(await order(), [...was].reverse());
 console.log('✓ fix'); await browser.close(); server.close();

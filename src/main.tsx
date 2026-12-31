@@ -4,6 +4,7 @@ import App from './App';
 import Lock from './components/Lock';
 import Crash from './components/Crash';
 import { initStore } from './lib/store';
+import { watchUpdates } from './lib/update';
 import { startSync } from './lib/sync';
 import { parseBackup, exportJSON } from './lib/backup';
 import { startBackups } from './lib/protect';
@@ -11,7 +12,7 @@ import { todayKZ } from './lib/dates';
 import * as store from './lib/store';
 import './index.css';
 
-const VERSION = '14.2';
+const VERSION = '14.3';
 // Жаңа нұсқа алғаш ашылғанда, ештеңе өзгертпей тұрып толық көшірме жасалады
 async function beforeUpdate() {
   try {
@@ -30,4 +31,4 @@ initStore().then(
     startSync(); root.render(<Lock><Crash><App /></Crash></Lock>); startBackups(); },
   () => root.render(<p style={{ padding: 24 }}>Дерекқор ашылмады. Жеке (private) режимнен шығып, бетті жаңартыңыз.</p>),
 );
-if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && import.meta.env.PROD) watchUpdates();

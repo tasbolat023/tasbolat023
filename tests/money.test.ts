@@ -91,7 +91,7 @@ test('үтірмен не бос орынмен жазылған сома', asyn
   const { toNumber } = await import('../src/lib/money');
   for (const s of ['4100000', '4,100,000', '4 100 000', '4.100.000', '4 100 000 ₸']) assert.equal(toNumber(s), 4100000, s);
   assert.equal(toNumber('14,5'), 14.5);
-  assert.equal(toNumber('12.125'), 12.125);
+  assert.equal(toNumber('12.125', true), 12.125);
   assert.ok(Number.isNaN(toNumber('abc')));
   assert.ok(Number.isNaN(toNumber('')));
 });
@@ -104,4 +104,10 @@ test('бақылаудағы кредит капиталдан азайтылм�
   assert.equal(s.net, 1000);
   assert.equal(s.L, 0);
   assert.equal(s.tracked[0].value, 300);
+});
+
+test('«1.500» мыңдық, пайыз бөлшек болып оқылады', async () => {
+  const { toNumber } = await import('../src/lib/money');
+  for (const [a, b] of [['1.500', 1500], ['14.500 ₸', 14500], ['1.5', 1.5], ['0.500', 0.5], ['12,5', 12.5], ['1500.50', 1500.5]] as const) assert.equal(toNumber(a), b, a);
+  assert.equal(toNumber('14.125', true), 14.125); assert.equal(toNumber('14,125', true), 14.125);
 });

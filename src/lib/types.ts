@@ -66,12 +66,12 @@ export interface QuitCost { quitId: string; from: string; amount: number }
 export interface QuitNote { quitId: string; date: string; tag: string; text: string }
 export interface Session { date: string; status: 'progress' | 'done'; minutes: number; step: number; fields: Record<string, string>; digest: Record<string, string> }
 export interface Algorithm { title: string; category: string; fields: Record<string, string>; date: string; sessionDate: string | null }
-export interface Goal { priority?: string; plan?: string; tests?: { id: string; label: string; text: string }[]; start?: string; order?: number; level: 'year' | 'quarter' | 'month' | 'week' | 'day'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
-export interface Task { minutes?: number; spent?: number; skill?: string; title: string; due: string; done: boolean; goalId: string | null; note?: string; doneAt?: string; priority?: string }
+export interface Goal { priority?: string; top?: number; from?: number; plan?: string; tests?: { id: string; label: string; text: string }[]; start?: string; order?: number; level: 'year' | 'quarter' | 'month' | 'week' | 'day'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
+export interface Task { minutes?: number; spent?: number; skill?: string; title: string; due: string; done: boolean; goalId: string | null; note?: string; doneAt?: string; priority?: string; top?: number }
 export interface Cycle { year: number; q: number; weeks: Record<string, { plan: string; result: string }>; problems: string; analysis: string; rest: Record<string, string> }
 // таңдаулы карточка; карточканың өз мазмұнына тиіспейді
 // Kaizen проблемасы және одан шыққан ресурс (алгоритм бөлек сақталады)
-export interface Problem { date: string; title: string; what: string; why: string; root: string; effect: string; chance: string; category: string; status: string; solution: string; prevent: string; ifAgain: string; precaution: string; stop: string; parentId: string | null; algorithmId: string | null; priority: string }
+export interface Problem { date: string; title: string; what: string; why: string; root: string; effect: string; chance: string; category: string; status: string; solution: string; prevent: string; ifAgain: string; precaution: string; stop: string; parentId: string | null; algorithmId: string | null; priority: string; top?: number }
 export interface Resource { date: string; type: string; title: string; text: string; problemId: string | null }
 export interface QuitSlip { quitId: string; at: string; litres: number; money: number; place: string; note: string }
 export interface Pin { cardId: string }
@@ -105,8 +105,8 @@ export const DEFAULTS: DataMap = {
   entry: { date: '', type: 'Еркін заметка', text: '', fields: {} },
   session: { date: '', status: 'progress', minutes: 60, step: 0, fields: {}, digest: {} },
   algorithm: { title: '', category: '', fields: {}, date: '', sessionDate: null },
-  goal: { level: 'year', title: '', description: '', category: '', result: '', deadline: '', status: 'todo', progress: 0, parentId: null, quarter: 1, month: 1, year: 2027, why: '', current: 0, target: 0, unit: '', order: 0, start: '', plan: '', tests: [], priority: '' },
-  task: { minutes: 0, spent: 0, skill: '', note: '', title: '', due: '', done: false, goalId: null, doneAt: '', priority: '' },
+  goal: { level: 'year', title: '', description: '', category: '', result: '', deadline: '', status: 'todo', progress: 0, parentId: null, quarter: 1, month: 1, year: 2027, why: '', current: 0, target: 0, unit: '', order: 0, start: '', plan: '', tests: [], priority: '', top: 0, from: 0 },
+  task: { minutes: 0, spent: 0, skill: '', note: '', title: '', due: '', done: false, goalId: null, doneAt: '', priority: '', top: 0 },
   cycle: { year: 2027, q: 1, weeks: {}, problems: '', analysis: '', rest: {} },
   settings: { start: '2024-01-01', end: '2031-01-01' },
   habit: { title: '', days: [0, 1, 2, 3, 4, 5, 6], start: '2027-01-01' },
@@ -132,7 +132,7 @@ export const DEFAULTS: DataMap = {
   hobs: { studyId: '', at: '', fields: {} },
   hexp: { studyId: '', date: '', fields: {} },
   hmark: { studyId: '', date: '', fields: {} },
-  problem: { date: '', title: '', what: '', why: '', root: '', effect: '', chance: '', category: 'Басқа', status: 'new', solution: '', prevent: '', ifAgain: '', precaution: '', stop: '', parentId: null, algorithmId: null, priority: '' },
+  problem: { date: '', title: '', what: '', why: '', root: '', effect: '', chance: '', category: 'Басқа', status: 'new', solution: '', prevent: '', ifAgain: '', precaution: '', stop: '', parentId: null, algorithmId: null, priority: '', top: 0 },
   resource: { date: '', type: 'rule', title: '', text: '', problemId: null },
   reflect: { date: '', fields: {}, done: false, doneAt: '', add: [], drop: [] },
   ...T_DEFAULTS,
@@ -149,7 +149,8 @@ export function normalize(raw: any): Rec | null {
   if (raw.deleted && !isObj(raw.data)) return { ...base, deleted: true, data: null };
   if (!isObj(raw.data)) return null;
   if (kind === 'tboard' || kind === 'tlist' || kind === 'tcard') return { ...base, deleted: !!raw.deleted, data: normalizeTrello(kind, raw.data) };
-  const out: any = {};
+  // бұл нұсқа білмейтін өрістер (жаңа нұсқа қосқан) өзгеріссіз сақталады, әйтпесе ескі құрылғы оларды өшіріп жібереді
+  const out: any = Object.fromEntries(Object.entries(raw.data).filter(([k, v]) => !(k in DEFAULTS[kind]) && k !== '__proto__' && k !== 'id' && v !== undefined));
   for (const [k, def] of Object.entries(DEFAULTS[kind])) {
     const v = (raw.data as any)[k];
     if (def === null) out[k] = typeof v === 'string' ? v : null;

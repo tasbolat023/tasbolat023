@@ -19,9 +19,9 @@ export const written = (r: Reflect) => QUESTIONS.some(([q]) => r.fields[q]?.trim
 export interface Topic { topic: string; sure: boolean; hits: { q: string; quote: string }[] }
 
 // бір күннің тақырыптары: автоматты табылған + қолмен қосылған − қолмен алынған
-export function topicsOf(r: Reflect): Topic[] {
+export function topicsOf(r: Reflect, find = detect): Topic[] {
   const out = new Map<string, Topic>();
-  for (const [q] of QUESTIONS) for (const f of detect(r.fields[q] || '')) {
+  for (const [q] of QUESTIONS) for (const f of find(r.fields[q] || '')) {
     const t = out.get(f.topic) ?? { topic: f.topic, sure: false, hits: [] };
     t.sure = t.sure || f.sure; t.hits.push({ q, quote: f.quote }); out.set(f.topic, t);
   }
@@ -31,7 +31,15 @@ export function topicsOf(r: Reflect): Topic[] {
 }
 
 export type Day = Reflect & { topics: Topic[] };
-export const prepare = (all: Reflect[]): Day[] => all.filter(written).map((r) => ({ ...r, topics: topicsOf(r) })).sort((a, b) => a.date.localeCompare(b.date));
+// Тақырып іздеу ауыр: өзгермеген мәтіннің нәтижесі сақталады, әр әріпте тек жаңа мәтін ізделеді
+let seen = new Map<string, ReturnType<typeof detect>>();
+export function prepare(all: Reflect[]): Day[] {
+  const next: typeof seen = new Map();
+  const find: typeof detect = (text) => { const hit = next.get(text) ?? seen.get(text) ?? detect(text); next.set(text, hit); return hit; };
+  const days = all.filter(written).map((r) => ({ ...r, topics: topicsOf(r, find) })).sort((a, b) => a.date.localeCompare(b.date));
+  seen = next;
+  return days;
+}
 export const between = <T extends { date: string }>(days: T[], from: string, to: string) => days.filter((d) => d.date >= from && d.date <= to);
 
 // тақырып неше күнде кездесті; only берілсе, тек сол сұрақтардың жауаптарынан

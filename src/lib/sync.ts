@@ -81,6 +81,8 @@ export async function adoptLocal(mode: 'upload' | 'discard') {
   void syncNow();
 }
 
+// дерек үлгісінің таңбасы: түр не өріс қосылса өзгереді
+const SHAPE = Object.entries(DEFAULTS).map(([k, v]) => k + ':' + Object.keys(v)).join('|');
 let running = false, again = false;
 export async function syncNow(): Promise<void> {
   if (!client || !userId || !navigator.onLine) return;
@@ -91,8 +93,8 @@ export async function syncNow(): Promise<void> {
     let meta = read(META, { owner: '', cursor: 0, last: 0 });
     if (meta.owner && meta.owner !== uid) { set({ blockedOwner: true }); return; }
     if (meta.owner !== uid) meta = { owner: uid, cursor: 0, last: 0 };
-    // Жаңартудан кейін жаңа түрлер пайда болса, серверден бәрін қайта оқимыз
-    const kinds = Object.keys(DEFAULTS).length, since = meta.cursor;
+    // Жаңартудан кейін жаңа түрлер не жаңа өрістер пайда болса, серверден бәрін қайта оқимыз
+    const kinds = SHAPE, since = meta.cursor;
     if ((meta as any).kinds !== kinds) meta.cursor = 0;
     // 1) алу (қабаттасып алу қауіпсіз: біріктіру қайталанса да нәтиже өзгермейді)
     let cursor = Math.max(0, meta.cursor - 50);
