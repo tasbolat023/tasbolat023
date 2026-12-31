@@ -71,8 +71,12 @@ await p.click('main button:text-is("Шолу")'); await p.click('[data-break="Т
 await p.click('button:text-is("Капитал")'); await p.waitForSelector('[data-assetform]'); assert.match(await p.locator('main').innerText(), /Қалдығы енгізілмеген шот: Долги/);
 await p.click('button:text-is("Қалдық енгізу")'); await p.locator('[data-account="Долги"] button:text-is("Мен қарызбын")').click(); await p.fill('[aria-label="Долги: қазіргі қалдық"]', '600'); await p.locator('[data-account="Долги"] button:text-is("Сақтау")').click();
 await p.click('button:text-is("Капитал")');
-const add = async (name, group, v) => { await p.fill('[aria-label="Атауы"]', name); await p.selectOption('[aria-label="Тобы"]', group); await p.fill('[aria-label="Бағасы"]', v); await p.click('[data-assetform] button:text-is("Қосу")'); };
-await add('Пәтер', 'property', '10 000 000'); await add('Кредит', 'credit', '1 000 000');
+const add = async (name, group, v) => { await p.fill('[aria-label="Атауы"]', name); await p.selectOption('[aria-label="Тобы"]', group); await p.fill('[aria-label="Бағасы"]', v); await p.click('[data-assetform] button:text-is("Мүлік қосу")'); };
+await add('Пәтер', 'property', '10 000 000'); await p.click('button:text-is("Кредит қосу")'); await p.fill('[aria-label="Кредит атауы"]', 'Кредит'); await p.fill('[aria-label="Кредит сомасы"]', '1 000 000'); await p.click('[data-creditform] button:text-is("Қосу")');
+// бәрі бір тізімде: шот қарызы 600 + кредит 1 000 000; төлеген сайын азаяды, 0 болса жабылғанға көшеді
+assert.match(await p.innerText('[data-credit-total]'), /1 000 600 ₸/); assert.equal(await p.locator('[data-debt-account="Долги"]').count(), 1); assert.equal(await p.locator('h2:has-text("Міндеттемелер"), h2:has-text("Бақылаудағы")').count(), 0);
+{ const pay = async (v) => { if (!(await p.locator('[aria-label="Кредит: жаңа баға"]').count())) await p.click('[data-asset="Кредит"] button >> nth=0'); await p.fill('[aria-label="Кредит: жаңа баға"]', v); await p.click('[data-asset="Кредит"] button:text-is("Қалдықты сақтау")'); await p.waitForTimeout(50); };
+  await p.screenshot({ path: SHOTS + '/credits.png', fullPage: true }); await pay('400000'); assert.match(await p.innerText('[data-credit-total]'), /400 600 ₸/); await pay('0'); assert.match(await p.innerText('[data-credit-total]'), /^Барлығы қалды\s*600 ₸/); await p.click('text=Жабылғандары (1)'); await pay('1000000'); assert.match(await p.innerText('[data-credit-total]'), /1 000 600 ₸/); }
 // Bank 5000 − 1300 − 100 = 3600; Долги −600; 10 000 000 − 1 000 000
 // қарыз әдепкіде азайтылмайды; қосса азаяды, екі күйі де сақталады
 assert.match(await p.locator('[data-networth]').innerText(), /Капитал\s+10 003 600 ₸/); assert.match(await p.locator('main').innerText(), /Қарыз \(азайтылмаған\)\s+1 000 600 ₸/); await p.screenshot({ path: SHOTS + '/capital-off.png' });

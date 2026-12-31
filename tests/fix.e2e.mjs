@@ -21,7 +21,7 @@ await p.goto(URL_ + '#/reflect/fix'); await p.waitForSelector('[data-fix="2026-1
 await p.goto(URL_ + '#/reflect'); assert.equal(await p.inputValue('#fix'), 'ескі сынақ заметка');
 assert.match(await p.locator('[data-panel]').innerText(), /Жоқ/);
 await p.goto(URL_ + '#/reflect/d/2026-12-29'); await p.fill('#fix', 'жұмыста болдым'); await p.goto(URL_ + '#/reflect/fix'); await p.waitForSelector('[data-fix="2026-12-29"] >> text=жұмыста болдым');
-assert.equal(await p.locator('[data-fix]').count(), 2);
+assert.equal(await p.locator('[data-fix]').count(), 2); assert.deepEqual(await p.locator('[data-fix]').evaluateAll((l) => l.map((x) => x.dataset.fix)), ['2026-12-30', '2026-12-29'], 'соңғысы бірінші');
 for (const t of ['Апталық', 'Жылдық', 'Айлық']) { await p.click(`main button:text-is("${t}")`); await p.waitForSelector('[data-fix="2026-12-30"]'); }
 // өшірілген фиксация қайта шықпайды, ал заметканың өзі сақталады
 await p.goto(URL_ + '#/reflect'); await p.fill('#fix', 'өзгертілген'); await p.waitForTimeout(200); await p.fill('#fix', ''); await p.waitForTimeout(300); assert.equal(await p.inputValue('#fix'), '');
