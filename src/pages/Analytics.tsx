@@ -36,9 +36,9 @@ export default function Analytics() {
   const label = p === 'year' ? from.slice(0, 4) : p === 'month' ? `${MONTHS[parse(from).m - 1]} ${parse(from).y}` : p === 'quarter' ? `${Math.ceil(parse(from).m / 3)}-тоқсан ${parse(from).y}` : `${shortDate(from).slice(0, 5)}–${shortDate(to).slice(0, 5)}`;
   return (
     <>
-      <Head title="Архив және аналитика" sub={`${shortDate(from)} – ${shortDate(to)} · тек сақталған деректерден`} />
+      <Head title="Архив және экспорт" sub={`${shortDate(from)} – ${shortDate(to)} · тек сақталған деректерден`} />
       <div className="flex flex-wrap gap-2">
-        {[['archive', 'Заметкалар архиві'], ['goals', 'Мақсаттар тарихы']].map(([to, l]) => <button key={to} className="btn" onClick={() => (location.hash = '/' + to)}>{l}</button>)}
+        {[['analytics', '← Жеке аналитика'], ['archive', 'Заметкалар архиві'], ['goals', 'Мақсаттар тарихы']].map(([to, l]) => <button key={to} className="btn" onClick={() => (location.hash = '/' + to)}>{l}</button>)}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Tabs value={p} onChange={setP} items={[['week', 'Апта'], ['month', 'Ай'], ['quarter', 'Тоқсан'], ['year', 'Жыл']]} />

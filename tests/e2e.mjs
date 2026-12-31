@@ -93,7 +93,7 @@ await nav(page, 'dashboard'); await unfold();
 assert.equal(await page.locator('[aria-label="Бүгінгі іс"]').count(), 0); ok('басты бетте «Бүгін» блогы жоқ');
 for (const t of ['Ағылшынша еркін сөйлеу', 'A2 деңгейі', '200 сөз', 'Жылдық мақсаттар']) assert.match(await page.innerText('main'), new RegExp(t));
 await page.screenshot({ path: SHOTS + '/dash.png', fullPage: true }); ok('Dashboard');
-await nav(page, 'analytics'); await page.click('button:text-is("Жыл")'); await page.click('[aria-label="Келесі кезең"]');
+await nav(page, 'analytics/archive'); await page.click('button:text-is("Жыл")'); await page.click('[aria-label="Келесі кезең"]');
 const a = await page.innerText('main');
 assert.match(a, /Жазбасы бар күн\s*1/); assert.doesNotMatch(a, /Kaizen Session|Кайдзен сағаты/);
 await page.screenshot({ path: SHOTS + '/analytics.png', fullPage: true }); ok('аналитика нақты деректерден');
@@ -181,7 +181,7 @@ await page.reload(); await page.waitForSelector('[data-node]:has-text("Үй ал
 await page.screenshot({ path: SHOTS + '/map.png' });
 await page.click('[data-node]:has-text("Үй алу")'); await page.click('button:text-is("Жою")'); assert.equal(await page.locator('[data-node]').count(), 13); ok('Mind Map: қосу, жылжыту, байланыстыру, өңдеу, жою, сақтау');
 // CSV / Markdown
-await nav(page, 'analytics');
+await nav(page, 'analytics/archive');
 for (const [sec, fmt, re] of [['notes', 'CSV', /бірінші/], ['strategy', 'Markdown', /Кәсіпкер/]]) {
   const [d] = await Promise.all([page.waitForEvent('download'), page.click(`[data-export=${sec}] >> text=${fmt}`)]);
   assert.match(await readFile(await d.path(), 'utf8'), re);
@@ -370,7 +370,7 @@ if (process.env.BOARD) {
   const all = await open({ serviceWorkers: 'block', viewport: { width: 375, height: 740 } });
   const q = all.page; q.on('download', () => {});
   await nav(q, 'settings'); await q.setInputFiles('#import', backup); await q.click('button:text-is("Біріктіру")');
-  const routes = ['dashboard', 'calendar', 'calendar/2027', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'archive', 'strategy', 'strategy/map', 'strategy/history', 'goals', 'goals/tasks', 'cycle/1', 'license', 'analytics', 'settings', 'kaizen/quit', 'constitution', 'constitution/ask', 'constitution/new'];
+  const routes = ['dashboard', 'calendar', 'calendar/2027', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'archive', 'strategy', 'strategy/map', 'strategy/history', 'goals', 'goals/tasks', 'cycle/1', 'license', 'analytics', 'analytics/archive', 'settings', 'kaizen/quit', 'constitution', 'constitution/ask', 'constitution/new'];
   let clicks = 0;
   for (const r of routes) {
     for (let i = 0; i < 40; i++) {
@@ -400,7 +400,7 @@ if (process.env.BOARD) {
 // 8. iPhone өлшемі
 const m = await open({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true });
 await nav(m.page, 'settings'); await m.page.setInputFiles('#import', backup); await m.page.click('button:text-is("Біріктіру")');
-for (const h of ['dashboard', 'license', 'calendar', 'archive', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'goals', 'goals/tasks', 'cycle/1', 'strategy', 'strategy/map', 'strategy/history', 'analytics', 'settings', 'kaizen/quit', 'constitution', 'constitution/ask', 'constitution/new', 'board']) { await nav(m.page, h); await noOverflow(m.page, h); }
+for (const h of ['dashboard', 'license', 'calendar', 'archive', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'goals', 'goals/tasks', 'cycle/1', 'strategy', 'strategy/map', 'strategy/history', 'analytics', 'analytics/archive', 'settings', 'kaizen/quit', 'constitution', 'constitution/ask', 'constitution/new', 'board']) { await nav(m.page, h); await noOverflow(m.page, h); }
 await nav(m.page, 'dashboard'); await m.page.screenshot({ path: SHOTS + '/m1.png' });
 await nav(m.page, 'calendar/2027-01-15'); await noOverflow(m.page, 'entry'); await m.page.screenshot({ path: SHOTS + '/m2.png' });
 await nav(m.page, 'kaizen/2027-01-15'); await m.page.screenshot({ path: SHOTS + '/m3.png' });

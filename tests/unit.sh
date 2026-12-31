@@ -6,4 +6,5 @@ npx esbuild tests/split.test.ts --bundle --platform=node --format=esm --log-leve
 npx esbuild tests/habits.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/habits.test.mjs
 npx esbuild tests/money.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/money.test.mjs
 npx esbuild tests/track.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/track.test.mjs
-node --test .tmp/track.test.mjs .tmp/money.test.mjs .tmp/unit.test.mjs .tmp/split.test.mjs .tmp/habits.test.mjs tests/rls.test.mjs
+npx esbuild tests/life.test.ts --resolve-extensions=.ts,.tsx,.js,.mjs,.json --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/life.test.mjs
+node --test --test-force-exit .tmp/life.test.mjs .tmp/track.test.mjs .tmp/money.test.mjs .tmp/unit.test.mjs .tmp/split.test.mjs .tmp/habits.test.mjs tests/rls.test.mjs

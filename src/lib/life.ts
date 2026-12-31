@@ -1,0 +1,181 @@
+// Жеке аналитика: барлық модульдің көрсеткіші бір кезеңге. Ештеңе сақтамайды, тек бар жазбалардан есептейді.
+// null = «Дерек жоқ» (жазба жоқ), 0 = жазба бар, бірақ нәтиже нөл.
+import type { Entry, Goal, Idea, Improve, Mark, Problem, Reflect, Resource, Session, Summary, Task, Track, Workout, Algorithm } from './types';
+import { addDays, diffDays, longDate } from './dates';
+import { periodLabel, periodOf, shiftPeriod, type Unit } from './period';
+import { balanceOf, sum, type A, type M } from './money';
+import { parentOf } from './category';
+import { stats, type Marks, type Status } from './track';
+import { heldStats, problemStats, type P } from '../kaizen/model';
+import { entries as sessionsOf } from '../kaizen/results';
+import { answers, periodStats, rank, PROBLEMS, QUESTIONS, type Day } from '../reflect/stats';
+import { spentOf, PLAN as ENGLISH } from './english';
+import { reps, best } from './pullup';
+
+export type LifeUnit = 'd' | Exclude<Unit, 'c'>;
+export interface Span { unit: LifeUnit; from: string; to: string }
+export const UNITS: [LifeUnit, string][] = [['d', 'Бүгін'], ['w', 'Апталық'], ['m', 'Айлық'], ['q', 'Тоқсандық'], ['y', 'Жылдық']];
+export const lifeSpan = (unit: LifeUnit, date: string): Span => (unit === 'd' ? { unit, from: date, to: date } : { ...periodOf(unit, date), unit });
+export const shiftSpan = (s: Span, n: number): Span => (s.unit === 'd' ? lifeSpan('d', addDays(s.from, n)) : { ...shiftPeriod({ unit: s.unit, from: s.from, to: s.to }, n), unit: s.unit });
+export const lifeLabel = (s: Span) => (s.unit === 'd' ? longDate(s.from) : periodLabel({ unit: s.unit, from: s.from, to: s.to }));
+const BEFORE: Record<LifeUnit, string> = { d: 'алдыңғы күн', w: 'өткен апта', m: 'өткен ай', q: 'өткен тоқсан', y: 'өткен жыл' };
+
+// Аяқталмаған кезең өткеннің дәл сондай күн санымен салыстырылады, әйтпесе «төмендеді» деген жалған белгі шығады
+export function pair(span: Span, today: string) {
+  const prev = shiftSpan(span, -1), partial = span.from <= today && today < span.to;
+  const end = today < span.to ? today : span.to;
+  const cut = partial ? addDays(prev.from, diffDays(span.from, today)) : prev.to;
+  return { now: [span.from, end] as [string, string], before: [prev.from, cut < prev.to ? cut : prev.to] as [string, string], partial,
+    name: BEFORE[span.unit] };
+}
+
+type Id<T> = T & { id: string };
+export interface LifeData {
+  money: M[]; accounts: A[]; tracks: Id<Track>[]; marks: Mark[]; sessions: Id<Session>[]; opt: Id<Improve>[]; ideas: Id<Idea>[]; problems: P[]; resources: Id<Resource>[]; algorithms: Id<Algorithm>[];
+  entries: Entry[]; fixes: Map<string, string>; workouts: Id<Workout>[]; goals: Id<Goal>[]; tasks: Id<Task>[]; days: Day[]; reflects: Reflect[]; summaries: Id<Summary>[];
+}
+
+// Әдеттің қай бөлімге жататыны атауынан танылады; экранда қай әдеттер саналғаны жазылып тұрады
+const KIND = {
+  sport: /турник|спорт|жүгір|(^|[^а-яё])бег|дорожк|трениров|жатты[ғг]у|плав|жүзу|бассейн|присед|отжим|упражнен|прогулк|жаяу|зарядк|қадам|шагов/i,
+  english: /ағылшын|английск|english/i,
+  read: /кітап|книг|чтени|читат|reading/i,
+  food: /тамақ|питани|(^|[^а-яё])еда|диет|калори|тәтті|сладк|қант|сахар|кола|фастфуд|фаст-фуд/i,
+  other: /домбыр|курс|навык|программир|жаңа сөз|тіл үйрен/i,
+} as const;
+export type HabitKind = keyof typeof KIND;
+export const kindOf = (title: string): HabitKind | null => (Object.keys(KIND) as HabitKind[]).find((k) => KIND[k].test(title)) ?? null;
+// «Чтение 30 минут в день» → 30
+export const minutesIn = (title: string) => Number(title.match(/(\d{1,3})\s*(?:мин|min)/i)?.[1] ?? 0);
+
+export interface HabitRow { id: string; title: string; done: number; skip: number; fail: number; pct: number | null }
+const some = (n: number, has: boolean) => (has ? n : null);
+const total = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
+
+// бір рет дайындалатын бөлік: кезең ауысқанда қайта есептелмейді
+export function prepareLife(d: LifeData) {
+  const marks = new Map<string, Marks>();
+  for (const m of d.marks) { if (!marks.has(m.habit)) marks.set(m.habit, new Map()); marks.get(m.habit)!.set(m.date, m.status as Status); }
+  const goal = new Map(d.goals.map((g) => [g.id, g]));
+  const english = (t: Task) => { if (t.skill) return true; let g = t.goalId ? goal.get(t.goalId) : undefined; for (let i = 0; g && i < 6; i++) { if (g.plan?.startsWith(ENGLISH) || KIND.english.test(g.title)) return true; g = g.parentId ? goal.get(g.parentId) : undefined; } return KIND.english.test(t.title); };
+  const learning = (t: Task) => { let g = t.goalId ? goal.get(t.goalId) : undefined; for (let i = 0; g && i < 6; i++) { if (/білім|даму|развити|обучен|оқу/i.test(g.category)) return true; g = g.parentId ? goal.get(g.parentId) : undefined; } return false; };
+  const done = d.tasks.filter((t) => t.done && (t.doneAt || t.due)).map((t) => { const en = english(t), read = !en && KIND.read.test(t.title); return { date: t.doneAt || t.due, title: t.title, minutes: spentOf(t), en, read, learn: !en && !read && learning(t) }; });
+  const kaizen = sessionsOf(d);
+  // күн -> сол күннің барлық жазбасы
+  const byDate = new Map<string, DayAll>();
+  const on = (date: string) => { let x = byDate.get(date); if (!x) byDate.set(date, x = { date, income: 0, expense: 0, ops: [], fix: '', answers: [], habits: [], kaizen: [], problems: [], tasks: [], workouts: [] }); return x; };
+  for (const t of d.money) if (t.type !== 'transfer') { const x = on(t.date); x.ops.push(t); x[t.type] = Math.round((x[t.type] + t.amount) * 100) / 100; }
+  for (const [date, text] of d.fixes) if (text.trim()) on(date).fix = text.trim();
+  for (const r of d.days) on(r.date).answers = QUESTIONS.filter(([q]) => r.fields[q]?.trim()).map(([q, title]) => ({ title, text: r.fields[q].trim() }));
+  for (const h of [...d.tracks].sort((a, b) => a.order - b.order)) for (const [date, status] of marks.get(h.id) ?? []) on(date).habits.push({ title: h.title, status });
+  for (const e of kaizen) on(e.date).kaizen.push({ title: e.d.title, text: e.d.summary, minutes: e.finished ? e.minutes : 0 });
+  for (const p of d.problems) if (!kaizen.some((e) => e.date === p.date && e.dir === 'problem')) on(p.date).problems.push(p.title);
+  for (const t of done) on(t.date).tasks.push(t.title);
+  for (const w of d.workouts) on(w.date).workouts.push(`${w.band ? 'резинкамен ' : ''}${w.sets}`);
+  return { ...d, byHabit: marks, done, kaizen, byDate };
+}
+export interface DayAll { date: string; income: number; expense: number; ops: M[]; fix: string; answers: { title: string; text: string }[]; habits: { title: string; status: Status }[]; kaizen: { title: string; text: string; minutes: number }[]; problems: string[]; tasks: string[]; workouts: string[] }
+export const daysIn = (d: Ready, from: string, to: string) => [...d.byDate.values()].filter((x) => x.date >= from && x.date <= to).sort((a, b) => b.date.localeCompare(a.date));
+export type Ready = ReturnType<typeof prepareLife>;
+
+export function collect(d: Ready, from: string, to: string) {
+  const at = <T extends { date: string }>(l: T[]) => l.filter((x) => x.date >= from && x.date <= to);
+
+  // ҚАРЖЫ
+  const rows = at(d.money), inc = rows.filter((t) => t.type === 'income'), out = rows.filter((t) => t.type === 'expense');
+  const income = some(sum(inc), inc.length > 0), expense = some(sum(out), out.length > 0);
+  const split = (l: M[]) => { const m = new Map<string, M[]>(); l.forEach((t) => { const k = parentOf(t.category), x = m.get(k); if (x) x.push(t); else m.set(k, [t]); }); return [...m].map(([k, v]) => [k, sum(v)] as [string, number]).sort((a, b) => b[1] - a[1]); };
+  const deposits = d.accounts.filter((a) => (a.kind === 'deposit' || a.kind === 'saving') && a.balanceDate);
+  const saved = (date: string) => Math.round(deposits.reduce((a, x) => a + (balanceOf(x, d.money, date) ?? 0), 0) * 100) / 100;
+  // депозит туралы алғашқы дерек: одан бұрынғы күнге қалдық ойдан шығарылмайды
+  const known = deposits.map((a) => d.money.reduce((m, t) => ((t.account === a.id || t.toAccount === a.id) && t.date < m ? t.date : m), a.balanceDate)).sort().pop() ?? '';
+  const deposit = deposits.length && known <= to ? saved(to) : null;
+  const money = { income, expense, net: income === null && expense === null ? null : (Math.round((income ?? 0) * 100) - Math.round((expense ?? 0) * 100)) / 100,
+    cats: split(out), sources: split(inc),
+    deposit, depositDiff: deposit !== null && known < from ? Math.round((deposit - saved(addDays(from, -1))) * 100) / 100 : null };
+
+  // ӘДЕТТЕР
+  const list: HabitRow[] = d.tracks.map((h) => ({ id: h.id, title: h.title, ...stats(d.byHabit.get(h.id) ?? new Map(), from, to) })).filter((r) => r.pct !== null).sort((a, b) => b.pct! - a.pct! || a.title.localeCompare(b.title));
+  const add = (k: 'done' | 'skip' | 'fail') => some(list.reduce((a, r) => a + r[k], 0), list.length > 0);
+  const hd = add('done'), hs = add('skip'), hf = add('fail');
+  const habits = { done: hd, skip: hs, fail: hf, pct: hd === null ? null : Math.round((hd / (hd + hs! + hf!)) * 100), list };
+
+  // күн -> минут; бір күннің уақыты екі жерден екі рет қосылмайды (үлкені алынады)
+  const mine = (k: HabitKind) => d.tracks.filter((h) => kindOf(h.title) === k);
+  const daysOf = (k: HabitKind) => {
+    const m = new Map<string, number>(); let marked = false;
+    for (const h of mine(k)) for (const [date, s] of d.byHabit.get(h.id) ?? []) if (date >= from && date <= to) { marked = true; if (s === 'done') m.set(date, (m.get(date) ?? 0) + minutesIn(h.title)); }
+    return { m, marked, names: mine(k).filter((h) => !h.archived).map((h) => h.title) };
+  };
+  const merge = (m: Map<string, number>, tasks: { date: string; minutes: number }[]) => {
+    const t = new Map<string, number>(); tasks.forEach((x) => t.set(x.date, (t.get(x.date) ?? 0) + x.minutes));
+    for (const [date, n] of t) m.set(date, Math.max(m.get(date) ?? 0, n));
+    return m;
+  };
+
+  // КАЙДЗЕН
+  const held = heldStats(d.sessions, d.opt, from, to, to), ps = problemStats(d.problems, from, to), kz = at(d.kaizen);
+  const decisions = kz.filter((e) => e.d.decision).map((e) => ({ date: e.date, text: e.d.decision }));
+  const alone = ps.withSolution.filter((p: Problem) => !kz.some((e) => e.date === p.date && e.dir === 'problem')).map((p) => ({ date: p.date, text: p.solution }));
+  const insights = [...at(d.resources).filter((r) => r.type === 'insight').map((r) => ({ date: r.date, text: r.title || r.text })), ...at(d.entries).filter((e) => e.type === 'Инсайт' && e.text.trim()).map((e) => ({ date: e.date, text: e.text.trim() }))].filter((x) => x.text.trim());
+  const fixes = [...d.fixes].filter(([date, t]) => date >= from && date <= to && t.trim()).length;
+  const kaizen = { minutes: some(held.minutes, held.count > 0), sessions: some(held.count, held.count > 0), fixes: some(fixes, fixes > 0),
+    problems: some(ps.mine.length, ps.mine.length > 0), solved: some(ps.solved.length, ps.mine.length > 0), decisions: [...decisions, ...alone].sort((a, b) => b.date.localeCompare(a.date)), insights, open: ps.open.map((p) => ({ date: p.date, text: p.title })) };
+
+  // ДЕНСАУЛЫҚ
+  const w = at(d.workouts), sport = daysOf('sport'), food = daysOf('food');
+  w.forEach((x) => { if (!sport.m.has(x.date)) sport.m.set(x.date, 0); });
+  const clean = w.filter((x) => !x.band && reps(x).length), band = w.filter((x) => x.band && reps(x).length);
+  const health = { sportDays: some(sport.m.size, sport.marked || w.length > 0), sportNames: sport.names, workouts: some(w.length, w.length > 0),
+    pull: clean.length ? best(clean, false) : null, pullBand: band.length ? best(band, true) : null, food: some(food.m.size, food.marked), foodNames: food.names };
+
+  // ДАМУ
+  const tasks = at(d.done), en = daysOf('english'), read = daysOf('read'), other = daysOf('other');
+  const enT = tasks.filter((t) => t.en), readT = tasks.filter((t) => t.read), learn = tasks.filter((t) => t.learn);
+  merge(en.m, enT); merge(read.m, readT);
+  const minutes = (m: Map<string, number>) => { const n = total(m); return n || null; };
+  const growth = { enDays: some(en.m.size, en.marked || enT.length > 0), enMinutes: minutes(en.m), readDays: some(read.m.size, read.marked || readT.length > 0), readMinutes: minutes(read.m),
+    other: some(other.m.size, other.marked), otherNames: other.names, enNames: en.names, readNames: read.names, learn: some(learn.length, learn.length > 0), learnList: learn.map((t) => ({ date: t.date, text: t.title })) };
+
+  // РЕФЛЕКСИЯ
+  const days = at(d.days), ref = periodStats(d.days, from, to, to);
+  const saidIn = d.summaries.filter((s) => { const [, p, kind, start] = s.id.split(':'); return p === 'ref' && kind === 'week' && s.text.trim() && start >= addDays(from, -6) && start <= to && addDays(start, 6) >= from; });
+  const reflect = { days: some(days.length, days.length > 0), pct: days.length ? ref.pct : null, closed: some(days.filter((x) => x.done).length, days.length > 0),
+    weeks: some(saidIn.length, saidIn.length > 0), weekList: saidIn.map((s) => ({ date: s.id.split(':')[3], text: s.text.trim() })).sort((a, b) => b.date.localeCompare(a.date)),
+    topics: rank(days, PROBLEMS).filter(([, n]) => n > 1), lessons: answers(days, 'q6').reverse(), daily: answers(days, 'q7').reverse() };
+
+  return { money, habits, kaizen, health, growth, reflect, tasks: some(tasks.length, tasks.length > 0) };
+}
+export type Life = ReturnType<typeof collect>;
+
+// Өзгеріс: нақты сан және пайыз. Екі жақтың бірінде дерек жоқ болса, салыстырылмайды.
+export function delta(now: number | null, before: number | null) {
+  if (now === null || before === null) return null;
+  const diff = Math.round((now - before) * 100) / 100;
+  return { diff, pct: before ? Math.round((diff / Math.abs(before)) * 100) : null };
+}
+
+// Қорытынды: тек есептелген сандардан, ойдан ештеңе қосылмайды
+export function verdict(now: Life, before: Life) {
+  const good: string[] = [], bad: string[] = [], watch: string[] = [], empty: string[] = [];
+  const rows: [string, number | null, number | null, 1 | -1, string][] = [
+    ['Таза қалдық', now.money.net, before.money.net, 1, ''], ['Шығыс', now.money.expense, before.money.expense, -1, ''], ['Депозит', now.money.deposit, before.money.deposit, 1, ''],
+    ['Әдеттердің орындалуы', now.habits.pct, before.habits.pct, 1, '%'], ['Кайдзен уақыты', now.kaizen.minutes, before.kaizen.minutes, 1, ''],
+    ['Спорт күндері', now.health.sportDays, before.health.sportDays, 1, ''], ['Ағылшын уақыты', now.growth.enMinutes, before.growth.enMinutes, 1, ''], ['Кітап оқу', now.growth.readDays, before.growth.readDays, 1, ''],
+    ['Рефлексия күндері', now.reflect.days, before.reflect.days, 1, ''], ['Орындалған істер', now.tasks, before.tasks, 1, ''],
+  ];
+  for (const [name, a, b, sign, unit] of rows) {
+    const x = delta(a, b); if (!x || !x.diff) continue;
+    const text = unit === '%' ? `${name}: ${b}% → ${a}%` : `${name}: ${x.diff > 0 ? '+' : '−'}${x.pct === null ? Math.abs(x.diff) : `${Math.abs(x.pct)}%`}`;
+    (x.diff * sign > 0 ? good : bad).push(text);
+  }
+  const weak = [...now.habits.list].filter((h) => h.pct! < 50).sort((a, b) => a.pct! - b.pct!).slice(0, 3);
+  if (weak.length) watch.push(`Ең аз орындалған әдеттер: ${weak.map((h) => `${h.title} (${h.pct}%)`).join(', ')}`);
+  const top = now.money.cats[0];
+  if (top && now.money.expense) watch.push(`Ең көп шығын: ${top[0]}, барлық шығыстың ${Math.round((top[1] / now.money.expense) * 100)}%-ы`);
+  if (now.kaizen.open.length) watch.push(`Шешілмеген проблема: ${now.kaizen.open.length}`);
+  if (now.reflect.topics.length) watch.push(`Рефлексияда жиі қайталанғаны: ${now.reflect.topics.slice(0, 3).map(([t, n]) => `${t} (${n} күн)`).join(', ')}`);
+  const has: [string, boolean][] = [['Қаржы', now.money.net !== null], ['Әдеттер', now.habits.pct !== null], ['Кайдзен', now.kaizen.minutes !== null || now.kaizen.problems !== null], ['Спорт', now.health.sportDays !== null], ['Даму', now.growth.enDays !== null || now.growth.readDays !== null], ['Рефлексия', now.reflect.days !== null]];
+  has.forEach(([n, ok]) => { if (!ok) empty.push(n); });
+  return { good, bad, watch, empty };
+}

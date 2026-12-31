@@ -18,3 +18,4 @@ node tests/yesterday.e2e.mjs
 node tests/money.e2e.mjs
 node tests/track.e2e.mjs
 node tests/fix.e2e.mjs
+node tests/life.e2e.mjs

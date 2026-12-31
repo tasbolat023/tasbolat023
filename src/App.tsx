@@ -15,6 +15,7 @@ import SessionPage from './pages/Session';
 import Goals from './pages/Goals';
 import CyclePage from './pages/Cycle';
 import Analytics from './pages/Analytics';
+import LifePage from './pages/Life';
 import Settings from './pages/Settings';
 import StrategyPage from './pages/Strategy';
 import ReflectPage from './pages/Reflect';
@@ -27,7 +28,7 @@ import { zoneBoard } from './trello/actions';
 
 const NAV = [
   ['dashboard', 'Басты бет', LayoutDashboard], ['habits', 'Әдеттер', Repeat], ['money', 'Қаржы', Wallet], ['reflect', 'Рефлексия', PenLine], ['kaizen', 'Kaizen Hour', Target], ['archive', 'Жалпы заметки', NotebookText],
-  ['goals', 'Мақсаттар', Flag], ['analytics', 'Архив және аналитика', BarChart3], ['settings', 'Баптаулар', Gear],
+  ['goals', 'Мақсаттар', Flag], ['analytics', 'Жеке аналитика', BarChart3], ['settings', 'Баптаулар', Gear],
 ] as const;
 // Мәзірден уақытша алынған бөлімдер: деректері мен коды сақталған, кейін қайта жүйелеп қосамыз
 const HIDDEN = ['strategy', 'constitution', 'boards', 'calendar'];
@@ -64,7 +65,7 @@ export default function App() {
       case 'archive': return <Archive go={go} />;
       case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} sub={b} go={go} />;
       case 'goals': return <Goals key={a === 'tasks' || a === 'top' ? a : 'goals'} arg={a} go={go} />;
-      case 'analytics': return <Analytics />;
+      case 'analytics': return a === 'archive' ? <Analytics /> : <LifePage go={go} />;
       case 'habits': return oldHabit ? <HabitsPage arg={a === 'quit' ? 'quit' : 'research'} sub={b} go={go} /> : <HabitsPage arg={a} sub={b} go={go} />;
       case 'money': return <MoneyPage arg={a} go={go} />;
       case 'boards': return <Trello boardId={b} cardId={c} go={go} />;
