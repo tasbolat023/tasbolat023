@@ -30,7 +30,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'], ['note', 'Толық жазбалар'],
 ] as const;
 
-export type Kind = 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
+export type Kind = 'sitem' | 'strat' | 'sreview' | 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -88,11 +88,19 @@ export interface HStudy { date: string; title: string; stage: number; status: st
 export interface HObs { studyId: string; at: string; fields: Record<string, string> }
 export interface HExp { studyId: string; date: string; fields: Record<string, string> }
 export interface HMark { studyId: string; date: string; fields: Record<string, string> }
-export interface DataMap { daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
+// Стратегия: доска мен карта дәл осы бір жазбаны көрсетеді (бөлек көшірме жоқ).
+// places: қай жерде тұрғаны (mission, a, b, y1..y5, road, base); бос болса «Жылсыз». Бір карточка бірнеше жерде тұра алады.
+export interface SItem { title: string; desc: string; result: string; note: string; places: string[]; ask: string; areas: string[]; status: string; due: string; type: string; parentId: string | null; links: string[]; order: number; dx: number; dy: number; source: string }
+export interface Strat { start: string; ends: string[]; areas: string[] }
+export interface SReview { date: string; answers: Record<string, string>; json: string }
+export interface DataMap { sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean }
 
 export const DEFAULTS: DataMap = {
+  sitem: { title: '', desc: '', result: '', note: '', places: [], ask: '', areas: [], status: '', due: '', type: '', parentId: null, links: [], order: 0, dx: 0, dy: 0, source: '' },
+  strat: { start: '', ends: [], areas: ['Қаржы', 'Денсаулық', 'Кәсіп', 'Жеке даму', 'Отбасы', 'Дағдылар', 'Жобалар', 'Руханият'] },
+  sreview: { date: '', answers: {}, json: '' },
   daynote: { habit: '', date: '', text: '' },
   track: { title: '', negative: false, order: 0, archived: false },
   mark: { habit: '', date: '', status: 'done' },
@@ -155,7 +163,7 @@ export function normalize(raw: any): Rec | null {
   for (const [k, def] of Object.entries(DEFAULTS[kind])) {
     const v = (raw.data as any)[k];
     if (def === null) out[k] = typeof v === 'string' ? v : null;
-    else if (Array.isArray(def)) out[k] = !Array.isArray(v) ? def : ['spheres', 'steps', 'tags', 'links', 'add', 'drop'].includes(k)
+    else if (Array.isArray(def)) out[k] = !Array.isArray(v) ? def : ['spheres', 'steps', 'tags', 'links', 'add', 'drop', 'places', 'areas', 'ends'].includes(k)
       ? v.filter((x) => typeof x === 'string')
       : k === 'days'
       ? v.filter((n) => Number.isInteger(n) && n >= 0 && n < 7)

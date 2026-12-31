@@ -78,8 +78,9 @@ export default function StrategyPage({ arg, go }: { arg?: string; go: (p: string
   const at = sections.findIndex((s) => s.id === id);
   return (
     <>
-      <Head title="Стратегия" sub="Оқу, ойлану, толтыру және дамыту кеңістігі" />
-      <Tabs value={tab} onChange={(t) => go(t === 'work' ? 'strategy' : 'strategy/' + t)} items={[['work', 'Жұмыс кеңістігі'], ['map', 'Mind Map'], ['history', 'Тарих']]} />
+      <button className="btn self-start" onClick={() => go('strategy')}>← Стратегия</button>
+      <Head title="Ескі стратегия беті" sub="Оқу, ойлану, толтыру және дамыту кеңістігі" />
+      <Tabs value={tab} onChange={(t) => go('strategy/old' + (t === 'work' ? '' : '/' + t))} items={[['work', 'Жұмыс кеңістігі'], ['map', 'Mind Map'], ['history', 'Тарих']]} />
       {tab === 'map' ? <MindMap /> : tab === 'history' ? <History /> : (
         <div className="grid items-start gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
           <select id="section-select" aria-label="Бөлім" className="input lg:hidden" value={id} onChange={(e) => setId(e.target.value)}>
@@ -94,7 +95,7 @@ export default function StrategyPage({ arg, go }: { arg?: string; go: (p: string
               <button className="btn" disabled={at === 0} onClick={() => setId(sections[at - 1].id)}>← Алдыңғы</button>
               <button className="btn" disabled={at === sections.length - 1} onClick={() => setId(sections[at + 1].id)}>Келесі →</button>
             </div>
-            <button className="card text-left" onClick={() => go('strategy/map')}><b>Интерактивті Mind Map ашу →</b></button>
+            <button className="card text-left" onClick={() => go('strategy/old/map')}><b>Интерактивті Mind Map ашу →</b></button>
           </div>
         </div>
       )}

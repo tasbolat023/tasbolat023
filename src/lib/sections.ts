@@ -3,6 +3,7 @@ import * as store from './store';
 import { ALG_FIELDS, ENTRY_FIELDS, OLD_ENTRY_FIELDS, STAGES, STATUS, type DataMap, type Kind } from './types';
 import { DEFAULT_SECTIONS } from './strategy';
 import { csv } from './export';
+import { ASKS, STATE, placeName } from '../plan/model';
 import { KQ, PSTATUS, label } from '../kaizen/model';
 import { QUESTIONS } from '../reflect/stats';
 import { PRIORITY } from '../components/Priority';
@@ -10,7 +11,7 @@ import { TYPES, SPHERES, STATUSES } from './constitution';
 
 const REFLECT_NAMES: Record<string, string> = Object.fromEntries([['fix', 'Фиксация дня'], ...QUESTIONS.map(([k, l]) => [k, l])]);
 const list = <K extends Kind>(k: K) => store.allRecords().filter((r) => r.kind === k && !r.deleted).map((r) => ({ ...(r.data as DataMap[K]), id: r.id }));
-export const SECTIONS = { notes: 'Заметки', kaizen: 'Kaizen', algorithms: 'Алгоритмдер', goals: 'Мақсаттар', habits: 'Қайталанатын әрекеттер', strategy: 'Стратегия', constitution: 'Жеке Конституция', tracker: 'Күнделікті әдеттер', problems: 'Проблемалар', reflect: 'Рефлексия' } as const;
+export const SECTIONS = { notes: 'Заметки', kaizen: 'Kaizen', algorithms: 'Алгоритмдер', goals: 'Мақсаттар', habits: 'Қайталанатын әрекеттер', plan: 'Стратегия', strategy: 'Ескі стратегия беті', constitution: 'Жеке Конституция', tracker: 'Күнделікті әдеттер', problems: 'Проблемалар', reflect: 'Рефлексия' } as const;
 export type SectionKey = keyof typeof SECTIONS;
 
 function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
@@ -38,6 +39,7 @@ function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
     const all = list('reflect').sort((a, b) => a.date.localeCompare(b.date)), keys = [...new Set(all.flatMap((r) => Object.keys(r.fields)))];
     return { head: ['Күні', ...keys.map((k) => REFLECT_NAMES[k] ?? k)], rows: all.map((r) => [r.date, ...keys.map((k) => r.fields[k])]) };
   }
+  if (key === 'plan') { const all = list('sitem'), name = new Map(all.map((x) => [x.id, x.title])); return { head: ['Атауы', 'Орны', 'Сұрақ', 'Бағыты', 'Күйі', 'Мерзімі', 'Сипаттама', 'Нәтиже', 'Жазба', 'Негізгі карточка'], rows: all.sort((a, b) => a.order - b.order).map((x) => [x.title, x.places.map(placeName).join(', ') || 'Жылсыз', ASKS.find((q) => q[0] === x.ask)?.[1] ?? '', x.areas.join(', '), STATE.find((q) => q[0] === x.status)?.[1] ?? '', x.due, x.desc, x.result, x.note, x.parentId ? name.get(x.parentId) ?? '' : '']) }; }
   const saved = new Map(list('strategy').map((s) => [s.id.slice(9), s]));
   return { head: ['Бөлім', 'Тармақ', 'Мәтін'], rows: DEFAULT_SECTIONS.flatMap((d) => (saved.get(d.id)?.items ?? []).filter((i) => i.text).map((i) => [saved.get(d.id)!.title || d.title, i.label, i.text])) };
 }

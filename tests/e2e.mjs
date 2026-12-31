@@ -164,13 +164,13 @@ assert.equal(await page.locator('[data-day-entry]').count(), 1); await nav(page,
 // Қайталанатын әрекеттер блогы алып тасталды
 await nav(page, 'calendar'); await page.click('text=2027 жыл'); assert.equal(await page.locator('text=Қайталанатын әрекеттер').count(), 0); ok('қайталанатын әрекеттер блогы жоқ');
 // Стратегия
-await nav(page, 'strategy'); assert.match(await page.innerText('main'), /Действия без стратегии/);
+await nav(page, 'strategy/old'); assert.match(await page.innerText('main'), /Действия без стратегии/);
 for (let i = 0; i < 4; i++) await page.click('text=Келесі →');
 await page.fill('#st-p0', 'Кәсіпкер'); await page.click('text=Тармақ қосу'); await page.waitForTimeout(600); await page.reload(); await page.waitForSelector('h1');
 await page.selectOption('#section-select', 'be').catch(async () => page.click('nav >> text=Мен кім болғым келеді?'));
 assert.equal(await page.inputValue('#st-p0'), 'Кәсіпкер'); assert.equal(await page.locator('textarea[id^=st-]').count(), 4); ok('стратегия сақталады, тармақ қосылады');
 // Mind Map
-await nav(page, 'strategy/map'); await page.waitForSelector('[data-node="node:b11"]');
+await nav(page, 'strategy/old/map'); await page.waitForSelector('[data-node="node:b11"]');
 assert.equal(await page.locator('[data-node]').count(), 13);
 await page.click('[data-node="node:b0"]'); await page.click('button:has-text("Түйін")'); await page.fill('#node-text', 'Үй алу'); assert.equal(await page.locator('[data-node]').count(), 14);
 const node = page.locator('[data-node]:has-text("Үй алу")'); const before = await node.getAttribute('transform'); await page.locator('svg[data-map]').scrollIntoViewIfNeeded(); await page.click('[aria-label="Бәрін көрсету"]'); const box = await node.boundingBox();
@@ -370,7 +370,7 @@ if (process.env.BOARD) {
   const all = await open({ serviceWorkers: 'block', viewport: { width: 375, height: 740 } });
   const q = all.page; q.on('download', () => {});
   await nav(q, 'settings'); await q.setInputFiles('#import', backup); await q.click('button:text-is("Біріктіру")');
-  const routes = ['dashboard', 'calendar', 'calendar/2027', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'archive', 'strategy', 'strategy/map', 'strategy/history', 'goals', 'goals/tasks', 'cycle/1', 'license', 'analytics', 'analytics/archive', 'settings', 'kaizen/quit', 'constitution', 'constitution/ask', 'constitution/new'];
+  const routes = ['dashboard', 'calendar', 'calendar/2027', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'archive', 'strategy', 'strategy/board', 'strategy/map', 'strategy/review', 'strategy/old', 'strategy/old/map', 'strategy/old/history', 'goals', 'goals/tasks', 'cycle/1', 'license', 'analytics', 'analytics/archive', 'settings', 'kaizen/quit', 'constitution', 'constitution/ask', 'constitution/new'];
   let clicks = 0;
   for (const r of routes) {
     for (let i = 0; i < 40; i++) {
@@ -400,7 +400,7 @@ if (process.env.BOARD) {
 // 8. iPhone өлшемі
 const m = await open({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true });
 await nav(m.page, 'settings'); await m.page.setInputFiles('#import', backup); await m.page.click('button:text-is("Біріктіру")');
-for (const h of ['dashboard', 'license', 'calendar', 'archive', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'goals', 'goals/tasks', 'cycle/1', 'strategy', 'strategy/map', 'strategy/history', 'analytics', 'analytics/archive', 'settings', 'kaizen/quit', 'constitution', 'constitution/ask', 'constitution/new', 'board']) { await nav(m.page, h); await noOverflow(m.page, h); }
+for (const h of ['dashboard', 'license', 'calendar', 'archive', 'kaizen', 'kaizen/problems', 'kaizen/stats', 'kaizen/library', 'kaizen/2027-01-15', 'goals', 'goals/tasks', 'cycle/1', 'strategy', 'strategy/board', 'strategy/map', 'strategy/review', 'strategy/old', 'strategy/old/map', 'strategy/old/history', 'analytics', 'analytics/archive', 'settings', 'kaizen/quit', 'constitution', 'constitution/ask', 'constitution/new', 'board']) { await nav(m.page, h); await noOverflow(m.page, h); }
 await nav(m.page, 'dashboard'); await m.page.screenshot({ path: SHOTS + '/m1.png' });
 await nav(m.page, 'calendar/2027-01-15'); await noOverflow(m.page, 'entry'); await m.page.screenshot({ path: SHOTS + '/m2.png' });
 await nav(m.page, 'kaizen/2027-01-15'); await m.page.screenshot({ path: SHOTS + '/m3.png' });

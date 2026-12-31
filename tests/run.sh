@@ -21,3 +21,4 @@ node tests/fix.e2e.mjs
 node tests/life.e2e.mjs
 node tests/session.e2e.mjs
 node tests/topics.e2e.mjs
+node tests/plan.e2e.mjs

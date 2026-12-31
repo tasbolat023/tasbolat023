@@ -18,6 +18,7 @@ import Analytics from './pages/Analytics';
 import LifePage from './pages/Life';
 import Settings from './pages/Settings';
 import StrategyPage from './pages/Strategy';
+import PlanPage from './plan/Plan';
 import ReflectPage from './pages/Reflect';
 import Constitution from './pages/Constitution';
 import { isDate } from './lib/dates';
@@ -54,7 +55,7 @@ export default function App() {
   const view = () => {
     if (page === 'cycle') return <CyclePage key={hash} q={Math.min(4, Math.max(1, Number(a) || 1))} year={Number(b) || 2027} rest={c === 'rest'} go={go} />;
     switch (section) {
-      case 'strategy': return <StrategyPage key={a === 'map' || a === 'history' ? a : 'work'} arg={a} go={go} />;
+      case 'strategy': return a === 'old' ? <StrategyPage key={b === 'map' || b === 'history' ? b : 'work'} arg={b} go={go} /> : <PlanPage arg={a} go={go} />;
       case 'constitution': {
         const zone = !a || a.startsWith('tcard:') ? zoneBoard() : undefined;
         if (zone) return <Board key={zone.id} id={zone.id} cardId={a} go={go} control />;
@@ -88,7 +89,7 @@ export default function App() {
         <div className="px-3 py-3 font-extrabold tracking-tight">TASBOLAT <span className="text-accent">SuperApp</span></div>
         <nav className="flex flex-col gap-1">{NAV.map(item)}{exit}</nav>
       </aside>
-      <main className={`main mx-auto flex w-full min-w-0 flex-col gap-4 ${section === 'boards' && b ? '' : 'max-w-5xl'}`}>
+      <main className={`main mx-auto flex w-full min-w-0 flex-col gap-4 ${(section === 'boards' && b) || (section === 'strategy' && (a === 'board' || a === 'map')) ? '' : 'max-w-5xl'}`}>
         {storageError() && <div className="banner !bg-soft !text-bad">{storageError()}</div>}
         <SyncChip go={go} />
         <UpdateBar />

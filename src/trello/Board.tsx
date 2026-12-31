@@ -64,7 +64,7 @@ function passes(c: TCard, f: typeof NOFILTER) {
   return !(f.check === 'none' && p.total);
 }
 
-function useNarrow() {
+export function useNarrow() {
   const q = '(max-width: 767px)';
   const [narrow, set] = useState(() => matchMedia(q).matches);
   useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
