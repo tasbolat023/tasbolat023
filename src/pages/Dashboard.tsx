@@ -73,6 +73,7 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
     <>
       <Head title={longDate(today)} sub={`${WEEKDAYS[weekday(today)]} · жылдың ${y.passed}-күні`} />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="md:col-span-2"><DashFood go={go} /></div>
         {stale && <button className="row justify-between gap-3 text-left text-sm font-semibold text-bad md:col-span-2" data-backup-warn onClick={() => go('settings')}><span>Көшірме файлы 7 күннен бері алынбады.</span><span className="shrink-0 text-accent">Алу →</span></button>}
         <Urgent go={go} />
         <div className="md:col-span-2">
@@ -83,7 +84,6 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
           </Card>
         </div>
         <div className="md:col-span-2"><TodayHabits go={() => go('habits')} /></div>
-        <div className="md:col-span-2"><DashFood go={go} /></div>
         <Card title={`${parse(today).y} жыл`}>
           <div className="big-num">{y.left}<small>күн жыл соңына дейін қалды</small></div>
           <Bar pct={y.pct} label="Жыл прогресі" /><Pct pct={y.pct} />

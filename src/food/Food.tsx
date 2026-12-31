@@ -114,10 +114,10 @@ export default function FoodPage({ arg, sub, go }: { arg?: string; sub?: string;
 export function DashFood({ go }: { go: (p: string) => void }) {
   const today = useToday(), all = useMeals(), s = sum(all, today, today), wait = [...s.list].reverse().find((m) => !m.full);
   return (
-    <Card title="Тамақтану" action={<button className="text-sm font-semibold text-accent" onClick={() => go('food')} aria-label="Тамақтануды ашу"><ArrowRight size={18} /></button>}>
-      <div className="flex items-center justify-between gap-3" data-dash-food><span className="text-sm text-mute">{s.total ? `Бүгін ${s.total} рет, соңғысы ${s.list[s.list.length - 1].time}` : 'Бүгін жазба жоқ'}</span><button className="btn primary shrink-0" onClick={() => go('food/new')}><Plus size={16} />Тіркеу</button></div>
+    <section className="card !gap-3 !p-3">
+      <div className="flex items-center justify-between gap-3" data-dash-food><button className="min-h-[40px] min-w-0 flex-1 text-left" aria-label="Тамақтануды ашу" onClick={() => go('food')}><b className="block text-sm">Тамақтану <ArrowRight size={14} className="inline text-accent" /></b><span className="block text-sm text-mute">{s.total ? `Бүгін ${s.total} рет, соңғысы ${s.list[s.list.length - 1].time}` : 'Бүгін жазба жоқ'}</span></button><button className="btn primary min-h-[44px] shrink-0" onClick={() => go('food/new')}><Plus size={16} />Тіркеу</button></div>
       {wait && <Scale id="dash" kind="full" label={`${wait.time} ${wait.food ? wait.food.slice(0, 24) : nameOf(KINDS, wait.kind)}: тоқтық`} value="" onPick={(v) => store.patch('meal', wait.id, { full: v })} />}
-    </Card>
+    </section>
   );
 }
 export function DayFood({ date, kaizen, go }: { date: string; kaizen?: boolean; go?: (p: string) => void }) {
