@@ -68,12 +68,15 @@ await p.waitForSelector('[data-cat="Тағам / Кофе"]'); await fits('са�
 await p.click('button:has-text("Жазба қосу")'); await p.fill('[aria-label="Сома"]', '100'); await p.click('[data-txform] button:text-is("Тағам / Кофе")'); await p.click('[data-txform] button:text-is("Сақтау")');
 await p.click('main button:text-is("Шолу")'); await p.click('[data-break="Тағам"]'); assert.match(await p.locator('main').innerText(), /Кофе/);
 // капитал: Долги қалдығы, қолмен актив пен кредит, мақсат
-await p.click('button:text-is("Капитал")'); await p.waitForSelector('[data-networth]'); assert.match(await p.locator('main').innerText(), /Қалдығы енгізілмеген шот: Долги/);
+await p.click('button:text-is("Капитал")'); await p.waitForSelector('[data-assetform]'); assert.match(await p.locator('main').innerText(), /Қалдығы енгізілмеген шот: Долги/);
 await p.click('button:text-is("Қалдық енгізу")'); await p.locator('[data-account="Долги"] button:text-is("Мен қарызбын")').click(); await p.fill('[aria-label="Долги: қазіргі қалдық"]', '600'); await p.locator('[data-account="Долги"] button:text-is("Сақтау")').click();
 await p.click('button:text-is("Капитал")');
 const add = async (name, group, v) => { await p.fill('[aria-label="Атауы"]', name); await p.selectOption('[aria-label="Тобы"]', group); await p.fill('[aria-label="Бағасы"]', v); await p.click('[data-assetform] button:text-is("Қосу")'); };
 await add('Пәтер', 'property', '10 000 000'); await add('Кредит', 'credit', '1 000 000');
 // Bank 5000 − 1300 − 100 = 3600; Долги −600; 10 000 000 − 1 000 000
+// қарыз әдепкіде азайтылмайды; қосса азаяды, екі күйі де сақталады
+assert.match(await p.locator('[data-networth]').innerText(), /Капитал\s+10 003 600 ₸/); assert.match(await p.locator('main').innerText(), /Қарыз \(азайтылмаған\)\s+1 000 600 ₸/); await p.screenshot({ path: SHOTS + '/capital-off.png' });
+await p.check('text=Қарызды капиталдан азайту');
 assert.match(await p.locator('[data-networth]').innerText(), /9 003 000 ₸/);
 await p.click('button:text-is("Мақсат қою")'); t = await p.locator('[data-capgoal]').innerText(); assert.match(t, /50 000 000 ₸/); assert.match(t, /18\.0%/); assert.match(t, /40 997 000 ₸/);
 await p.clock.setFixedTime(new Date('2026-12-30T08:10:00Z')); await p.click('[data-asset="Пәтер"] button >> nth=0'); await p.fill('[aria-label="Пәтер: жаңа баға"]', '11 000 000'); await p.click('[data-asset="Пәтер"] button:text-is("Бағаны сақтау")');
@@ -87,6 +90,15 @@ assert.equal(await p.locator('[data-terms] tbody tr').count(), 5); assert.equal(
 await p.click('button:text-is("Салыстыруға сақтау")'); await p.click('[aria-pressed] >> text="24 ай"'); await p.click('button:text-is("Салыстыруға сақтау")');
 assert.equal(await p.locator('[data-scenario]').count(), 2); await fits('депозит');
 await p.screenshot({ path: SHOTS + '/deposit-test.png', fullPage: true });
-await p.click('main button:text-is("Капитал")'); assert.match(await p.locator('[data-networth]').innerText(), /10 003 000 ₸/);
+await p.click('main button:text-is("Капитал")'); await p.waitForSelector('[data-assetform]'); assert.match(await p.locator('[data-networth]').innerText(), /10 003 000 ₸/);
 await p.reload(); await p.waitForSelector('[data-capgoal]'); assert.match(await p.locator('[data-networth]').innerText(), /10 003 000 ₸/);
+await p.uncheck('text=Қарызды капиталдан азайту'); await p.waitForTimeout(300); await p.reload(); await p.waitForSelector('[data-capgoal]'); assert.match(await p.locator('[data-networth]').innerText(), /11 003 600 ₸/); assert.match(await p.locator('[data-capgoal]').innerText(), /Қазір: 11 003 600 ₸/);
+// қолмен қойылған капитал: екі бетте де бірдей, шығын жазылса да өзгермейді, автоматты есепке қайтады
+await p.click('[data-capnumber] button:text-is("Өзгерту")'); assert.equal((await p.inputValue('[aria-label="Капитал сомасы"]')).replace(/\s/g, ''), '11003600');
+await p.fill('[aria-label="Капитал сомасы"]', 'абв'); await p.click('[data-capnumber] button:text-is("Сақтау")'); await p.waitForSelector('[data-capnumber] [role=alert]');
+await p.fill('[aria-label="Капитал сомасы"]', '4 100 000'); await p.click('[data-capnumber] button:text-is("Сақтау")');
+const cap = async () => assert.match(await p.locator('[data-networth]').innerText(), /4 100 000 ₸/); await cap(); assert.match(await p.locator('[data-capgoal]').innerText(), /Қазір: 4 100 000 ₸/); assert.match(await p.locator('[data-capgoal]').innerText(), /8\.2%/); await fits('капитал қолмен'); await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: SHOTS + '/capital-manual.png' });
+await p.click('button:text-is("Шолу")'); await p.waitForSelector('[data-share]'); await cap(); await p.click('button:has-text("Жазба қосу")'); await p.fill('[aria-label="Сома"]', '700'); await p.selectOption('[aria-label="Шот"]', 'account:Bank'); await p.click('[data-txform] button:text-is("Тағам / Кофе")'); await p.click('[data-txform] button:text-is("Сақтау")'); await p.waitForSelector('[data-txform]', { state: 'detached' }); await cap(); await p.evaluate(() => window.scrollTo(0, 0)); await p.screenshot({ path: SHOTS + '/overview-manual.png' });
+await p.reload(); await p.waitForSelector('[data-networth]'); await cap();
+await p.click('[data-capnumber] button:text-is("Өзгерту")'); await p.click('text=Автоматты есепке қайту'); assert.doesNotMatch(await p.locator('[data-networth]').innerText(), /4 100 000/);
 assert.deepEqual(errs, []); console.log('✓ money'); await browser.close(); server.close();

@@ -111,3 +111,19 @@ test('«1.500» мыңдық, пайыз бөлшек болып оқылады'
   for (const [a, b] of [['1.500', 1500], ['14.500 ₸', 14500], ['1.5', 1.5], ['0.500', 0.5], ['12,5', 12.5], ['1500.50', 1500.5]] as const) assert.equal(toNumber(a), b, a);
   assert.equal(toNumber('14.125', true), 14.125); assert.equal(toNumber('14,125', true), 14.125);
 });
+
+test('қарыз капиталдан азайтылмайды, қаласа қосады', async () => {
+  const { snapshot, history } = await import('../src/lib/capital');
+  const accounts: any = [{ id: 'k', name: 'Карта', kind: 'bank', balance: 4103500, balanceDate: '2026-12-01', balanceAt: 0 }, { id: 'd', name: 'Долги', kind: 'debt', balance: -350000, balanceDate: '2026-12-01', balanceAt: 0 }];
+  const a = snapshot(accounts, [], [], [], '2026-12-31', false), b = snapshot(accounts, [], [], [], '2026-12-31', true);
+  assert.deepEqual([a.net, a.L, b.net], [4103500, 350000, 3753500]);
+  assert.equal(history(accounts, [], [], [], '2026-12-31', false).points.pop()!.net, 4103500);
+});
+
+test('қолмен қойылған капитал операциядан өзгермейді, тарихы күнімен қалады', async () => {
+  const { manualAt, withManual, MANUAL } = await import('../src/lib/capital');
+  const v: any = [{ id: '1', asset: MANUAL, date: '2026-11-20', value: 4000, at: 1 }, { id: '2', asset: MANUAL, date: '2027-01-05', value: 4500, at: 2 }, { id: '3', asset: 'x', date: '2027-01-06', value: 9, at: 3 }];
+  assert.equal(manualAt(v, '2026-11-19'), undefined); assert.equal(manualAt(v, '2026-12-31')!.value, 4000); assert.equal(manualAt(v, '2027-02-01')!.value, 4500);
+  const p = [{ month: '2026-10', net: 1 }, { month: '2026-11', net: 2 }, { month: '2026-12', net: 3 }, { month: '2027-01', net: 4 }];
+  assert.deepEqual(withManual(p, v, '2027-01-10').map((x) => x.net), [1, 4000, 4000, 4500]); assert.equal(withManual(p, [], '2027-01-10'), p);
+});

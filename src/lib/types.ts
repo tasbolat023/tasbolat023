@@ -49,7 +49,8 @@ export interface DayNote { habit: string; date: string; text: string }
 export interface Category { name: string; type: string; icon: string; color: string }
 export interface Asset { name: string; group: string }
 export interface AssetValue { asset: string; date: string; value: number; at: number }
-export interface CapGoal { target: number }
+// debts: қарыз капиталдан азайтылсын ба (әдепкіде жоқ, пайдаланушы солай сұраған)
+export interface CapGoal { target: number; debts?: boolean }
 export interface Scenario { name: string; initial: number; rate: number; months: number; topup: number; topupDay: number; capitalize: boolean; every: number; start: string }
 // Қаржы: бір операция бір жазба; аударым кіріс те, шығыс та емес
 export interface Money { date: string; type: 'income' | 'expense' | 'transfer'; amount: number; category: string; account: string; toAccount: string; note: string; payee: string; source: string; created: number }
@@ -98,7 +99,7 @@ export const DEFAULTS: DataMap = {
   category: { name: '', type: 'expense', icon: '', color: '' },
   asset: { name: '', group: 'other' },
   value: { asset: '', date: '', value: 0, at: 0 },
-  capgoal: { target: 0 },
+  capgoal: { target: 0, debts: false },
   scenario: { name: '', initial: 0, rate: 0, months: 12, topup: 0, topupDay: 1, capitalize: true, every: 1, start: '' },
   money: { date: '', type: 'expense', amount: 0, category: '', account: '', toAccount: '', note: '', payee: '', source: '', created: 0 },
   account: { name: '', kind: 'bank', balance: 0, balanceDate: '', balanceAt: 0 },

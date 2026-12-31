@@ -4,8 +4,9 @@ import * as store from '../../lib/store';
 import { DEFAULTS } from '../../lib/types';
 import { MONTHS, addMonths, shortDate } from '../../lib/dates';
 import { fmt, toNumber, type A, type M } from '../../lib/money';
-import { GROUPS, change, forecast, history, isDebt, snapshot, valueAt, type Item, type Line, type Value } from '../../lib/capital';
+import { GROUPS, change, forecast, history, isDebt, manualAt, snapshot, valueAt, withManual, type Item, type Line, type Value } from '../../lib/capital';
 import { Card, Empty, DeleteButton, useToday } from '../ui';
+import { CapitalNumber } from './CapitalNumber';
 
 const label = (m: string) => `${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
 const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
@@ -58,10 +59,10 @@ function ItemRow({ item, values }: { item: Item; values: Value[] }) {
 
 function Goal({ points, net }: { points: { month: string; net: number }[]; net: number }) {
   const today = useToday();
-  const goal = (store.useList('capgoal') as { id: string; target: number }[]).find((g) => g.id === 'capgoal:main');
+  const saved = store.useRec<'capgoal'>('capgoal:main'), goal = saved && saved.target > 0 ? saved : undefined;
   const [edit, setEdit] = useState(false), [value, setValue] = useState('50 000 000');
   const f = goal && forecast(points, goal.target, today);
-  const save = () => { const n = number(value); if (n > 0 && Number.isFinite(n)) { store.put('capgoal', 'capgoal:main', { target: n }); setEdit(false); } };
+  const save = () => { const n = number(value); if (n > 0 && Number.isFinite(n)) { store.patch('capgoal', 'capgoal:main', { target: n }); setEdit(false); } };
   const left = goal ? Math.max(0, goal.target - net) : 0;
   return (
     <Card title="Капитал мақсаты">
@@ -85,8 +86,10 @@ function Goal({ points, net }: { points: { month: string; net: number }[]; net: 
 export function Capital({ list, accounts, goAccounts }: { list: M[]; accounts: A[]; goAccounts: () => void }) {
   const today = useToday();
   const items = store.useList('asset') as Item[], values = store.useList('value') as Value[];
-  const s = useMemo(() => snapshot(accounts, list, items, values, today), [accounts, list, items, values, today]);
-  const { points, from } = useMemo(() => history(accounts, list, items, values, today), [accounts, list, items, values, today]);
+  const minus = !!store.useRec<'capgoal'>('capgoal:main')?.debts;
+  const s = useMemo(() => snapshot(accounts, list, items, values, today, minus), [accounts, list, items, values, today, minus]);
+  const manual = manualAt(values, today);
+  const { points, from } = useMemo(() => { const h = history(accounts, list, items, values, today, minus), points = withManual(h.points, values, today); return { points, from: h.points.length ? h.from : points[0]?.month ?? '' }; }, [accounts, list, items, values, today, minus]);
   const [name, setName] = useState(''), [group, setGroup] = useState('property'), [value, setValue] = useState(''), [date, setDate] = useState(today);
   const add = (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,12 +106,15 @@ export function Capital({ list, accounts, goAccounts }: { list: M[]; accounts: A
   return (
     <>
       <Card>
-        <div data-networth><p className="text-sm text-mute">Таза капитал</p><p className="text-3xl font-bold tabular-nums">{fmt(s.net)}</p></div>
-        <p className="flex justify-between"><span>Активтер</span><b className="tabular-nums">{fmt(s.A)}</b></p>
-        <p className="flex justify-between"><span>Міндеттемелер</span><b className="tabular-nums">{fmt(s.L)}</b></p>
-        {s.missing.length > 0 && <div className="rounded-xl bg-soft p-3 text-sm"><p>Қалдығы енгізілмеген шот: <b>{s.missing.join(', ')}</b>. Ол есепке кірмеді, сондықтан сома толық емес.</p><button className="btn mt-2" onClick={goAccounts}>Қалдық енгізу</button></div>}
+        <CapitalNumber title={minus && !manual ? 'Таза капитал' : 'Капитал'} auto={s.net} />
+        {!manual && <>
+          {minus && <p className="flex justify-between"><span>Активтер</span><b className="tabular-nums">{fmt(s.A)}</b></p>}
+          {(minus || s.L > 0) && <p className="flex justify-between"><span>Қарыз{!minus && <span className="text-mute"> (азайтылмаған)</span>}</span><b className="tabular-nums">{fmt(s.L)}</b></p>}
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={minus} onChange={(e) => store.patch('capgoal', 'capgoal:main', { debts: e.target.checked })} />Қарызды капиталдан азайту</label>
+        </>}
+        {!manual && s.missing.length > 0 && <div className="rounded-xl bg-soft p-3 text-sm"><p>Қалдығы енгізілмеген шот: <b>{s.missing.join(', ')}</b>. Ол есепке кірмеді, сондықтан сома толық емес.</p><button className="btn mt-2" onClick={goAccounts}>Қалдық енгізу</button></div>}
       </Card>
-      <Goal points={points} net={s.net} />
+      <Goal points={points} net={manual ? manual.value : s.net} />
       <Card title="Өзгеріс">
         {row('Өткен аймен', prev)}{row('Жыл басынан', ytd)}{row('12 айда', year)}
         {points.length > 1 ? <div className="h-48 text-xs"><ResponsiveContainer><AreaChart data={points.slice(-24).map((p) => ({ name: `${p.month.slice(5)}.${p.month.slice(2, 4)}`, 'Капитал': p.net }))} margin={{ left: -6, right: 8 }}>

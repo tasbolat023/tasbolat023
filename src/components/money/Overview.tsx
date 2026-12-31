@@ -1,3 +1,4 @@
+import { CapitalNumber } from './CapitalNumber';
 import React, { useMemo, useState } from 'react';
 import { PieChart, Pie, Cell, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { SlidersHorizontal } from 'lucide-react';
@@ -76,10 +77,10 @@ export function Overview({ list: all, accounts, period, setPeriod, filter, setFi
   return (
     <>
       <Card>
-        <div><p className="text-sm text-mute">Қолдағы ақша</p>
-          {have.length ? <p className="text-3xl font-bold tabular-nums">{fmt(have.reduce((a, b) => a + b, 0))}</p> : <p className="muted">Қалдық енгізілмеген. «Тағы → Шоттар» бетінде қазіргі қалдықты жазыңыз.</p>}
+        <CapitalNumber title="Қолдағы ақша" auto={have.length ? have.reduce((a, b) => a + b, 0) : null}>
+          {!have.length && <p className="muted">Қалдық енгізілмеген. «Тағы → Шоттар» бетінде қазіргі қалдықты жазыңыз.</p>}
           {have.length > 0 && have.length < known.length && <p className="muted text-sm">{known.length - have.length} шоттың қалдығы енгізілмеген, ол қосылмады.</p>}
-        </div>
+        </CapitalNumber>
       </Card>
 
       <div className="flex flex-col items-center gap-2" data-period>

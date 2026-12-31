@@ -19,11 +19,22 @@ export function valueAt(item: string, values: Value[], date: string): number | n
   return best ? best.value : null;
 }
 
+// Қолмен қойылған капитал: күні бар жазбалар, соңғысы күшінде
+export const MANUAL = 'capital:manual';
+export const manualAt = (values: Value[], date: string) => values.filter((v) => v.asset === MANUAL && v.date <= date).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at)[0] as Value | undefined;
+export function withManual(points: Point[], values: Value[], today: string): Point[] {
+  const first = values.filter((v) => v.asset === MANUAL).map((v) => v.date).sort()[0]?.slice(0, 7), now = today.slice(0, 7);
+  if (!first) return points;
+  const out = points.filter((p) => p.month < first);
+  for (let m = first; m <= now && out.length < 600; m = addMonths(m + '-01', 1).slice(0, 7)) out.push({ month: m, net: manualAt(values, m === now ? today : monthEnd(m))!.value });
+  return out;
+}
+
 export interface Line { group: string; name: string; value: number }
 export interface Snap { assets: Line[]; debts: Line[]; A: number; L: number; net: number; missing: string[]; tracked: Line[] }
 const ACC_GROUP: Record<string, string> = { bank: 'Банктегі ақша', cash: 'Қолма-қол ақша', deposit: 'Депозиттер', saving: 'Жинақ шоттары', debt: 'Маған қарыз', other: 'Басқа шоттар' };
 
-export function snapshot(accounts: A[], list: M[], items: Item[], values: Value[], date: string): Snap {
+export function snapshot(accounts: A[], list: M[], items: Item[], values: Value[], date: string, minus = true): Snap {
   const assets: Line[] = [], debts: Line[] = [], tracked: Line[] = [], missing: string[] = [];
   for (const a of accounts) {
     const b = balanceOf(a, list, date);
@@ -36,27 +47,27 @@ export function snapshot(accounts: A[], list: M[], items: Item[], values: Value[
     if (v) (it.group === 'tracked' ? tracked : isDebt(it.group) ? debts : assets).push({ group: GROUPS.find((x) => x[0] === it.group)?.[1] ?? 'Басқа', name: it.name, value: v });
   }
   const total = (l: Line[]) => l.reduce((s, x) => s + tiyn(x.value), 0);
-  return { assets, debts, A: total(assets) / 100, L: total(debts) / 100, net: (total(assets) - total(debts)) / 100, missing, tracked };
+  return { assets, debts, A: total(assets) / 100, L: total(debts) / 100, net: (total(assets) - (minus ? total(debts) : 0)) / 100, missing, tracked };
 }
 
 export const monthEnd = (month: string) => addDays(addMonths(month + '-01', 1), -1);
 export interface Point { month: string; net: number }
 
 // Тарих барлық бөлігі белгілі айдан ғана басталады: бағасы белгісіз мүлікті 0 деп алып, жалған өсім көрсетпейміз.
-export function history(accounts: A[], list: M[], items: Item[], values: Value[], today: string): { points: Point[]; from: string } {
+export function history(accounts: A[], list: M[], items: Item[], values: Value[], today: string, minus = true): { points: Point[]; from: string } {
   if ((!accounts.length && !items.length) || accounts.some((a) => !a.balanceDate)) return { points: [], from: '' };
   const starts: string[] = [];
   const firstTx = list.reduce((m, t) => (!m || t.date < m ? t.date : m), '');
   if (accounts.length) starts.push(firstTx || accounts.reduce((m, a) => (a.balanceDate > m ? a.balanceDate : m), ''));
   for (const it of items) {
-    if (it.group === 'tracked') continue;
+    if (it.group === 'tracked' || (!minus && isDebt(it.group))) continue;
     const first = values.filter((v) => v.asset === it.id).reduce((m, v) => (!m || v.date < m ? v.date : m), '');
     if (first) starts.push(first);
   }
   if (!starts.length) return { points: [], from: '' };
   const from = starts.sort()[starts.length - 1].slice(0, 7), now = today.slice(0, 7), points: Point[] = [];
   for (let m = from; m <= now && points.length < 600; m = addMonths(m + '-01', 1).slice(0, 7)) {
-    points.push({ month: m, net: snapshot(accounts, list, items, values, m === now ? today : monthEnd(m)).net });
+    points.push({ month: m, net: snapshot(accounts, list, items, values, m === now ? today : monthEnd(m), minus).net });
   }
   return { points, from };
 }
