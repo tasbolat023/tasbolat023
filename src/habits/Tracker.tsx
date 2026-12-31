@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, X, Upload, ArrowLeft } from 'lucide-react';
 import * as store from '../lib/store';
 import { MONTHS, addDays, addMonths, daysInMonth, shortDate, todayKZ } from '../lib/dates';
@@ -33,10 +33,10 @@ function cycle(habit: string, date: string, now: string) {
 }
 
 const STRIPES = 'repeating-linear-gradient(135deg, var(--line) 0 3px, var(--mute) 3px 5px)';
-function Cell({ habit, date, status, title, label }: { habit: string; date: string; status: string; title: string; label?: string }) {
+function Cell({ habit, date, status, title, label, onMark }: { habit: string; date: string; status: string; title: string; label?: string; onMark?: () => void }) {
   const today = useToday();
   return (
-    <button disabled={date > today} onClick={() => cycle(habit, date, status)} data-mark={date} data-status={status}
+    <button disabled={date > today} onClick={() => { onMark?.(); cycle(habit, date, status); }} data-mark={date} data-status={status}
       aria-label={`${title}, ${shortDate(date)}: ${STATUS_NAME[status]}`}
       className={`flex h-11 min-w-0 items-center justify-center rounded-md text-sm font-semibold disabled:opacity-30 ${date === today ? 'ring-2 ring-accent ring-offset-1 ring-offset-transparent' : ''} ${status === 'done' ? 'bg-ok text-white' : status === 'fail' ? 'bg-bad text-white' : 'bg-soft'}`}
       style={status === 'skip' ? { background: STRIPES } : undefined}>
@@ -149,11 +149,17 @@ function Detail({ item, marks, back }: { item: Item; marks: Marks; back: () => v
   );
 }
 
+const HOLD = 1500;
 export function Tracker() {
   const { items, by } = useTracker(), today = useToday();
   const [anchor, setAnchor] = useState(today), [open, setOpen] = useState(''), [title, setTitle] = useState(''), [negative, setNegative] = useState(false), [archive, setArchive] = useState(false);
+  // «Қалғаны»: бүгін белгіленген әдет сәл күтіп жоғалады. Соңғы басудан кейін күтеді, сонда тізім саусақтың астында жылжымайды
+  const [view, setView] = useState<'left' | 'today'>('left'), [held, setHeld] = useState<string[]>([]), timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const hold = (id: string) => { setHeld((l) => (l.includes(id) ? l : [...l, id])); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setHeld([]), HOLD); };
   const week = periodOf('w', anchor), days = Array.from({ length: 7 }, (_, i) => addDays(week.from, i));
-  const active = items.filter((x) => !x.archived), shown = items.filter((x) => x.archived === archive);
+  const marked = (x: Item) => !!by.get(x.id)?.get(today), active = items.filter((x) => !x.archived), left = active.filter((x) => !marked(x)).length;
+  const hiding = view === 'left' && !archive && days.includes(today), shown = items.filter((x) => x.archived === archive && (!hiding || !marked(x) || held.includes(x.id)));
   const doneToday = active.filter((x) => by.get(x.id)?.get(today) === 'done').length;
   const item = items.find((x) => x.id === open);
   if (item) return <Detail key={item.id} item={item} marks={by.get(item.id) ?? new Map()} back={() => setOpen('')} />;
@@ -168,20 +174,21 @@ export function Tracker() {
       {!items.length && <Import />}
       {items.length > 0 && <Card>
         <p data-today><b className="text-2xl tabular-nums">{doneToday} / {active.length}</b> <span className="text-mute">бүгін орындалды</span></p>
+        {!archive && <div className="grid grid-cols-2 gap-1 rounded-xl bg-line p-1" role="group" aria-label="Қай әдеттер көрінеді">{([['left', `Қалғаны · ${left}`], ['today', `Бүгін · ${active.length}`]] as const).map(([v, l]) => <button key={v} data-view={v} aria-pressed={view === v} className={`min-h-[40px] rounded-lg text-sm font-semibold ${view === v ? 'bg-card text-accent' : 'text-mute'}`} onClick={() => { setView(v); setHeld([]); setAnchor(today); }}>{l}</button>)}</div>}
         <div className="flex justify-center"><Stepper name="апта" label={`${shortDate(week.from).slice(0, 5)} – ${shortDate(week.to).slice(0, 5)}`} onPrev={() => setAnchor(addDays(week.from, -7))} onNext={() => setAnchor(addDays(week.from, 7))} /></div>
         <div className="grid grid-cols-7 gap-1 text-center text-xs">{days.map((d, i) => <span key={d} className={d === today ? 'font-bold text-accent' : 'text-mute'}>{DAYS[i]}<br />{+d.slice(8)}</span>)}</div>
-        <p className="text-xs text-mute">Бір басу: орындалды → өткізілді → орындалмады → бос.</p>
+        <p className="text-xs text-mute">Бір басу: орындалды → өткізілді → орындалмады → бос.{hiding && ' Белгіленгені тізімнен кетеді, «Бүгін» бассаңыз көрінеді.'}</p>
       </Card>}
-      {items.length > 0 && !shown.length && <Empty>Бұл жерде әдет жоқ.</Empty>}
+      {items.length > 0 && !shown.length && <Empty>{hiding && active.length ? 'Бүгінгі әдеттердің бәрі белгіленді. Көру не өзгерту үшін «Бүгін» басыңыз.' : 'Бұл жерде әдет жоқ.'}</Empty>}
       {shown.map((x) => {
         const marks = by.get(x.id) ?? new Map();
         return (
-          <div key={x.id} className="card flex flex-col gap-2" data-habit={x.title}>
+          <div key={x.id} className={`card flex flex-col gap-2 transition-opacity ${hiding && marked(x) ? 'opacity-60' : ''}`} data-habit={x.title}>
             <button className="flex items-start justify-between gap-3 text-left" onClick={() => setOpen(x.id)}>
               <span className="min-w-0 font-semibold">{x.title}{x.negative && <span className="ml-2 text-xs font-normal text-bad">теріс</span>}</span>
               <span className="shrink-0 rounded-full border border-line px-3 text-sm font-semibold tabular-nums" aria-label="Барлық орындалған күн">{stats(marks).done}</span>
             </button>
-            <div className="grid grid-cols-7 gap-1">{days.map((d) => <Cell key={d} habit={x.id} date={d} status={marks.get(d) ?? ''} title={x.title} />)}</div>
+            <div className="grid grid-cols-7 gap-1">{days.map((d) => <Cell key={d} habit={x.id} date={d} status={marks.get(d) ?? ''} title={x.title} onMark={d === today && hiding ? () => hold(x.id) : undefined} />)}</div>
           </div>
         );
       })}

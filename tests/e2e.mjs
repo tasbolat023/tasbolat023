@@ -93,7 +93,7 @@ await nav(page, 'dashboard'); await unfold();
 assert.equal(await page.locator('[aria-label="Бүгінгі іс"]').count(), 0); ok('басты бетте «Бүгін» блогы жоқ');
 for (const t of ['Ағылшынша еркін сөйлеу', 'A2 деңгейі', '200 сөз', 'Жылдық мақсаттар']) assert.match(await page.innerText('main'), new RegExp(t));
 await page.screenshot({ path: SHOTS + '/dash.png', fullPage: true }); ok('Dashboard');
-await nav(page, 'analytics/archive'); await page.click('button:text-is("Жыл")'); await page.click('[aria-label="Келесі кезең"]');
+await nav(page, 'analytics/archive'); await page.click('button:text-is("Жыл")'); if (!(await page.innerText('main')).includes('01.01.2027')) await page.click('[aria-label="Келесі кезең"]');
 const a = await page.innerText('main');
 assert.match(a, /Жазбасы бар күн\s*1/); assert.doesNotMatch(a, /Kaizen Session|Кайдзен сағаты/);
 await page.screenshot({ path: SHOTS + '/analytics.png', fullPage: true }); ok('аналитика нақты деректерден');

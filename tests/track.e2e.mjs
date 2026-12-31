@@ -20,6 +20,12 @@ const fits = async (w) => assert.ok(await p.evaluate(() => document.documentElem
 await p.goto(URL_); await p.click('.tabbar button:text-is("Әдеттер")'); await p.waitForSelector('text=Way of Life-тан енгізу');
 const load = async () => { await p.setInputFiles('[aria-label="Way of Life файлы"]', '/tmp/wol-test.csv'); await p.waitForSelector('[data-preview]'); return p.locator('[data-preview]').innerText(); };
 assert.match(await load(), /жаңасы 6/); await p.click('button:text-is("Енгізу")'); await p.waitForSelector('[data-habit="Жүгіру"]');
+// «Қалғаны»: бүгін белгіленгені көрінбейді; басқанда сәл күтіп жоғалады; «Бүгін» бәрін көрсетеді
+{ const names = () => p.locator('[data-habit]').evaluateAll((l) => l.map((x) => x.dataset.habit)), c = (h) => p.locator(`[data-habit="${h}"] [data-mark="2026-12-30"]`), all = 'Өте ұзын атаулы сынақ әдеті таңертеңгі';
+  assert.deepEqual(await names(), ['Жүгіру']); assert.match(await p.innerText('[data-view=left]'), /· 1$/); await c('Жүгіру').click(); await p.waitForTimeout(700); assert.equal(await c('Жүгіру').getAttribute('data-status'), 'done'); await p.screenshot({ path: SHOTS + '/track-hold.png' });
+  await c('Жүгіру').click(); await p.waitForTimeout(1000); assert.equal(await c('Жүгіру').getAttribute('data-status'), 'skip', 'қайта басса, уақыт қайта саналады'); await p.waitForTimeout(900); assert.deepEqual(await names(), []); await p.waitForSelector('text=Бүгінгі әдеттердің бәрі белгіленді'); await p.screenshot({ path: SHOTS + '/track-empty.png' });
+  await p.click('[aria-label="Алдыңғы апта"]').catch(() => p.locator('button:has(svg)').first().click()); await p.waitForTimeout(100); assert.equal((await names()).length, 2, 'өткен аптада бәрі көрінеді');
+  await p.click('[data-view=today]'); assert.deepEqual((await names()).sort(), ['Жүгіру', all].sort()); await c('Жүгіру').click(); await c('Жүгіру').click(); await p.waitForTimeout(1700); assert.equal((await names()).length, 2, '«Бүгін» көрінісінде жоғалмайды'); assert.equal(await c('Жүгіру').getAttribute('data-status'), ''); await p.click('[data-view=left]'); assert.deepEqual(await names(), ['Жүгіру']); await p.click('[data-view=today]'); }
 const cell = (h, d) => p.locator(`[data-habit="${h}"] [data-mark="${d}"]`);
 assert.equal(await cell('Жүгіру', '2026-12-28').getAttribute('data-status'), 'done');
 assert.match(await p.locator('[data-today]').innerText(), /1 \/ 2/);
@@ -34,7 +40,7 @@ await p.click('[data-habit="Жүгіру"] >> text=Жүгіру'); await p.waitF
 assert.match(await p.locator('[data-rates]').innerText(), /100%/); assert.match(await p.locator('main').innerText(), /Қатарынан\s+4|4\s+Қатарынан/i);
 await p.fill('[aria-label="Комментарий мәтіні"]', 'сынақ жазба'); await p.click('button:text-is("Сақтау") >> nth=0'); await p.waitForSelector('[data-daynote] >> text=сынақ жазба');
 await fits('толық'); await p.screenshot({ path: SHOTS + '/track-detail.png', fullPage: true });
-await p.reload(); await p.waitForSelector('[data-habit="Жүгіру"]'); assert.equal(await cell('Жүгіру', '2026-12-30').getAttribute('data-status'), 'done');
+await p.reload(); await p.click('[data-view=today]'); await p.waitForSelector('[data-habit="Жүгіру"]'); assert.equal(await cell('Жүгіру', '2026-12-30').getAttribute('data-status'), 'done');
 await p.click('[data-habit="Жүгіру"] >> text=Жүгіру'); assert.equal(await p.inputValue('[aria-label="Комментарий мәтіні"]'), 'сынақ жазба'); await p.click('button:text-is("Барлық әдеттер")');
 // келесі күні жаңа белгі ашылады, ескісі сақталады
 await p.clock.setFixedTime(new Date('2026-12-31T08:00:00Z')); await p.reload(); await p.waitForSelector('[data-habit="Жүгіру"]');

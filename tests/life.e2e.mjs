@@ -46,7 +46,7 @@ await pick('Жылдық'); assert.match(await tile('Таптым'), /170 000 �
 await p.click('[aria-label="Алдыңғы кезең"]'); assert.match(await tile('Жұмсадым'), /9 000 ₸/); await p.click('[aria-label="Келесі кезең"]'); await p.click('[aria-label="Келесі кезең"]'); assert.match(await nums('[data-life-period]'), /2026 жыл/, 'болашаққа өтпейді');
 // модульдің өз бетімен бірдей; деректі өзгертсе, бірден жаңарады
 await p.goto(URL_ + '#/analytics/archive'); await p.waitForSelector('[data-export]');
-await p.goto(URL_ + '#/habits'); await p.click('[data-habit="Өте ұзын атаулы сынақ әдеті таңертеңгі тыныс алу"] [data-mark="2026-12-31"]'); await p.goto(URL_ + '#/analytics'); await p.waitForSelector('[data-tiles]'); assert.match(await tile('Әдеттер'), /67%/);
+await p.goto(URL_ + '#/habits'); await p.click('[data-view=today]'); await p.click('[data-habit="Өте ұзын атаулы сынақ әдеті таңертеңгі тыныс алу"] [data-mark="2026-12-31"]'); await p.goto(URL_ + '#/analytics'); await p.waitForSelector('[data-tiles]'); assert.match(await tile('Әдеттер'), /67%/);
 const w = await open({ viewport: { width: 1366, height: 768 } }); await w.goto(URL_ + '#/settings'); await w.setInputFiles('#import', '/tmp/life.json'); await w.click('button:text-is("Біріктіру")'); await w.waitForTimeout(300);
 await w.evaluate(() => document.documentElement.classList.add('dark')); await w.goto(URL_ + '#/analytics'); await w.click('[data-life-period] button:text-is("Айлық")'); await fits(w, 'компьютер'); await w.screenshot({ path: SHOTS + '/life-pc.png' }); await w.screenshot({ path: SHOTS + '/life-pc-full.png', fullPage: true });
 assert.deepEqual(errs, []); console.log('✓ life'); await browser.close(); server.close();
