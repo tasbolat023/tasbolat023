@@ -5,7 +5,7 @@ import { periodOf } from './period';
 export type Amounts = Map<string, number>; // орындалған күн -> саны; 0 = саны жазылмаған
 export const AMOUNT_UNITS = ['мин', 'рет', 'бет', 'км'];
 type H = { title: string; negative?: boolean; unit?: string; base?: number };
-const REPS = /турник|подтяг|тартыл|присед|отжим/i, TIME = /дорожк|(^|[^а-яё])бег|пробеж|жүгір/i, READ = /кітап|книг|чтени|читат/i, MIN = /(\d{1,3})\s*(?:мин|min)/i;
+const REPS = /турник|подтяг|тартыл|присед|отжим/i, TIME = /дорожк|(^|[^а-яё])бег|пробеж|жүгір|ағылшын|английск|english|мысленн\S*\s+проработк|ментал\S*\s+проработк/i, READ = /кітап|книг|чтени|читат/i, MIN = /(\d{1,3})\s*(?:мин|min)/i;
 export const autoUnit = (h: H) => (h.negative ? '' : REPS.test(h.title) ? 'рет' : TIME.test(h.title) ? 'мин' : READ.test(h.title) ? (MIN.test(h.title) ? 'мин' : 'бет') : '');
 export const unitOf = (h: H) => (h.unit === 'off' ? '' : h.unit || autoUnit(h));
 // ең азы: өзі қойған сан, болмаса атауындағы сан («7 минут …», «Турник 10 …»)
@@ -13,11 +13,11 @@ export const baseOf = (h: H) => { if (!unitOf(h)) return 0; if (h.base && h.base
 export const clean = (v: unknown) => { const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 && n <= 100000 ? Math.round(n * 100) / 100 : 0; };
 export const show = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
 
-const MORE: Record<string, number[]> = { мин: [10, 15, 30, 60], рет: [10, 15, 20, 30], бет: [5, 10, 20, 30], км: [1, 3, 5, 10] };
+const MORE: Record<string, number[]> = { мин: [10, 15, 30, 60, 5], рет: [10, 15, 20, 30], бет: [5, 10, 20, 30], км: [1, 3, 5, 10] };
 // дайын түймелер: ең азы, соңғы рет жазылғандары, одан кейін әдепкі сандар
 export function presets(h: H, a: Amounts, now = 0) {
   const recent = [...a].filter(([, n]) => n > 0).sort((x, y) => y[0].localeCompare(x[0])).map(([, n]) => n);
-  return [...new Set([now, baseOf(h), ...recent.slice(0, 30), ...(MORE[unitOf(h)] ?? [])].filter((n) => n > 0))].slice(0, 5).sort((x, y) => x - y);
+  return [...new Set([now, baseOf(h), ...recent.slice(0, 30), ...(MORE[unitOf(h)] ?? [])].filter((n) => n > 0))].slice(0, 6).sort((x, y) => x - y);
 }
 export function sum(a: Amounts, from = '', to = '9999') {
   let total = 0, days = 0, blank = 0, best = 0, bestDay = '';
