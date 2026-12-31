@@ -1,12 +1,12 @@
 // Жеке аналитика: барлық модульдің көрсеткіші бір кезеңге. Ештеңе сақтамайды, тек бар жазбалардан есептейді.
 // null = «Дерек жоқ» (жазба жоқ), 0 = жазба бар, бірақ нәтиже нөл.
-import type { Entry, Goal, Idea, Improve, Mark, Problem, Reflect, Resource, Session, Summary, Task, Track, Workout, Algorithm } from './types';
+import type { Entry, Goal, Idea, Improve, Mark, Reflect, Resource, Session, Summary, Task, Track, Workout, Algorithm } from './types';
 import { addDays, diffDays, longDate } from './dates';
 import { periodLabel, periodOf, shiftPeriod, type Unit } from './period';
 import { balanceOf, sum, type A, type M } from './money';
 import { parentOf } from './category';
 import { stats, type Marks, type Status } from './track';
-import { heldStats, problemStats, workedOn, type P } from '../kaizen/model';
+import { dayFor, heldStats, isSolved, type P } from '../kaizen/model';
 import { entries as sessionsOf } from '../kaizen/results';
 import { answers, periodStats, rank, PROBLEMS, QUESTIONS, type Day } from '../reflect/stats';
 import { spentOf, PLAN as ENGLISH } from './english';
@@ -114,13 +114,21 @@ export function collect(d: Ready, from: string, to: string) {
   };
 
   // КАЙДЗЕН
-  const held = heldStats(d.sessions, d.opt, from, to, to), ps = problemStats(d.problems, from, to), kz = at(d.kaizen);
-  const decisions = kz.filter((e) => e.d.decision).map((e) => ({ date: e.date, text: e.d.decision }));
-  const alone = ps.withSolution.filter((p: Problem) => !d.kaizen.some((e) => e.dir === 'problem' && workedOn(p, e.date))).map((p) => ({ date: p.date, text: p.solution }));
+  const held = heldStats(d.sessions, d.opt, from, to, to), kz = at(d.kaizen);
+  // проблема құрылған күні де, кейін онымен жұмыс істелген күні де есепке кіреді
+  const inside = (x: string) => x >= from && x <= to;
+  const seen = d.problems.filter((p) => inside(p.date) || Object.keys(p.log ?? {}).some(inside)), born = seen.filter((p) => inside(p.date)).length;
+  const closed = seen.filter((p) => isSolved(p) && inside(dayFor(p, 's', () => true)));
+  const lastDay = (p: P) => [p.date, ...Object.keys(p.log ?? {})].filter(inside).sort().pop()!;
+  const named = (l: P[]) => l.map((p) => ({ date: lastDay(p), text: p.title })).sort((a, b) => b.date.localeCompare(a.date));
+  // әр проблеманың шешімі бөлек саналады; сессия қорытындысы қолмен өзгертілсе, сол мәтін алынады
+  const own = kz.filter((e) => e.d.decision && (e.dir !== 'problem' || e.d.decision !== e.auto.decision)), ownDays = new Set(own.filter((e) => e.dir === 'problem').map((e) => e.date));
+  const decisions = own.map((e) => ({ date: e.date, text: e.d.decision }));
+  const alone = seen.filter((p) => p.solution.trim()).map((p) => ({ date: dayFor(p, 'd', () => true), text: `${p.title}: ${p.solution.trim()}` })).filter((x) => inside(x.date) && !ownDays.has(x.date));
   const insights = [...at(d.resources).filter((r) => r.type === 'insight').map((r) => ({ date: r.date, text: r.title || r.text })), ...at(d.entries).filter((e) => e.type === 'Инсайт' && e.text.trim()).map((e) => ({ date: e.date, text: e.text.trim() }))].filter((x) => x.text.trim());
   const fixes = [...d.fixes].filter(([date, t]) => date >= from && date <= to && t.trim()).length;
   const kaizen = { minutes: some(held.minutes, held.count > 0), sessions: some(held.count, held.count > 0), fixes: some(fixes, fixes > 0),
-    problems: some(ps.mine.length, ps.mine.length > 0), solved: some(ps.solved.length, ps.mine.length > 0), decisions: [...decisions, ...alone].sort((a, b) => b.date.localeCompare(a.date)), insights, open: ps.open.map((p) => ({ date: p.date, text: p.title })) };
+    problems: some(seen.length, seen.length > 0), born, solved: some(closed.length, seen.length > 0), problemList: named(seen), decisions: [...decisions, ...alone].sort((a, b) => b.date.localeCompare(a.date)), insights, open: named(seen.filter((p) => !isSolved(p))) };
 
   // ДЕНСАУЛЫҚ
   const w = at(d.workouts), sport = daysOf('sport'), food = daysOf('food');

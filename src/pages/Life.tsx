@@ -167,7 +167,8 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
 
         <Section title="Кайдзен" to="kaizen" go={go}>
           <Row label="Жалпы бөлінген уақыт" note={a.kaizen.sessions === null ? undefined : `${a.kaizen.sessions} сессия`} now={a.kaizen.minutes} before={b.kaizen.minutes} show={time} />
-          <Row label="Анықталған проблема" note={a.kaizen.solved === null ? undefined : `шешілгені: ${a.kaizen.solved}`} now={a.kaizen.problems} before={b.kaizen.problems} up={0} />
+          <Row label="Проблема" note={a.kaizen.solved === null ? undefined : `жаңа: ${a.kaizen.born}, бұрынғы: ${a.kaizen.problems! - a.kaizen.born}, шешілгені: ${a.kaizen.solved}`} now={a.kaizen.problems} before={b.kaizen.problems} up={0} />
+          <More title="Қандай проблемалар" count={a.kaizen.problemList.length}><Texts rows={a.kaizen.problemList} /></More>
           <More title="Қабылданған шешімдер" count={a.kaizen.decisions.length}><Texts rows={a.kaizen.decisions} /></More>
           <More title="Негізгі инсайттар" count={a.kaizen.insights.length}><Texts rows={a.kaizen.insights} /></More>
           <More title="Шешілмеген проблемалар" count={a.kaizen.open.length}><Texts rows={a.kaizen.open} /></More>

@@ -61,7 +61,7 @@ test('барлық модуль: қолмен есептелген сандар'
   assert.deepEqual([x.growth.enDays, x.growth.enMinutes], [1, 15]); // бір күн: 10 және 15 минут қосылмайды
   assert.equal(x.tasks, 2);
   assert.deepEqual([x.kaizen.minutes, x.kaizen.sessions, x.kaizen.problems, x.kaizen.solved, x.kaizen.fixes], [90, 1, 2, 1, 1]);
-  assert.deepEqual(x.kaizen.decisions.map((y) => y.text).sort(), ['Жаңа тәртіп', 'Шешім А', 'Шешім Б']); assert.equal(x.kaizen.insights.length, 1);
+  assert.deepEqual(x.kaizen.decisions.map((y) => y.text).sort(), ['A: Шешім А', 'B: Шешім Б', 'Жаңа тәртіп']); assert.equal(x.kaizen.insights.length, 1);
   assert.deepEqual([x.reflect.days, x.reflect.lessons.length, x.reflect.daily.length, x.reflect.weeks], [2, 1, 1, 1]); assert.ok(x.reflect.topics.some(([, c]) => c === 2));
   assert.deepEqual([n.money.expense, n.money.deposit, n.money.depositDiff, n.kaizen.problems, n.kaizen.minutes], [999, 1000, null, 1, null]);
   const all = daysIn(r, '2026-12-01', '2026-12-31'), two = all.find((y) => y.date === '2026-12-02')!;
@@ -105,4 +105,13 @@ test('ескі проблемамен бүгін істелген жұмыс б�
   assert.deepEqual(entries(data(p)).map((e) => e.solved.length), [0, 1]); // бұрынғы жазбалар өзгеріссіз
   assert.ok(K.isAuto('Бұл сессияда 0 проблема анықталды, 0 проблемаға шешім қабылданды. Жаңа алгоритм: 0, ереже: 0, инсайт: 0.')); assert.ok(K.isAuto(K.daySummary(day, ses(day), [q], [], [])));
   assert.ok(!K.isAuto(K.daySummary(day, ses(day), [q], [], []) + ' Өзім қостым.')); assert.ok(!K.isAuto('Өз қорытындым'));
+});
+
+test('бүгін қаралған ескі проблема аналитикада көрінеді', () => {
+  const d = base(), day = '2026-12-31', p = (id: string, date: string, x: any = {}) => ({ ...DEFAULTS.problem, id, date, title: id, ...x });
+  d.problems = [p('ескі', '2026-12-10', { solution: 'ш', log: { [day]: 'ad' } }), p('шешілген', '2026-11-10', { status: 'solved', log: { [day]: 'as' } }), p('жаңа', day), p('бөтен', '2026-12-10', { status: 'solved' })];
+  const r = prepareLife(d), k = collect(r, day, day).kaizen;
+  assert.deepEqual([k.problems, k.born, k.solved, k.open.map((x) => x.text).sort(), k.problemList.length, k.problemList.every((x) => x.date === day)], [3, 1, 1, ['ескі', 'жаңа'].sort(), 3, true]);
+  assert.deepEqual([k.decisions.map((x) => x.text), collect(r, '2026-12-10', '2026-12-10').kaizen.decisions.length], [['ескі: ш'], 0]);
+  assert.deepEqual([collect(r, '2026-12-01', day).kaizen.problems, collect(r, '2026-12-10', '2026-12-10').kaizen.problems, collect(r, '2026-11-01', '2026-11-30').kaizen.solved], [4, 2, 0]);
 });
