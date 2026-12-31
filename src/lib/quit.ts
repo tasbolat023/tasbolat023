@@ -53,3 +53,7 @@ export function inSpan(ps: Period[], money: { at: number; amount: number }[], fr
     relapses: ps.filter((p) => !p.open && p.to >= from && p.to < to).length,
   };
 }
+
+// Сусын ба: белгішесінен немесе атауынан танылады. «Школа», «шоколад» сияқты сөздер қате танылмайды.
+const DRINK = ['cola', 'coca', 'pepsi', 'fanta', 'sprite', 'coffee', 'energy', 'juice', 'beer', 'кола', 'колу', 'пепси', 'фанта', 'спрайт', 'напит', 'сусын', 'сода', 'газир', 'газдалған', 'кофе', 'энергетик', 'лимонад', 'шырын', 'пиво', 'алкоголь', 'арақ', 'шарап', 'квас', 'компот'], SHORT = ['чай', 'шай', 'сок', 'сыра', 'tea', 'вино', 'водка'];
+export const isDrink = (title: string, icon = '') => ['🥤', '🍺', '☕'].includes(icon) || title.toLowerCase().split(/[^\p{L}]+/u).some((w) => DRINK.some((d) => w.startsWith(d)) || SHORT.includes(w));

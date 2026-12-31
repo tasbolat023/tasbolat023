@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import * as store from '../lib/store';
 import { DEFAULTS, type QuitSlip } from '../lib/types';
-import { localDate, localTime, toMs } from '../lib/quit';
+import { isDrink, localDate, localTime, toMs } from '../lib/quit';
 import { shortDate } from '../lib/dates';
 import type { T } from '../lib/lang';
 import { Card, Stat, Tabs, DeleteButton, Empty } from './ui';
@@ -14,7 +14,7 @@ const fmt = (n: number) => (+n.toFixed(2)).toLocaleString('ru-RU');
 
 export function Slips({ quitId, title, icon, t }: { quitId: string; title: string; icon: string; t: T }) {
   const all = store.useList('qslip').filter((s) => s.quitId === quitId).sort((a, b) => b.at.localeCompare(a.at));
-  const drink = ['🥤', '🍺', '☕'].includes(icon), food = drink || ['🍔', '🍭', '🚬'].includes(icon);
+  const [asked, setAsked] = useState(false), drink = isDrink(title, icon) || asked || all.some((s) => s.litres > 0), food = drink || ['🍔', '🍭', '🚬'].includes(icon);
   const [form, setForm] = useState<string | null>(null); // '' = жаңа
   const [period, setPeriod] = useState<'month' | 'year' | 'all'>('month');
   const [more, setMore] = useState(false);
@@ -54,6 +54,7 @@ export function Slips({ quitId, title, icon, t }: { quitId: string; title: strin
               <div className="flex flex-wrap gap-2" role="group" aria-label={t('Литр', 'Литры')}>{['0.25', '0.33', '0.5', '1', '1.5', '2'].map((v) => <button type="button" key={v} aria-pressed={f.litres === v} className={'btn' + (f.litres === v ? ' primary' : '')} onClick={() => setF({ ...f, litres: v })}>{v} л</button>)}</div>
               {input('litres', t('Қанша литр', 'Сколько литров'), { inputMode: 'decimal' })}
             </>}
+            {!drink && <button type="button" className="btn self-start" onClick={() => setAsked(true)}><Plus size={15} />{t('Сусын болса, литр қосу', 'Если напиток, добавить литры')}</button>}
             {input('money', t('Қанша ақша кетті, ₸', 'Сколько потрачено, ₸'), { inputMode: 'numeric' })}
             {input('place', t('Қай жерде', 'Где'), { list: 's-places' })}
             <datalist id="s-places">{known.map((p) => <option key={p} value={p} />)}</datalist>

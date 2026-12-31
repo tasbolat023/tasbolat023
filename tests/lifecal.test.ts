@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { isDrink } from '../src/lib/quit';
 import { AGES, ageAt, birthday, dateAt, grid, stats, until } from '../src/lifecal/model';
 
 const D = 86400000, iso = (t: number) => new Date(t).toISOString().slice(0, 10), T = (s: string) => Date.parse(s + 'T00:00:00Z');
@@ -27,4 +28,9 @@ test('тор: әр күн дәл бір шаршыда', () => {
     assert.equal(dateAt(b, next), birthday(b, 80)); assert.equal(g.cells.filter((c) => c.state === 'today').length, 1); assert.equal(g.cells.filter((c) => c.event).length, 1);
   }
   assert.equal(ageAt('1960-02-29', '2027-02-28'), 67); assert.equal(grid('1930-01-01', 80, '2027-03-01', 'months').rows, 98);
+});
+
+test('сусын атауынан танылады', () => {
+  for (const t of ['Cola Zero', 'Coca-Cola', 'Кола ішу', 'Қара шай', 'Пепси', 'Кофе', 'Газдалған сусын', 'Энергетик']) assert.ok(isDrink(t), t);
+  for (const t of ['Шоколад', 'Школа', 'Темекі', 'Сокращение', 'Телефон', 'Фастфуд']) assert.ok(!isDrink(t), t); assert.ok(isDrink('Басқа', '🥤'));
 });

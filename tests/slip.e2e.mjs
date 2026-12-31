@@ -1,0 +1,22 @@
+// Сусын тіркеуі: литр белгішеге қарамай шығады (жасанды деректер)
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { writeFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', png: 'image/png', webmanifest: 'application/manifest+json' };
+const server = createServer(async (req, res) => { const p = req.url.split('?')[0].slice(1) || 'index.html'; try { res.writeHead(200, { 'content-type': types[p.split('.').pop()] }); res.end(await readFile('dist/' + p)); } catch { res.end(); } });
+await new Promise((r) => server.listen(8816, r));
+const URL_ = 'http://localhost:8816/', SHOTS = process.env.SHOTS || '/tmp', browser = await chromium.launch(), errs = [];
+const open = async (o) => { const p = await (await browser.newContext({ serviceWorkers: 'block', ...o })).newPage(); p.on('pageerror', (e) => errs.push(e.message)); await p.clock.setFixedTime(new Date('2026-12-31T04:00:00Z')); await p.goto(URL_); return p; };
+const rec = (kind, id, data) => ({ kind, id: `${kind}:${id}`, data, deleted: false, updatedAt: 1 });
+const q = (id, title) => rec('quit', id, { title, icon: '🚫', color: '#2563eb', start: '2026-12-01T00:00:00.000Z' });
+writeFileSync('/tmp/slip.json', JSON.stringify({ app: 'TASBOLAT SuperApp', format: 1, records: [q('c', 'Cola Zero'), q('s', 'Шоколад'), rec('qslip', 'old', { quitId: 'quit:c', at: '2026-12-30T17:25:00.000Z', litres: 0, money: 700, place: 'Магазин', note: '' })] }));
+const p = await open({ ...devices['iPhone 13'], defaultBrowserType: undefined }); await p.goto(URL_ + '#/settings'); await p.setInputFiles('#import', '/tmp/slip.json'); await p.click('button:text-is("Біріктіру")'); await p.waitForTimeout(300);
+const go = async (id) => { await p.goto(URL_ + '#/habits/quit/' + encodeURIComponent('quit:' + id)); await p.waitForSelector('[data-slip-stats]'); };
+await go('c'); assert.match(await p.innerText('[data-slip-stats]'), /Литр\s*0/); await p.click('[data-slip] [aria-label="Өзгерту"]'); await p.click('button:text-is("0.5 л")'); await p.click('button:text-is("Сақтау")'); assert.match(await p.innerText('[data-slip]'), /0,5 л · 700 ₸ · Магазин/); assert.match(await p.innerText('[data-slip-stats]'), /Литр\s*0,5/);
+await p.click('text=/Cola Zero іштің бе/'); await p.fill('#s-litres', '1,5'); await p.fill('#s-money', '800'); await p.screenshot({ path: SHOTS + '/slip-form.png' }); await p.click('button:text-is("Сақтау")'); assert.match(await p.innerText('[data-slip-stats]'), /Рет\s*2[\s\S]*Литр\s*2[\s\S]*1\s500/); await p.locator('[data-slip-stats]').scrollIntoViewIfNeeded(); await p.screenshot({ path: SHOTS + '/slip.png' });
+await go('s'); assert.doesNotMatch(await p.innerText('[data-slip-stats]'), /Литр/); await p.click('text=/Болып қалды ма/'); assert.equal(await p.locator('#s-litres').count(), 0); await p.click('text=Сусын болса, литр қосу'); await p.fill('#s-litres', '1'); await p.click('button:text-is("Сақтау")'); assert.match(await p.innerText('[data-slip-stats]'), /Литр\s*1/);
+await p.waitForTimeout(400); await p.reload(); await p.waitForSelector('[data-slip-stats]'); assert.match(await p.innerText('[data-slip-stats]'), /Литр\s*1/);
+assert.deepEqual(errs, []); await browser.close(); server.close(); console.log('✓ slip');
