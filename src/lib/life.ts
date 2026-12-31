@@ -6,8 +6,8 @@ import { periodLabel, periodOf, shiftPeriod, type Unit } from './period';
 import { balanceOf, sum, type A, type M } from './money';
 import { parentOf } from './category';
 import { stats, type Marks, type Status } from './track';
-import { dayFor, heldStats, isSolved, workedOn, type P } from '../kaizen/model';
-import { entries as sessionsOf } from '../kaizen/results';
+import { ANALYSIS, DECISIONS, KQ, dayFor, heldStats, isSolved, workedOn, type P } from '../kaizen/model';
+import { DKEYS, entries as sessionsOf } from '../kaizen/results';
 import { answers, periodStats, rank, PROBLEMS, QUESTIONS, type Day } from '../reflect/stats';
 import { spentOf, PLAN as ENGLISH } from './english';
 import { reps, best } from './pullup';
@@ -78,6 +78,7 @@ export interface DayAll { date: string; income: number; expense: number; ops: M[
 export const daysIn = (d: Ready, from: string, to: string) => [...d.byDate.values()].filter((x) => x.date >= from && x.date <= to).sort((a, b) => b.date.localeCompare(a.date));
 export type Ready = ReturnType<typeof prepareLife>;
 
+export interface Topic { date: string; text: string; parts?: { label: string; text: string }[] }
 export function collect(d: Ready, from: string, to: string) {
   const at = <T extends { date: string }>(l: T[]) => l.filter((x) => x.date >= from && x.date <= to);
 
@@ -123,13 +124,17 @@ export function collect(d: Ready, from: string, to: string) {
   const named = (l: P[]) => l.map((p) => ({ date: lastDay(p), text: p.title })).sort((a, b) => b.date.localeCompare(a.date));
   // Кайдзенде қаралған тақырыптың бәрі: проблемалар, оптимизация және проблемасы жазылмаған талдау
   const BLANK = ['Оптимизация сессиясы', 'Проблеманы шешу сессиясы'];
-  const better = kz.filter((e) => e.dir !== 'problem' && !BLANK.includes(e.d.title)), topicOf = (e: (typeof kz)[number]) => {
-    if (!BLANK.includes(e.d.title)) return e.d.title;
-    const t = Object.entries(d.sessions.find((s) => s.id === e.id)?.fields ?? {}).filter(([k, v]) => /^k\d$/.test(k) && v.trim()).sort()[0]?.[1].trim() ?? '';
-    return t.length > 90 ? t.slice(0, 90) + '…' : t;
-  };
-  const talk = kz.filter((e) => e.dir === 'problem' && topicOf(e) && !seen.some((p) => workedOn(p, e.date)));
-  const topics = [...named(seen).map((x) => ({ ...x, text: 'Проблема: ' + x.text })), ...better.map((e) => ({ date: e.date, text: 'Оптимизация: ' + e.d.title })), ...talk.map((e) => ({ date: e.date, text: 'Талдау: ' + topicOf(e) }))].sort((a, b) => b.date.localeCompare(a.date));
+  // мәтін ешқайда қысқартылмайды: әр тақырыптың барлық жазылғаны parts ішінде
+  const filled = (l: [string, string | undefined][]) => l.filter(([, t]) => t?.trim()).map(([label, t]) => ({ label, text: t!.trim() }));
+  const answersOf = (e: (typeof kz)[number]) => filled(KQ.map(([k, l]) => [l, d.sessions.find((s) => s.id === e.id)?.fields[k]]));
+  const better = kz.filter((e) => e.dir !== 'problem' && !BLANK.includes(e.d.title)), talks = kz.filter((e) => e.dir === 'problem' && (answersOf(e).length > 0 || (e.d.title !== e.auto.title && !BLANK.includes(e.d.title))));
+  // проблемасы бар сессияның талдауы тізімде көрінеді, бірақ бөлек тақырып болып саналмайды
+  const talk = talks.filter((e) => !seen.some((p) => workedOn(p, e.date)));
+  const topics: Topic[] = [
+    ...seen.map((p) => ({ date: lastDay(p), text: 'Проблема: ' + p.title, parts: filled([...ANALYSIS, ...DECISIONS].map(([k, l]) => [l, String(p[k])])) })),
+    ...better.map((e) => { const o = d.opt.find((x) => x.id === e.id); return { date: e.date, text: 'Оптимизация: ' + (e.d.title === e.auto.title && o?.title.trim() ? o.title.trim() : e.d.title), parts: filled(DKEYS.slice(2).map(([k, l]) => [l, e.d[k]])) }; }),
+    ...talks.map((e) => ({ date: e.date, text: 'Талдау' + (e.d.title !== e.auto.title ? ': ' + e.d.title : ''), parts: answersOf(e) })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
   // әр проблеманың шешімі бөлек саналады; сессия қорытындысы қолмен өзгертілсе, сол мәтін алынады
   const own = kz.filter((e) => e.d.decision && (e.dir !== 'problem' || e.d.decision !== e.auto.decision)), ownDays = new Set(own.filter((e) => e.dir === 'problem').map((e) => e.date));
   const decisions = own.map((e) => ({ date: e.date, text: e.d.decision }));
@@ -137,7 +142,7 @@ export function collect(d: Ready, from: string, to: string) {
   const insights = [...at(d.resources).filter((r) => r.type === 'insight').map((r) => ({ date: r.date, text: r.title || r.text })), ...at(d.entries).filter((e) => e.type === 'Инсайт' && e.text.trim()).map((e) => ({ date: e.date, text: e.text.trim() }))].filter((x) => x.text.trim());
   const fixes = [...d.fixes].filter(([date, t]) => date >= from && date <= to && t.trim()).length;
   const kaizen = { minutes: some(held.minutes, held.count > 0), sessions: some(held.count, held.count > 0), fixes: some(fixes, fixes > 0),
-    problems: some(seen.length, seen.length > 0), born, solved: some(closed.length, seen.length > 0), topics, better: better.length, talk: talk.length, decisions: [...decisions, ...alone].sort((a, b) => b.date.localeCompare(a.date)), insights, open: named(seen.filter((p) => !isSolved(p))) };
+    problems: some(seen.length, seen.length > 0), born, solved: some(closed.length, seen.length > 0), topics, topicCount: some(seen.length + better.length + talk.length, seen.length + better.length + talk.length > 0), better: better.length, talk: talk.length, decisions: [...decisions, ...alone].sort((a, b) => b.date.localeCompare(a.date)), insights, open: named(seen.filter((p) => !isSolved(p))) };
 
   // ДЕНСАУЛЫҚ
   const w = at(d.workouts), sport = daysOf('sport'), food = daysOf('food');

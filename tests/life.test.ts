@@ -122,6 +122,18 @@ test('оптимизацияда қаралған тақырып та көрін
   d.sessions = [{ ...DEFAULTS.session, id: 'session:1', date: day, status: 'done', minutes: 60 }, { ...DEFAULTS.session, id: 'session:2', date: '2026-12-29', fields: { k4: 'Тек талдау' } }, { ...DEFAULTS.session, id: 'session:3', date: '2026-12-28', fields: { k1: 'Бір жауап', summary: 'x' } }];
   const r = prepareLife(d), k = collect(r, day, day).kaizen;
   assert.deepEqual([k.problems, k.topics.map((x) => x.text), k.decisions.map((x) => x.text)], [null, ['Оптимизация: Сынақ тақырып'], ['Таңдау']]);
-  assert.deepEqual(collect(r, '2026-12-29', '2026-12-30').kaizen.topics.map((x) => x.text), ['Талдау: Тек талдау']);
-  assert.deepEqual(collect(r, '2026-12-28', '2026-12-28').kaizen.topics.map((x) => x.text), ['Талдау: Бір жауап']);
+  assert.deepEqual(collect(r, '2026-12-29', '2026-12-30').kaizen.topics.map((x) => x.text), ['Талдау']);
+  assert.deepEqual(collect(r, '2026-12-29', '2026-12-30').kaizen.topics[0].parts, [{ label: 'Не мені мазалады немесе ренжітті?', text: 'Тек талдау' }]);
+  assert.deepEqual(collect(r, '2026-12-28', '2026-12-28').kaizen.topics.map((x) => x.parts![0].text), ['Бір жауап']);
+});
+
+test('ұзын мәтін қысқармайды, апта мен айда әр күн бөлек', () => {
+  const long = 'Өте ұзын ой '.repeat(80).trim(), d = base(), days = ['2026-12-28', '2026-12-29', '2026-12-31', '2026-12-05', '2026-10-02'];
+  d.sessions = days.map((date) => ({ ...DEFAULTS.session, id: 'session:' + date, date, status: 'done' as const, fields: { k2: date + ' ' + long, k4: long }, digest: { decision: date + ' шешім ' + long } }));
+  const r = prepareLife(d), get = (u: any) => { const s = lifeSpan(u, '2026-12-31'); return collect(r, s.from, s.to).kaizen; };
+  for (const [u, n] of [['d', 1], ['w', 3], ['m', 4], ['q', 5], ['y', 5]] as const) {
+    const k = get(u); assert.equal(k.topicCount, n); assert.equal(new Set(k.topics.map((x) => x.date)).size, n);
+    for (const x of k.topics) assert.deepEqual(x.parts!.map((y) => y.text), [x.date + ' ' + long, long]);
+    assert.equal(k.decisions.length, n); for (const x of k.decisions) assert.equal(x.text, x.date + ' шешім ' + long);
+  }
 });

@@ -20,3 +20,4 @@ node tests/track.e2e.mjs
 node tests/fix.e2e.mjs
 node tests/life.e2e.mjs
 node tests/session.e2e.mjs
+node tests/topics.e2e.mjs

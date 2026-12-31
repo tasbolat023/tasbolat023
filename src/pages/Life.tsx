@@ -7,7 +7,7 @@ import { catName } from '../lib/money';
 import { fmt } from '../lib/money';
 import { useFixes } from '../reflect/fix';
 import { prepare } from '../reflect/stats';
-import { UNITS, collect, daysIn, delta, lifeLabel, lifeSpan, pair, prepareLife, shiftSpan, verdict, type DayAll, type LifeUnit } from '../lib/life';
+import { UNITS, collect, daysIn, delta, lifeLabel, lifeSpan, pair, prepareLife, shiftSpan, verdict, type DayAll, type LifeUnit, type Topic } from '../lib/life';
 import type { P } from '../kaizen/model';
 import { Missed } from './Session';
 import type { M, A } from '../lib/money';
@@ -56,11 +56,27 @@ function More({ title, count, children }: { title: string; count: number; childr
     </div>
   );
 }
-const LIMIT = 30;
-const Texts = ({ rows }: { rows: { date: string; text: string }[] }) => (
-  <>{rows.slice(0, LIMIT).map((r, i) => <p key={r.date + i} className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]"><span className="text-mute">{shortDate(r.date).slice(0, 5)} </span>{r.text}</p>)}
-    {rows.length > LIMIT && <p className="text-xs text-mute">Соңғы {LIMIT} жазба көрсетілді, барлығы {rows.length}.</p>}</>
-);
+// Мәтіндер толық, әр күн өз тақырыбының астында; ұзақ кезеңде күндер бөліп-бөліп ашылады
+const STEP = 10;
+function Texts({ rows }: { rows: Topic[] }) {
+  const [count, setCount] = useState(STEP), days = [...new Set(rows.map((r) => r.date))].sort((a, b) => b.localeCompare(a));
+  return (
+    <div className="flex flex-col gap-3">
+      {days.slice(0, count).map((date) => (
+        <div key={date} className="flex flex-col gap-2 rounded-xl bg-soft p-3 text-sm [overflow-wrap:anywhere]" data-group={date}>
+          <b className="text-accent">{shortDate(date)}, {WD[weekday(date)]}</b>
+          {rows.filter((r) => r.date === date).map((r, i) => (
+            <div key={i} className="flex flex-col gap-1.5 border-t border-line pt-2 first-of-type:border-0 first-of-type:pt-0">
+              <p className={`whitespace-pre-wrap ${r.parts ? 'font-semibold' : ''}`}>{r.text}</p>
+              {r.parts?.map((x) => <p key={x.label} className="whitespace-pre-wrap"><span className="block text-xs text-mute">{x.label}</span>{x.text}</p>)}
+            </div>
+          ))}
+        </div>
+      ))}
+      {days.length > count && <button className="btn self-start" onClick={() => setCount(count + STEP)}>Тағы {Math.min(STEP, days.length - count)} күн (қалғаны {days.length - count})</button>}
+    </div>
+  );
+}
 const Part = ({ title, children }: { title: string; children: React.ReactNode }) => <div className="flex flex-col gap-1"><b className="text-xs text-mute">{title}</b>{children}</div>;
 const Body = ({ d }: { d: DayAll }) => (
   <div className="flex flex-col gap-3 text-sm [overflow-wrap:anywhere]" data-day-body={d.date}>
@@ -169,8 +185,8 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
 
         <Section title="Кайдзен" to="kaizen" go={go}>
           <Row label="Жалпы бөлінген уақыт" note={a.kaizen.sessions === null ? undefined : `${a.kaizen.sessions} сессия`} now={a.kaizen.minutes} before={b.kaizen.minutes} show={time} />
-          <Row label="Қаралған тақырып" note={a.kaizen.topics.length ? [a.kaizen.problems && `проблема: ${a.kaizen.problems}`, a.kaizen.better && `оптимизация: ${a.kaizen.better}`, a.kaizen.talk && `талдау: ${a.kaizen.talk}`, a.kaizen.solved && `шешілген проблема: ${a.kaizen.solved}`].filter(Boolean).join(', ') : undefined} now={a.kaizen.topics.length || null} before={b.kaizen.topics.length || null} up={0} />
-          {a.kaizen.topics.length > 0 && <More title="Қандай тақырыптар" count={a.kaizen.topics.length}><Texts rows={a.kaizen.topics} /></More>}
+          <Row label="Қаралған тақырып" note={a.kaizen.topics.length ? [a.kaizen.problems && `проблема: ${a.kaizen.problems}`, a.kaizen.better && `оптимизация: ${a.kaizen.better}`, a.kaizen.talk && `талдау: ${a.kaizen.talk}`, a.kaizen.solved && `шешілген проблема: ${a.kaizen.solved}`].filter(Boolean).join(', ') : undefined} now={a.kaizen.topicCount} before={b.kaizen.topicCount} up={0} />
+          {a.kaizen.topics.length > 0 && <More title="Қандай тақырыптар" count={a.kaizen.topicCount ?? 0}><Texts rows={a.kaizen.topics} /></More>}
           <More title="Қабылданған шешімдер" count={a.kaizen.decisions.length}><Texts rows={a.kaizen.decisions} /></More>
           <More title="Негізгі инсайттар" count={a.kaizen.insights.length}><Texts rows={a.kaizen.insights} /></More>
           <More title="Шешілмеген проблемалар" count={a.kaizen.open.length}><Texts rows={a.kaizen.open} /></More>
