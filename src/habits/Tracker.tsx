@@ -6,41 +6,43 @@ import { exportJSON } from '../lib/backup';
 import { periodOf } from '../lib/period';
 import { NEXT, STATUS_NAME, bestStreak, parseWayOfLife, stats, streak, type Imported, type Marks, type Status } from '../lib/track';
 import { Card, Head, Tabs, Empty, Stat, Stepper, DeleteButton, useToday } from '../components/ui';
+import { baseOf, clean, show, sum, unitOf, type Amounts } from '../lib/amount';
+import { AmountCard, AmountPick, UnitForm, type Item } from './Amount';
 import { Analysis } from './Analysis';
 import { HabitList, Study, HabitSummary } from './Habits';
 import QuitPage from '../pages/Quit';
 
-type Item = { id: string; title: string; negative: boolean; order: number; archived: boolean };
 const DAYS = ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'];
 const weekday = (d: string) => (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7;
 
 export function useTracker() {
   const items = store.useList('track') as Item[], marks = store.useList('mark');
   return useMemo(() => {
-    const by = new Map<string, Marks>();
+    const by = new Map<string, Marks>(), amt = new Map<string, Amounts>();
     for (const m of marks) {
       if (!by.has(m.habit)) by.set(m.habit, new Map());
       by.get(m.habit)!.set(m.date, m.status as Status);
+      if (m.status === 'done') { if (!amt.has(m.habit)) amt.set(m.habit, new Map()); amt.get(m.habit)!.set(m.date, clean(m.amount)); }
     }
-    return { items: [...items].sort((a, b) => a.order - b.order || a.title.localeCompare(b.title)), by };
+    return { items: [...items].sort((a, b) => a.order - b.order || a.title.localeCompare(b.title)), by, amt };
   }, [items, marks]);
 }
 
-function cycle(habit: string, date: string, now: string) {
+function cycle(habit: string, date: string, now: string, base = 0) {
   const id = `mark:${habit}:${date}`, next = NEXT[now];
-  if (next) store.put('mark', id, { habit, date, status: next });
+  if (next) store.put('mark', id, { habit, date, status: next, amount: next === 'done' ? base : 0 });
   else store.remove(id);
 }
 
 const STRIPES = 'repeating-linear-gradient(135deg, var(--line) 0 3px, var(--mute) 3px 5px)';
-function Cell({ habit, date, status, title, label, onMark }: { habit: string; date: string; status: string; title: string; label?: string; onMark?: () => void }) {
+function Cell({ habit, date, status, title, label, onMark, base = 0, amount = 0 }: { base?: number; amount?: number; habit: string; date: string; status: string; title: string; label?: string; onMark?: () => boolean | void }) {
   const today = useToday();
   return (
-    <button disabled={date > today} onClick={() => { onMark?.(); cycle(habit, date, status); }} data-mark={date} data-status={status}
-      aria-label={`${title}, ${shortDate(date)}: ${STATUS_NAME[status]}`}
+    <button disabled={date > today} onClick={() => { if (onMark?.() === false) return; cycle(habit, date, status, base); }} data-mark={date} data-status={status}
+      aria-label={`${title}, ${shortDate(date)}: ${STATUS_NAME[status]}${status === 'done' && amount ? `, ${show(amount)}` : ''}`}
       className={`flex h-11 min-w-0 items-center justify-center rounded-md text-sm font-semibold disabled:opacity-30 ${date === today ? 'ring-2 ring-accent ring-offset-1 ring-offset-transparent' : ''} ${status === 'done' ? 'bg-ok text-white' : status === 'fail' ? 'bg-bad text-white' : 'bg-soft'}`}
       style={status === 'skip' ? { background: STRIPES } : undefined}>
-      {status === 'done' ? <Check size={18} /> : status === 'fail' ? <X size={18} /> : label}
+      {status === 'done' ? (amount ? <span className="tabular-nums">{show(amount)}</span> : <Check size={18} />) : status === 'fail' ? <X size={18} /> : label}
     </button>
   );
 }
@@ -110,13 +112,14 @@ function Notes({ habit }: { habit: string }) {
   );
 }
 
-function Detail({ item, marks, back }: { item: Item; marks: Marks; back: () => void }) {
+function Detail({ item, marks, amounts, back }: { item: Item; marks: Marks; amounts: Amounts; back: () => void }) {
   const today = useToday();
   const [month, setMonth] = useState(today.slice(0, 7)), [title, setTitle] = useState(item.title);
   const first = month + '-01', pad = weekday(first), count = daysInMonth(+month.slice(0, 4), +month.slice(5));
+  const [sel, setSel] = useState('');
   const save = (patch: Partial<Item>) => { const { id, ...d } = item; store.put('track', id, { ...d, ...patch }); };
   const rows = (['w', 'm', 'y'] as const).map((u) => { const p = periodOf(u, today); return { u, ...stats(marks, p.from, p.to) }; });
-  const all = stats(marks);
+  const all = stats(marks), unit = unitOf(item), base = baseOf(item);
   return (
     <>
       <button className="btn self-start" onClick={back}><ArrowLeft size={16} />Барлық әдеттер</button>
@@ -131,17 +134,20 @@ function Detail({ item, marks, back }: { item: Item; marks: Marks; back: () => v
         <div data-rates>{rows.map((r) => <p key={r.u} className="flex justify-between gap-3"><span className="text-mute">{r.u === 'w' ? 'Осы апта' : r.u === 'm' ? 'Осы ай' : 'Осы жыл'}</span><b>{r.pct === null ? '—' : r.pct + '%'} <span className="text-xs font-normal text-mute">({r.done} / {r.done + r.skip + r.fail})</span></b></p>)}</div>
         <p className="text-xs text-mute">Пайыз белгіленген күндерден саналады. Барлық уақытта: орындалды {all.done}, өткізілді {all.skip}, орындалмады {all.fail}.</p>
       </Card>
+      {unit && <AmountCard item={item} amounts={amounts} />}
       <Card title="Күнтізбе">
         <div className="flex justify-center"><Stepper name="ай" label={`${MONTHS[+month.slice(5) - 1]} ${month.slice(0, 4)}`} onPrev={() => setMonth(addMonths(first, -1).slice(0, 7))} onNext={() => setMonth(addMonths(first, 1).slice(0, 7))} /></div>
         <div className="grid grid-cols-7 gap-1">
           {DAYS.map((d) => <span key={d} className="text-center text-xs text-mute">{d}</span>)}
           {Array.from({ length: pad }, (_, i) => <span key={'p' + i} />)}
-          {Array.from({ length: count }, (_, i) => { const d = addDays(first, i); return <Cell key={d} habit={item.id} date={d} status={marks.get(d) ?? ''} title={item.title} label={String(i + 1)} />; })}
+          {Array.from({ length: count }, (_, i) => { const d = addDays(first, i); return <Cell key={d} habit={item.id} date={d} status={marks.get(d) ?? ''} title={item.title} label={String(i + 1)} base={base} amount={unit ? amounts.get(d) : 0} onMark={() => { const open = sel === d; setSel(d); if (unit && marks.get(d) === 'done' && !open) return false; }} />; })}
         </div>
+        {unit && sel && marks.get(sel) === 'done' && <AmountPick key={sel} item={item} date={sel} amounts={amounts} onDone={() => setSel('')} />}
       </Card>
       <Notes habit={item.id} />
       <Card title="Әдетті өзгерту">
-        <div className="flex gap-2"><input className="input min-w-0 flex-1" aria-label="Әдет атауы" value={title} onChange={(e) => setTitle(e.target.value)} /><button className="btn shrink-0" disabled={!title.trim() || title === item.title} onClick={() => save({ title: title.trim() })}>Сақтау</button></div>
+        <div className="flex gap-2"><input className="input min-w-0 flex-1" aria-label="Әдет атауы" value={title} onChange={(e) => setTitle(e.target.value)} /><button className="btn shrink-0" disabled={!title.trim() || title === item.title} onClick={() => save({ title: title.trim(), ...(unit && { unit: item.unit || unit, base }) })}>Сақтау</button></div>
+        <UnitForm item={item} save={save} />
         <label className="flex items-center gap-2"><input type="checkbox" checked={item.negative} onChange={(e) => save({ negative: e.target.checked })} />Теріс әдет (бас тартқым келеді)</label>
         <div className="flex flex-wrap gap-2"><button className="btn" onClick={() => { save({ archived: !item.archived }); back(); }}>{item.archived ? 'Қайтару' : 'Архивке'}</button><DeleteButton onDelete={() => { store.remove(item.id); back(); }} /></div>
       </Card>
@@ -151,18 +157,25 @@ function Detail({ item, marks, back }: { item: Item; marks: Marks; back: () => v
 
 const HOLD = 1500;
 export function Tracker() {
-  const { items, by } = useTracker(), today = useToday();
+  const { items, by, amt } = useTracker(), today = useToday();
+  const [sel, setSel] = useState<{ id: string; date: string } | null>(null);
   const [anchor, setAnchor] = useState(today), [open, setOpen] = useState(''), [title, setTitle] = useState(''), [negative, setNegative] = useState(false), [archive, setArchive] = useState(false);
   // «Қалғаны»: бүгін белгіленген әдет сәл күтіп жоғалады. Соңғы басудан кейін күтеді, сонда тізім саусақтың астында жылжымайды
-  const [view, setView] = useState<'left' | 'today'>('left'), [held, setHeld] = useState<string[]>([]), timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const hold = (id: string) => { setHeld((l) => (l.includes(id) ? l : [...l, id])); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setHeld([]), HOLD); };
+  const [view, setView] = useState<'left' | 'today'>('left'), [held, setHeld] = useState<string[]>([]), timers = useRef(new Map<string, { ms: number; t: number }>());
+  useEffect(() => { const all = timers.current; return () => all.forEach((x) => window.clearTimeout(x.t)); }, []);
+  const drop = (id: string) => { timers.current.delete(id); setHeld((l) => l.filter((x) => x !== id)); };
+  // кез келген басу күтіп тұрғандардың бәрін қайта санатады; санын таңдап жатқанда (ms = 0) әдет кетпейді
+  const hold = (id: string, ms = HOLD) => {
+    const all = timers.current; all.set(id, { ms, t: all.get(id)?.t ?? 0 }); setHeld((l) => (l.includes(id) ? l : [...l, id]));
+    for (const [k, x] of all) { window.clearTimeout(x.t); if (x.ms) all.set(k, { ms: x.ms, t: window.setTimeout(() => drop(k), x.ms) }); }
+  };
+  const clearHeld = () => { timers.current.forEach((x) => window.clearTimeout(x.t)); timers.current.clear(); setHeld([]); };
   const week = periodOf('w', anchor), days = Array.from({ length: 7 }, (_, i) => addDays(week.from, i));
   const marked = (x: Item) => !!by.get(x.id)?.get(today), active = items.filter((x) => !x.archived), left = active.filter((x) => !marked(x)).length;
   const hiding = view === 'left' && !archive && days.includes(today), shown = items.filter((x) => x.archived === archive && (!hiding || !marked(x) || held.includes(x.id)));
   const doneToday = active.filter((x) => by.get(x.id)?.get(today) === 'done').length;
   const item = items.find((x) => x.id === open);
-  if (item) return <Detail key={item.id} item={item} marks={by.get(item.id) ?? new Map()} back={() => setOpen('')} />;
+  if (item) return <Detail key={item.id} item={item} marks={by.get(item.id) ?? new Map()} amounts={amt.get(item.id) ?? new Map()} back={() => setOpen('')} />;
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || items.some((x) => x.title.toLowerCase() === title.trim().toLowerCase())) return;
@@ -174,21 +187,23 @@ export function Tracker() {
       {!items.length && <Import />}
       {items.length > 0 && <Card>
         <p data-today><b className="text-2xl tabular-nums">{doneToday} / {active.length}</b> <span className="text-mute">бүгін орындалды</span></p>
-        {!archive && <div className="grid grid-cols-2 gap-1 rounded-xl bg-line p-1" role="group" aria-label="Қай әдеттер көрінеді">{([['left', `Қалғаны · ${left}`], ['today', `Бүгін · ${active.length}`]] as const).map(([v, l]) => <button key={v} data-view={v} aria-pressed={view === v} className={`min-h-[40px] rounded-lg text-sm font-semibold ${view === v ? 'bg-card text-accent' : 'text-mute'}`} onClick={() => { setView(v); setHeld([]); setAnchor(today); }}>{l}</button>)}</div>}
+        {!archive && <div className="grid grid-cols-2 gap-1 rounded-xl bg-line p-1" role="group" aria-label="Қай әдеттер көрінеді">{([['left', `Қалғаны · ${left}`], ['today', `Бүгін · ${active.length}`]] as const).map(([v, l]) => <button key={v} data-view={v} aria-pressed={view === v} className={`min-h-[40px] rounded-lg text-sm font-semibold ${view === v ? 'bg-card text-accent' : 'text-mute'}`} onClick={() => { setView(v); clearHeld(); setSel(null); setAnchor(today); }}>{l}</button>)}</div>}
         <div className="flex justify-center"><Stepper name="апта" label={`${shortDate(week.from).slice(0, 5)} – ${shortDate(week.to).slice(0, 5)}`} onPrev={() => setAnchor(addDays(week.from, -7))} onNext={() => setAnchor(addDays(week.from, 7))} /></div>
         <div className="grid grid-cols-7 gap-1 text-center text-xs">{days.map((d, i) => <span key={d} className={d === today ? 'font-bold text-accent' : 'text-mute'}>{DAYS[i]}<br />{+d.slice(8)}</span>)}</div>
-        <p className="text-xs text-mute">Бір басу: орындалды → өткізілді → орындалмады → бос.{hiding && ' Белгіленгені тізімнен кетеді, «Бүгін» бассаңыз көрінеді.'}</p>
+        <p className="text-xs text-mute">Бір басу: орындалды → өткізілді → орындалмады → бос. Саны бар күнді бассаңыз, алдымен санын өзгерту ашылады.{hiding && ' Белгіленгені тізімнен кетеді, «Бүгін» бассаңыз көрінеді.'}</p>
       </Card>}
       {items.length > 0 && !shown.length && <Empty>{hiding && active.length ? 'Бүгінгі әдеттердің бәрі белгіленді. Көру не өзгерту үшін «Бүгін» басыңыз.' : 'Бұл жерде әдет жоқ.'}</Empty>}
       {shown.map((x) => {
-        const marks = by.get(x.id) ?? new Map();
+        const marks = by.get(x.id) ?? new Map(), a: Amounts = amt.get(x.id) ?? new Map(), unit = unitOf(x), week7 = sum(a, week.from, week.to), pick = unit && sel?.id === x.id && marks.get(sel!.date) === 'done' ? sel!.date : '';
         return (
-          <div key={x.id} className={`card flex flex-col gap-2 transition-opacity ${hiding && marked(x) ? 'opacity-60' : ''}`} data-habit={x.title}>
+          <div key={x.id} className={`card flex flex-col gap-2 transition-opacity ${hiding && marked(x) && !pick ? 'opacity-60' : ''}`} data-habit={x.title}>
             <button className="flex items-start justify-between gap-3 text-left" onClick={() => setOpen(x.id)}>
               <span className="min-w-0 font-semibold">{x.title}{x.negative && <span className="ml-2 text-xs font-normal text-bad">теріс</span>}</span>
               <span className="shrink-0 rounded-full border border-line px-3 text-sm font-semibold tabular-nums" aria-label="Барлық орындалған күн">{stats(marks).done}</span>
             </button>
-            <div className="grid grid-cols-7 gap-1">{days.map((d) => <Cell key={d} habit={x.id} date={d} status={marks.get(d) ?? ''} title={x.title} onMark={d === today && hiding ? () => hold(x.id) : undefined} />)}</div>
+            <div className="grid grid-cols-7 gap-1">{days.map((d) => <Cell key={d} habit={x.id} date={d} status={marks.get(d) ?? ''} title={x.title} base={baseOf(x)} amount={unit ? a.get(d) : 0} onMark={() => { const open = sel?.id === x.id && sel.date === d; setSel({ id: x.id, date: d }); if (unit && marks.get(d) === 'done' && !open) return false; if (d === today && hiding) hold(x.id, unit && !marks.get(d) ? 6000 : HOLD); }} />)}</div>
+            {pick ? <AmountPick key={pick} item={x} date={pick} amounts={a} onType={() => { if (pick === today && hiding) hold(x.id, 0); }} onDone={() => { if (pick === today && hiding) hold(x.id, 900); else setSel(null); }} />
+              : unit && (week7.total > 0 || marks.get(today) === 'done') && <div className="flex items-center justify-between gap-2 text-sm text-mute" data-week-amount><span>{days.includes(today) ? 'Осы апта' : 'Апта'}: <b>{show(week7.total)} {unit}</b></span>{days.includes(today) && marks.get(today) === 'done' && <button className="min-h-[32px] font-semibold text-accent" onClick={() => setSel({ id: x.id, date: today })}>{a.get(today) ? 'Бүгінгі санын өзгерту' : 'Бүгінгі санын жазу'}</button>}</div>}
           </div>
         );
       })}
@@ -205,15 +220,16 @@ export function Tracker() {
 }
 
 export function TodayHabits({ go }: { go: () => void }) {
-  const { items, by } = useTracker(), today = useToday();
+  const { items, by, amt } = useTracker(), today = useToday(), [sel, setSel] = useState('');
   const active = items.filter((x) => !x.archived), done = active.filter((x) => by.get(x.id)?.get(today) === 'done').length;
   return (
     <Card title={active.length ? `🔄 Әдеттер · ${done} / ${active.length}` : '🔄 Әдеттер'} action={<button className="text-sm font-semibold text-accent" onClick={go} data-trackercard>Бәрі, анализ →</button>}>
       {!active.length && <Empty>Әдеттерді енгізу үшін «Бәрі, анализ» басыңыз.</Empty>}
       {active.map((x) => (
-        <div key={x.id} className="flex items-center gap-3" data-todayhabit={x.title}>
+        <div key={x.id} className="flex flex-col gap-2" data-todayhabit={x.title}><div className="flex items-center gap-3">
           <span className="min-w-0 flex-1 break-words text-sm">{x.title}</span>
-          <span className="grid w-14 shrink-0"><Cell habit={x.id} date={today} status={by.get(x.id)?.get(today) ?? ''} title={x.title} /></span>
+          <span className="grid w-14 shrink-0"><Cell habit={x.id} date={today} status={by.get(x.id)?.get(today) ?? ''} title={x.title} base={baseOf(x)} amount={unitOf(x) ? amt.get(x.id)?.get(today) : 0} onMark={() => { const open = sel === x.id; setSel(x.id); if (unitOf(x) && by.get(x.id)?.get(today) === 'done' && !open) return false; }} /></span></div>
+          {sel === x.id && unitOf(x) && by.get(x.id)?.get(today) === 'done' && <AmountPick item={x} date={today} amounts={amt.get(x.id) ?? new Map()} onDone={() => setSel('')} />}
         </div>
       ))}
     </Card>
@@ -223,14 +239,14 @@ export function TodayHabits({ go }: { go: () => void }) {
 const TABS: [string, string][] = [['day', 'Күнделікті'], ['analysis', 'Анализ'], ['research', 'Зерттеу'], ['quit', 'Зиянды']];
 
 export default function HabitsPage({ arg, sub, go }: { arg?: string; sub?: string; go: (p: string) => void }) {
-  const { items, by } = useTracker();
+  const { items, by, amt } = useTracker();
   const tab = TABS.some((t) => t[0] === arg) ? arg! : 'day';
   return (
     <>
       <Head title="Әдеттер" />
       <Tabs value={tab} onChange={(t) => go(t === 'day' ? 'habits' : 'habits/' + t)} items={TABS} />
       {tab === 'day' && <Tracker />}
-      {tab === 'analysis' && <><Analysis items={items.filter((x) => !x.archived)} by={by} /><HabitSummary /></>}
+      {tab === 'analysis' && <><Analysis items={items.filter((x) => !x.archived)} by={by} amt={amt} /><HabitSummary /></>}
       {tab === 'research' && (sub ? <Study key={sub} id={sub} go={go} /> : <HabitList go={go} />)}
       {tab === 'quit' && <QuitPage key={sub ?? ''} id={sub} go={go} />}
     </>

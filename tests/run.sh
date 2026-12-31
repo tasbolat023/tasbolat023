@@ -26,3 +26,4 @@ node tests/lifecal.e2e.mjs
 node tests/slip.e2e.mjs
 node tests/food.e2e.mjs
 node tests/focus.e2e.mjs
+node tests/amount.e2e.mjs

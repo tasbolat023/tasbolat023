@@ -7,6 +7,7 @@ import { periodLabel, periodOf, shiftPeriod, type Unit } from './period';
 import { balanceOf, sum, type A, type M } from './money';
 import { parentOf } from './category';
 import { stats, type Marks, type Status } from './track';
+import { baseOf, clean, unitOf } from './amount';
 import { ANALYSIS, DECISIONS, KQ, dayFor, heldStats, isSolved, notesOf, workedOn, type P } from '../kaizen/model';
 import { DKEYS, entries as sessionsOf } from '../kaizen/results';
 import { answers, periodStats, rank, PROBLEMS, QUESTIONS, type Day } from '../reflect/stats';
@@ -57,6 +58,7 @@ const total = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b
 export function prepareLife(d: LifeData) {
   const marks = new Map<string, Marks>();
   for (const m of d.marks) { if (!marks.has(m.habit)) marks.set(m.habit, new Map()); marks.get(m.habit)!.set(m.date, m.status as Status); }
+  const amounts = new Map(d.marks.filter((m) => m.status === 'done' && clean(m.amount) > 0).map((m) => [m.habit + '|' + m.date, clean(m.amount)]));
   const goal = new Map(d.goals.map((g) => [g.id, g]));
   const english = (t: Task) => { if (t.skill) return true; let g = t.goalId ? goal.get(t.goalId) : undefined; for (let i = 0; g && i < 6; i++) { if (g.plan?.startsWith(ENGLISH) || KIND.english.test(g.title)) return true; g = g.parentId ? goal.get(g.parentId) : undefined; } return KIND.english.test(t.title); };
   const learning = (t: Task) => { let g = t.goalId ? goal.get(t.goalId) : undefined; for (let i = 0; g && i < 6; i++) { if (/білім|даму|развити|обучен|оқу/i.test(g.category)) return true; g = g.parentId ? goal.get(g.parentId) : undefined; } return false; };
@@ -74,7 +76,7 @@ export function prepareLife(d: LifeData) {
   for (const t of done) on(t.date).tasks.push(t.title);
   for (const w of d.workouts) on(w.date).workouts.push(`${w.band ? 'резинкамен ' : ''}${w.sets}`);
   for (const m of [...(d.meals ?? [])].sort(byTime)) { const l = levelOf(m); on(m.date).meals.push([m.time, m.food || nameOf(KINDS, m.kind), m.hunger && `аштық ${m.hunger}`, m.full && `тоқтық ${m.full}`, l && nameOf(LEVELS.map((x) => [x[0], x[1]]), l.level).toLowerCase()].filter(Boolean).join(' · ')); }
-  return { ...d, byHabit: marks, done, kaizen, byDate };
+  return { ...d, byHabit: marks, amounts, done, kaizen, byDate };
 }
 export interface DayAll { date: string; income: number; expense: number; ops: M[]; fix: string; answers: { title: string; text: string }[]; habits: { title: string; status: Status }[]; kaizen: { title: string; text: string; minutes: number }[]; problems: string[]; meals: string[]; tasks: string[]; workouts: string[] }
 export const daysIn = (d: Ready, from: string, to: string) => [...d.byDate.values()].filter((x) => x.date >= from && x.date <= to).sort((a, b) => b.date.localeCompare(a.date));
@@ -107,7 +109,7 @@ export function collect(d: Ready, from: string, to: string) {
   const mine = (k: HabitKind) => d.tracks.filter((h) => kindOf(h.title) === k);
   const daysOf = (k: HabitKind) => {
     const m = new Map<string, number>(); let marked = false;
-    for (const h of mine(k)) for (const [date, s] of d.byHabit.get(h.id) ?? []) if (date >= from && date <= to) { marked = true; if (s === 'done') m.set(date, (m.get(date) ?? 0) + minutesIn(h.title)); }
+    for (const h of mine(k)) for (const [date, s] of d.byHabit.get(h.id) ?? []) if (date >= from && date <= to) { marked = true; if (s === 'done') m.set(date, (m.get(date) ?? 0) + (unitOf(h) === 'мин' ? d.amounts.get(h.id + '|' + date) || baseOf(h) : minutesIn(h.title))); }
     return { m, marked, names: mine(k).filter((h) => !h.archived).map((h) => h.title) };
   };
   const merge = (m: Map<string, number>, tasks: { date: string; minutes: number }[]) => {

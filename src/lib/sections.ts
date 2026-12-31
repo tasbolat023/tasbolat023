@@ -1,4 +1,5 @@
 // Бөлім бойынша CSV және Markdown экспорты
+import { clean, unitOf } from './amount';
 import * as store from './store';
 import { ALG_FIELDS, ENTRY_FIELDS, OLD_ENTRY_FIELDS, STAGES, STATUS, type DataMap, type Kind } from './types';
 import { DEFAULT_SECTIONS } from './strategy';
@@ -31,10 +32,10 @@ function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
   if (key === 'habits') { const h = new Map(list('habit').map((x) => [x.id, x.title])); return { head: ['Әрекет', 'Орындалған күн'], rows: list('check').filter((c) => h.has(c.habitId)).sort((a, b) => a.date.localeCompare(b.date)).map((c) => [h.get(c.habitId), c.date]) }; }
   if (key === 'food') return { head: ['Күні', 'Уақыты', 'Түрі', 'Тамақ', 'Аштық', 'Себебі', 'Тоқтық', 'Бағасы', 'Мөлшері', 'Түсініктеме'], rows: list('meal').sort(byTime).map((m) => [m.date, m.time, nameOf(KINDS, m.kind), m.food, m.hunger, m.why.map((w) => nameOf(WHY, w)).join(', '), m.full, LEVELS.find((l) => l[0] === levelOf(m)?.level)?.[1] ?? '', nameOf(SIZES, m.size), m.note]) };
   if (key === 'tracker') {
-    const h = new Map(list('track').map((x) => [x.id, x.title])), notes = new Map(list('daynote').map((n) => [n.habit + n.date, n.text]));
+    const h = new Map(list('track').map((x) => [x.id, x.title])), units = new Map(list('track').map((x) => [x.id, unitOf(x)])), amount = new Map(list('mark').filter((m) => m.status === 'done' && clean(m.amount) > 0).map((m) => [m.habit + m.date, clean(m.amount)])), notes = new Map(list('daynote').map((n) => [n.habit + n.date, n.text]));
     const marks = list('mark'), have = new Set(marks.map((m) => m.habit + m.date));
     const rows = [...marks.map((m) => [m.habit, m.date, m.status]), ...list('daynote').filter((n) => !have.has(n.habit + n.date)).map((n) => [n.habit, n.date, ''])];
-    return { head: ['Әдет', 'Күні', 'Белгі', 'Комментарий'], rows: rows.filter((r) => h.has(r[0])).sort((a, b) => a[1].localeCompare(b[1])).map(([id, date, st]) => [h.get(id), date, st, notes.get(id + date) ?? '']) };
+    return { head: ['Әдет', 'Күні', 'Белгі', 'Комментарий', 'Саны', 'Өлшемі'], rows: rows.filter((r) => h.has(r[0])).sort((a, b) => a[1].localeCompare(b[1])).map(([id, date, st]) => [h.get(id), date, st, notes.get(id + date) ?? '', amount.get(id + date) ?? '', amount.has(id + date) ? units.get(id) ?? '' : '']) };
   }
   if (key === 'problems') return { head: ['Проблема', 'Күні', 'Күйі', 'Маңыздылығы', 'Санаты', 'Не болды', 'Себебі', 'Түп себеп', 'Шешім'], rows: list('problem').sort((a, b) => a.date.localeCompare(b.date)).map((p) => [p.title, p.date, label(PSTATUS, p.status), PRIORITY.find((x) => x[0] === p.priority)?.[1] ?? '', p.category, p.what, p.why, p.root, p.solution]) };
   if (key === 'reflect') {

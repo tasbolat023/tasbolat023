@@ -3,6 +3,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { addDays, addMonths, shortDate, MONTHS } from '../lib/dates';
 import { periodLabel, periodOf, shiftPeriod, type Period } from '../lib/period';
 import { stats, type Marks, type Status } from '../lib/track';
+import { show, sum as add, unitOf, type Amounts } from '../lib/amount';
 import { Card, Empty, Stat, Stepper, Tabs, useToday } from '../components/ui';
 
 type U = 'w' | 'm' | 'q' | 'y' | 'all';
@@ -10,7 +11,7 @@ const UNITS: [string, string][] = [['w', 'Апта'], ['m', 'Ай'], ['q', 'То
 const DAYS = ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'];
 
 // Диаграмма бағандары: апта мен ай — күн бойынша, тоқсан — апта, жыл мен жалпы — ай бойынша
-function buckets(u: U, from: string, to: string) {
+export function buckets(u: U, from: string, to: string) {
   const out: { name: string; full: string; from: string; to: string }[] = [];
   for (let d = from, i = 0; d <= to; i++) {
     let end = d, name = '', full = shortDate(d);
@@ -30,7 +31,7 @@ const total = (list: Marks[], from: string, to: string) => {
   return { ...n, all, pct: all ? Math.round((n.done / all) * 100) : null };
 };
 
-export function Analysis({ items, by }: { items: { id: string; title: string }[]; by: Map<string, Map<string, Status>> }) {
+export function Analysis({ items, by, amt }: { items: { id: string; title: string; negative?: boolean; unit?: string }[]; by: Map<string, Map<string, Status>>; amt?: Map<string, Amounts> }) {
   const today = useToday();
   const [u, setU] = useState<U>('w'), [p, setP] = useState<Period>(() => periodOf('w', today)), [habit, setHabit] = useState('');
   const pick = (k: string) => { setU(k as U); if (k !== 'all') setP(periodOf(k as Exclude<U, 'all'>, today)); };
@@ -41,7 +42,8 @@ export function Analysis({ items, by }: { items: { id: string; title: string }[]
   const from = u === 'all' ? first : p.from, to = u === 'all' ? today : p.to;
   const sum = total(list, from, to);
   const data = buckets(u, from, to).map((b) => { const t = total(list, b.from, b.to); return { ...b, pct: t.pct, done: t.done, all: t.all }; });
-  const rows = items.map((x) => ({ ...x, ...total([marks(x.id)], from, to) })).sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1) || b.done - a.done);
+  const made = (x: (typeof items)[number]) => { const n = unitOf(x) ? add(amt?.get(x.id) ?? new Map(), from, to).total : 0; return n ? `${show(n)} ${unitOf(x)}` : ''; };
+  const rows = items.map((x) => ({ ...x, made: made(x), ...total([marks(x.id)], from, to) })).sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1) || b.done - a.done);
   return (
     <>
       <Tabs value={u} onChange={pick} items={UNITS} />
@@ -67,7 +69,7 @@ export function Analysis({ items, by }: { items: { id: string; title: string }[]
       <Card title="Әр әдет бойынша">
         {rows.map((r) => (
           <button key={r.id} className="row flex-col !items-stretch gap-1 text-left" data-rate={r.title} aria-pressed={habit === r.id} onClick={() => { setHabit(habit === r.id ? '' : r.id); window.scrollTo(0, 0); }}>
-            <span className="flex justify-between gap-3"><span className="min-w-0 break-words">{r.title}</span><b className="shrink-0 tabular-nums">{r.pct === null ? '—' : r.pct + '%'} <span className="text-xs font-normal text-mute">{r.done} / {r.all}</span></b></span>
+            <span className="flex justify-between gap-3"><span className="min-w-0 break-words">{r.title}{r.made && <span className="block text-sm font-semibold text-ok">{r.made}</span>}</span><b className="shrink-0 tabular-nums">{r.pct === null ? '—' : r.pct + '%'} <span className="text-xs font-normal text-mute">{r.done} / {r.all}</span></b></span>
             <span className="h-1.5 overflow-hidden rounded bg-soft"><span className="block h-full bg-ok" style={{ width: `${r.pct ?? 0}%` }} /></span>
           </button>
         ))}

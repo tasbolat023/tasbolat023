@@ -43,8 +43,8 @@ export interface StrategyVersion { section: string; date: string; title: string;
 export interface Node { text: string; x: number; y: number }
 export interface Edge { from: string; to: string }
 export interface Summary { period: string; text: string }
-export interface Track { title: string; negative: boolean; order: number; archived: boolean }
-export interface Mark { habit: string; date: string; status: string }
+export interface Track { title: string; negative: boolean; order: number; archived: boolean; unit?: string; base?: number }
+export interface Mark { habit: string; date: string; status: string; amount?: number }
 export interface DayNote { habit: string; date: string; text: string }
 export interface Category { name: string; type: string; icon: string; color: string }
 export interface Asset { name: string; group: string }
@@ -121,8 +121,8 @@ export const DEFAULTS: DataMap = {
   strat: { start: '', ends: [], areas: ['Қаржы', 'Денсаулық', 'Кәсіп', 'Жеке даму', 'Отбасы', 'Дағдылар', 'Жобалар', 'Руханият'] },
   sreview: { date: '', answers: {}, json: '' },
   daynote: { habit: '', date: '', text: '' },
-  track: { title: '', negative: false, order: 0, archived: false },
-  mark: { habit: '', date: '', status: 'done' },
+  track: { title: '', negative: false, order: 0, archived: false, unit: '', base: 0 },
+  mark: { habit: '', date: '', status: 'done', amount: 0 },
   category: { name: '', type: 'expense', icon: '', color: '' },
   asset: { name: '', group: 'other' },
   value: { asset: '', date: '', value: 0, at: 0 },
