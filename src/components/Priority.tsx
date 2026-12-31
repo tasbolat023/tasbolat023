@@ -25,7 +25,7 @@ export const PriorityPick = ({ value = '', onChange }: { value?: string; onChang
 );
 
 export const PrioritySelect = ({ value = '', label, onChange }: { value?: string; label: string; onChange: (v: string) => void }) => (
-  <select aria-label={'Маңыздылығы: ' + label} className={`max-w-full self-start rounded-full border border-line px-2 py-1 text-xs font-semibold ${value ? TONE[value] : 'bg-soft text-mute'}`} value={value} onChange={(e) => onChange(e.target.value)}>
+  <select aria-label={'Маңыздылығы: ' + label} className={`min-h-[32px] max-w-full self-start rounded-full border border-line px-2 py-1 text-xs font-semibold ${value ? TONE[value] : 'bg-soft text-mute'}`} value={value} onChange={(e) => onChange(e.target.value)}>
     <option value="">Маңыздылығы…</option>{PRIORITY.map(([v]) => <option key={v} value={v}>{name(v)}</option>)}
   </select>
 );
