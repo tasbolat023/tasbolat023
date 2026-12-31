@@ -18,6 +18,7 @@ import Analytics from './pages/Analytics';
 import LifePage from './pages/Life';
 import Settings from './pages/Settings';
 import StrategyPage from './pages/Strategy';
+import LifeCal from './lifecal/LifeCal';
 import PlanPage from './plan/Plan';
 import ReflectPage from './pages/Reflect';
 import Constitution from './pages/Constitution';
@@ -70,7 +71,7 @@ export default function App() {
       case 'habits': return oldHabit ? <HabitsPage arg={a === 'quit' ? 'quit' : 'research'} sub={b} go={go} /> : <HabitsPage arg={a} sub={b} go={go} />;
       case 'money': return <MoneyPage arg={a} go={go} />;
       case 'boards': return <Trello boardId={b} cardId={c} go={go} />;
-      case 'settings': return a === 'license' || page === 'license' ? <License /> : a === 'habits' ? <HabitsPage arg="quit" sub={b} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
+      case 'settings': return a === 'license' || page === 'license' ? <License /> : a === 'habits' ? <HabitsPage arg="quit" sub={b} go={go} /> : a === 'life' ? <LifeCal arg={b} sub={c} go={go} /> : <Settings go={go} theme={theme} setTheme={setThemeState} />;
       default: return <Dashboard go={go} />;
     }
   };

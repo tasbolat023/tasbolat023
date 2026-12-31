@@ -1,10 +1,10 @@
 import * as store from './store';
-import { normalize, type Rec } from './types';
+import { normalize, type Kind, type Rec } from './types';
 import { todayKZ } from './dates';
 
-export function exportJSON() {
+export function exportJSON(kinds?: Kind[]) {
   // себеттегі жазбалар да толық көшірмеге кіреді
-  const records = store.allRecords().filter((r) => !r.deleted || r.data).map(({ id, kind, data, deleted, updatedAt }) => ({ id, kind, data, updatedAt, ...(deleted && { deleted }) }));
+  const records = store.allRecords().filter((r) => (!r.deleted || r.data) && (!kinds || kinds.includes(r.kind))).map(({ id, kind, data, deleted, updatedAt }) => ({ id, kind, data, updatedAt, ...(deleted && { deleted }) }));
   return JSON.stringify({ app: 'TASBOLAT SuperApp', format: 1, exportedAt: new Date().toISOString(), records }, null, 2);
 }
 export function parseBackup(text: string): Rec[] {

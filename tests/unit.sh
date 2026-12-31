@@ -8,4 +8,5 @@ npx esbuild tests/money.test.ts --bundle --platform=node --format=esm --log-leve
 npx esbuild tests/track.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/track.test.mjs
 npx esbuild tests/life.test.ts --resolve-extensions=.ts,.tsx,.js,.mjs,.json --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/life.test.mjs
 npx esbuild tests/plan.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/plan.test.mjs
-node --test --test-force-exit .tmp/plan.test.mjs .tmp/life.test.mjs .tmp/track.test.mjs .tmp/money.test.mjs .tmp/unit.test.mjs .tmp/split.test.mjs .tmp/habits.test.mjs tests/rls.test.mjs
+npx esbuild tests/lifecal.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/lifecal.test.mjs
+node --test --test-force-exit .tmp/lifecal.test.mjs .tmp/plan.test.mjs .tmp/life.test.mjs .tmp/track.test.mjs .tmp/money.test.mjs .tmp/unit.test.mjs .tmp/split.test.mjs .tmp/habits.test.mjs tests/rls.test.mjs

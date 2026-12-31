@@ -72,6 +72,7 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
       <Head title="Баптаулар" sub={`Бұл құрылғыда ${count} жазба сақталған`} />
       <Card title="Көрініс"><Tabs value={theme} onChange={setTheme} items={[['light', 'Ашық'], ['dark', 'Қараңғы']]} /></Card>
       <Card title="Стратегия"><p className="muted">Миссия, А және Б нүктесі, 5 жылдық мақсаттар: доска мен карта.</p><button type="button" className="btn primary self-start" onClick={() => go('strategy')}>Стратегияны ашу</button></Card>
+      <Card title="Өмір күнтізбесі"><p className="muted">Менің, әкемнің және анамның өмірі, болашақтағы мен.</p><button type="button" className="btn primary self-start" onClick={() => go('settings/life')}>Өмір күнтізбесін ашу</button></Card>
       <PinCard email={s.email} />
       <Card title="Құқықтар мерзімі">
         <button type="button" className="btn primary self-start" onClick={() => go('settings/license')}>Күнтізбені ашу</button>
