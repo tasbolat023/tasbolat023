@@ -30,3 +30,4 @@ node tests/amount.e2e.mjs
 node tests/self.e2e.mjs
 node tests/evening.e2e.mjs
 node tests/parts.e2e.mjs
+node tests/link.e2e.mjs

@@ -46,7 +46,7 @@ export function TodayList({ today }: { today: string }) {
           <div className={`flex flex-col gap-1 rounded-xl bg-soft p-2 ${t.done ? '' : 'cursor-grab select-none'} ${!t.done && t.priority === 'do' ? 'ring-1 ring-bad' : ''} ${drag?.id === t.id ? 'hidden' : ''}`} data-today={t.title} {...(!t.done && { 'data-card': t.id, 'data-drag': 'card:' + t.id })}>
             <div className="flex items-start gap-2">
               {!t.done && <GripVertical size={18} className="mt-1 shrink-0 text-mute" aria-hidden />}
-              <input type="checkbox" aria-label={t.title} className="mt-1 h-5 w-5 shrink-0" checked={t.done} onChange={(e) => store.patch('task', t.id, { done: e.target.checked })} />
+              <input type="checkbox" aria-label={t.title} className="mt-1 h-5 w-5 shrink-0" checked={t.done} onChange={(e) => store.patch('task', t.id, { done: e.target.checked, auto: '' })} />
               <span className="min-w-0 flex-1 break-words">
                 <span className={t.done ? 'text-mute line-through' : ''}>{t.title}</span>
                 {goal && <span className="block truncate text-xs text-mute">↑ {goal.title}</span>}

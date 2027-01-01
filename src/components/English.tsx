@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import * as store from '../lib/store';
 import { useList } from '../lib/store';
 import { shortDate, todayKZ, addDays } from '../lib/dates';
+import { syncAll } from '../lib/link';
 import { PLAN, addWeek, createPlan, removePlan, hours, nextWeek, tasksUnder, timeOf } from '../lib/english';
 import type { Goal } from '../lib/types';
 import { Card, Bar, DeleteButton } from './ui';
@@ -50,7 +51,7 @@ export function EnglishPanel({ g }: { g: G }) {
           {g.plan?.startsWith(PLAN) && g.level === 'year' && <><Bar pct={Math.min(100, Math.round((t.spent / (hours * 60)) * 100))} label="180 сағат" /><span className="text-xs text-mute">{mins(t.spent)} / {hours} сағат</span></>}
         </div>
       )}
-      {canAdd && <button className="btn primary self-start" onClick={addWeek}><Plus size={16} />Апта қосу: {shortDate(addDays(next.end, -6)).slice(0, 5)}–{shortDate(next.end).slice(0, 5)}</button>}
+      {canAdd && <button className="btn primary self-start" onClick={() => { addWeek(); syncAll(); }}><Plus size={16} />Апта қосу: {shortDate(addDays(next.end, -6)).slice(0, 5)}–{shortDate(next.end).slice(0, 5)}</button>}
       {g.plan?.startsWith(PLAN) && g.level === 'year' && (
         <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
           <b>Speaking тесттері</b>

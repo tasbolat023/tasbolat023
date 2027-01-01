@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { autoUnit, baseOf, clean, presets, sum, unitOf, weekChange } from '../src/lib/amount';
+import { withHabits, best } from '../src/lib/pullup';
 import { byPart, partKind, partsSum, partsText, readParts, writeParts } from '../src/lib/parts';
 const h = (title: string, x = {}) => ({ title, ...x });
 test('өлшем мен ең азы атауынан танылады, қолмен қойылғаны басым', () => {
@@ -24,4 +25,9 @@ test('подход, резинка, ағылшын бағыты', () => {
   const p = [{ k: '', n: 10 }, { k: 'r', n: 8 }, { k: 'r', n: 5 }], s = writeParts(p); assert.equal(s, ':10,r:8,r:5'); assert.deepEqual(readParts(s), p); assert.deepEqual(readParts('x,:0,r:-2,,:abc'), []); assert.deepEqual(readParts(undefined), []);
   assert.equal(partsText('bar', p), '3 подход: 10 резинкасыз, 8 резинкамен, 5 резинкамен'); assert.equal(partsSum('bar', p), 'резинкасыз 10 · резинкамен 13 · 3 подход'); assert.deepEqual(byPart(p).get('r'), { n: 13, count: 2, best: 8 });
   assert.equal(partsText('en', readParts('grammar:10,speaking:5')), 'Grammar 10 мин, Speaking 5 мин'); assert.equal(partsText('sets', readParts(':15,:12')), '2 подход: 15, 12');
+});
+test('турник әдеті жаттығу болып оқылады, екі рет саналмайды', () => {
+  const t = [{ id: 't', title: 'Турник 10', negative: false, order: 0, archived: false }, { id: 'p', title: '15 отжиманий', negative: false, order: 1, archived: false }], m = (habit: string, date: string, parts: string, status = 'done') => ({ habit, date, status, amount: 1, parts });
+  const l = withHabits([{ id: 'w', date: '2027-01-02', band: false, help: '', sets: '4', note: '', test: false }], t, [m('t', '2027-01-01', ':3,r:8,:5'), m('t', '2027-01-02', ':9,r:6'), m('p', '2027-01-01', ':50'), m('t', '2027-01-03', ''), m('t', '2027-01-04', ':20', 'skip')]);
+  assert.deepEqual(l.map((w) => [w.date, w.band, w.sets]), [['2027-01-02', false, '4'], ['2027-01-01', false, '3, 5'], ['2027-01-01', true, '8'], ['2027-01-02', true, '6']]); assert.deepEqual([best(l, false), best(l, true)], [5, 8]);
 });

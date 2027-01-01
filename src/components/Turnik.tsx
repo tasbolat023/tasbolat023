@@ -3,7 +3,8 @@ import { Plus } from 'lucide-react';
 import { useList } from '../lib/store';
 import { shortDate, todayKZ, addDays } from '../lib/dates';
 import { sunday } from '../lib/goals';
-import { addWeek, advice, best, createPlan, isTurnik, nextWeek, removePlan, removeWorkout, reps, saveWorkout, total } from '../lib/pullup';
+import { syncAll } from '../lib/link';
+import { FROM_HABIT, withHabits, addWeek, advice, best, createPlan, isTurnik, nextWeek, removePlan, removeWorkout, reps, saveWorkout, total } from '../lib/pullup';
 import type { Goal } from '../lib/types';
 import { Card, DeleteButton } from './ui';
 type G = Goal & { id: string };
@@ -25,13 +26,13 @@ export function AddTurnik() {
 }
 
 export function TurnikPanel({ g }: { g: G }) {
-  const goals = useList('goal'), all = useList('workout');
+  const goals = useList('goal'), manual = useList('workout'), tracks = useList('track'), marks = useList('mark'), all = withHabits(manual, tracks, marks);
   const today = todayKZ();
   const [date, setDate] = useState(today), [band, setBand] = useState(false), [help, setHelp] = useState('');
   const [sets, setSets] = useState(''), [note, setNote] = useState(''), [test, setTest] = useState(false), [more, setMore] = useState(false);
   if (!isTurnik(g)) return null;
   const list = [...all].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-  const week = list.filter((w) => sunday(w.date) === sunday(today)).length;
+  const dates = [...new Set(list.map((w) => w.date))], week = dates.filter((x) => sunday(x) === sunday(today)).length;
   const next = g.level === 'year' || g.level === 'month' ? nextWeek(goals) : null;
   const save = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,12 +47,13 @@ export function TurnikPanel({ g }: { g: G }) {
         <b>Турник көрсеткіштері</b>
         {stat('Ең жоғары таза тартылу', best(list, false))}
         {stat('Резинкамен ең жоғары', best(list, true))}
-        {stat('Жалпы жаттығу', list.length)}
+        {stat('Жалпы жаттығу', dates.length)}
         {stat('Осы аптада', `${week} / 2`)}
       </div>
-      {next && (g.level === 'year' || next.month.id === g.id) && <button className="btn primary self-start" onClick={addWeek}><Plus size={16} />Апта қосу: {shortDate(addDays(next.end, -6)).slice(0, 5)}–{shortDate(next.end).slice(0, 5)}</button>}
+      {next && (g.level === 'year' || next.month.id === g.id) && <button className="btn primary self-start" onClick={() => { addWeek(); syncAll(); }}><Plus size={16} />Апта қосу: {shortDate(addDays(next.end, -6)).slice(0, 5)}–{shortDate(next.end).slice(0, 5)}</button>}
       <form onSubmit={save} className="flex flex-col gap-2 rounded-xl border border-line p-3">
         <b>Жаттығуды тіркеу</b>
+        <p className="text-sm text-mute">«Турник» әдетіне подходпен жазсаңыз, осында өзі шығады. Бұл жерде тек тест не басқа жаттығуды жазыңыз.</p>
         <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm" data-advice><b>Ұсыныс: </b>{advice(all)}</p>
         <label className="lbl">Күні<input type="date" className="input" id="wo-date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <label className="lbl">Түрі<select className="input" id="wo-band" value={band ? '1' : ''} onChange={(e) => setBand(!!e.target.value)}><option value="">Резинкасыз</option><option value="1">Резинкамен</option></select></label>
@@ -66,7 +68,7 @@ export function TurnikPanel({ g }: { g: G }) {
         <b>Жаттығу тарихы</b>
         {(more ? list : list.slice(0, 5)).map((w) => (
           <div key={w.id} className="row" data-workout><span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]"><b>{shortDate(w.date)}</b> · {w.band ? `резинкамен${w.help ? ' (' + w.help + ')' : ''}` : 'таза'} · {w.sets} = {total(w)} рет{w.test ? ' · тест' : ''}{w.note && <span className="block text-mute">{w.note}</span>}</span>
-            <DeleteButton label="" onDelete={() => removeWorkout(w.id)} /></div>
+            {w.id.startsWith(FROM_HABIT) ? <span className="shrink-0 text-xs text-mute">әдеттен</span> : <DeleteButton label="" onDelete={() => removeWorkout(w.id)} />}</div>
         ))}
         {list.length > 5 && <button className="btn self-start" onClick={() => setMore(!more)}>{more ? 'Жию' : `Барлығы (${list.length})`}</button>}
       </div>}

@@ -2,7 +2,8 @@
 import * as store from './store';
 import { addDays, daysInMonth, iso, todayKZ } from './dates';
 import { weeksIn, sunday } from './goals';
-import { DEFAULTS, type Goal, type Workout } from './types';
+import { DEFAULTS, type Goal, type Mark, type Track, type Workout } from './types';
+import { partKind, readParts } from './parts';
 type G = Goal & { id: string }; type W = Workout & { id: string };
 
 export const PLAN = 'turnik2027';
@@ -46,9 +47,22 @@ export const total = (w: { sets: string }) => reps(w).reduce((a, b) => a + b, 0)
 // ең көп қайталау (бір сетте). Резинкамен мен таза бөлек саналады
 export const best = (list: W[], band: boolean) => Math.max(0, ...list.filter((w) => w.band === band).flatMap(reps));
 
+// әдетке жазылған подходтар да жаттығу: бөлек жазба жасалмайды, әдеттің өзінен оқылады.
+// Сол күні сол түрі қолмен тіркелген болса, екі рет саналмайды: қолмен жазылғаны қалады
+export const FROM_HABIT = 'habit:';
+export function withHabits(manual: W[], tracks: (Track & { id: string })[], marks: (Mark & { id?: string })[]): W[] {
+  const bars = new Set(tracks.filter((t) => partKind(t) === 'bar').map((t) => t.id)), have = new Set(manual.map((w) => w.date + w.band)), out: W[] = [];
+  for (const m of marks) if (m.status === 'done' && m.parts && bars.has(m.habit)) for (const band of [false, true]) {
+    const p = readParts(m.parts).filter((x) => (x.k === 'r') === band && Number.isInteger(x.n));
+    if (p.length && !have.has(m.date + band)) out.push({ id: `${FROM_HABIT}${m.habit}:${m.date}:${band ? 'r' : ''}`, date: m.date, band, help: '', sets: p.map((x) => x.n).join(', '), note: '', test: false });
+  }
+  return [...manual, ...out];
+}
+export const allWorkouts = () => withHabits(store.list('workout'), store.list('track'), store.list('mark'));
+
 // мақсаттардың «қазіргі мәні» өз кезеңіндегі таза тартылудан алынады
 export function refresh() {
-  const list = store.list('workout');
+  const list = allWorkouts();
   store.list('goal').filter((g) => isTurnik(g) && g.target > 0).forEach((g) => {
     const from = g.level === 'month' ? iso(g.year, g.month, 1) : g.level === 'quarter' ? iso(g.year, g.quarter * 3 - 2, 1) : '';
     const current = best(list.filter((w) => !from || (w.date >= from && w.date <= g.deadline)), false);

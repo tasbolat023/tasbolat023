@@ -15,7 +15,7 @@ import { ANALYSIS, DECISIONS, KQ, dayFor, heldStats, isSolved, notesOf, workedOn
 import { DKEYS, entries as sessionsOf } from '../kaizen/results';
 import { answers, periodStats, rank, PROBLEMS, QUESTIONS, type Day } from '../reflect/stats';
 import { spentOf, PLAN as ENGLISH } from './english';
-import { reps, best } from './pullup';
+import { FROM_HABIT, reps, best } from './pullup';
 
 export type LifeUnit = 'd' | Exclude<Unit, 'c'>;
 export interface Span { unit: LifeUnit; from: string; to: string }
@@ -79,7 +79,7 @@ export function prepareLife(d: LifeData) {
   for (const e of kaizen) on(e.date).kaizen.push({ title: e.d.title, text: e.d.summary, minutes: e.finished ? e.minutes : 0 });
   for (const p of d.problems) if (!kaizen.some((e) => e.date === p.date && e.dir === 'problem')) on(p.date).problems.push(p.title);
   for (const t of done) on(t.date).tasks.push(t.title);
-  for (const w of d.workouts) on(w.date).workouts.push(`${w.band ? 'резинкамен ' : ''}${w.sets}`);
+  for (const w of d.workouts) if (!w.id.startsWith(FROM_HABIT)) on(w.date).workouts.push(`${w.band ? 'резинкамен ' : ''}${w.sets}`);
   for (const m of [...(d.meals ?? [])].sort(byTime)) { const l = levelOf(m); on(m.date).meals.push([m.time, m.food || nameOf(KINDS, m.kind), m.hunger && `аштық ${m.hunger}`, m.full && `тоқтық ${m.full}`, l && nameOf(LEVELS.map((x) => [x[0], x[1]]), l.level).toLowerCase()].filter(Boolean).join(' · ')); }
   for (const x of d.self?.days ?? []) if (x.doneAt) { const t = Date.parse(x.doneAt); if (!Number.isNaN(t)) on(new Date(t + 5 * 3600000).toISOString().slice(0, 10)).self.push(`${x.n}-күн аяқталды: ${SELF[x.n - 1].title}`); }
   for (const x of d.self?.sess ?? []) on(x.date).self.push(`Медитация: ${x.title}, ${x.minutes} мин`);
@@ -166,7 +166,7 @@ export function collect(d: Ready, from: string, to: string) {
   const w = at(d.workouts), sport = daysOf('sport'), food = daysOf('food');
   w.forEach((x) => { if (!sport.m.has(x.date)) sport.m.set(x.date, 0); });
   const clean = w.filter((x) => !x.band && reps(x).length), band = w.filter((x) => x.band && reps(x).length);
-  const health = { sportDays: some(sport.m.size, sport.marked || w.length > 0), sportNames: sport.names, sportList: list.filter((h) => kindOf(h.title) === 'sport'), workouts: some(w.length, w.length > 0),
+  const health = { sportDays: some(sport.m.size, sport.marked || w.length > 0), sportNames: sport.names, sportList: list.filter((h) => kindOf(h.title) === 'sport'), workouts: some(new Set(w.map((x) => x.date)).size, w.length > 0),
     pull: clean.length ? best(clean, false) : null, pullBand: band.length ? best(band, true) : null, food: some(food.m.size, food.marked), foodNames: food.names };
 
   // ТАМАҚТАНУ: күнделіктегі есеппен бірдей функция

@@ -116,7 +116,7 @@ export function TaskList({ tasks, goalId, defaultDue = '', showGoal, noAdd }: { 
     <div className="flex flex-col gap-1">
       {sorted.map((t) => (
         <div key={t.id} className="row">
-          <input type="checkbox" className="h-5 w-5 shrink-0" aria-label={t.title} checked={t.done} onChange={() => store.patch('task', t.id, { done: !t.done })} />
+          <input type="checkbox" className="h-5 w-5 shrink-0" aria-label={t.title} checked={t.done} onChange={() => store.patch('task', t.id, { done: !t.done, auto: '' })} />
           <span className="min-w-0 flex-1">
             <textarea rows={1} ref={fit} onInput={(e) => fit(e.currentTarget)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} className={`block w-full resize-none overflow-hidden bg-transparent [overflow-wrap:anywhere] ${t.done ? 'text-mute line-through' : ''}`} aria-label="Тапсырма атауы" defaultValue={t.title} key={t.title} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== t.title) store.patch('task', t.id, { title: v }); }} />
             <span className={`block text-xs ${!t.done && t.due && t.due < today ? 'text-bad' : 'text-mute'}`}>
@@ -125,7 +125,7 @@ export function TaskList({ tasks, goalId, defaultDue = '', showGoal, noAdd }: { 
             </span>
             <PrioritySelect value={t.priority} label={t.title} onChange={(priority) => store.patch('task', t.id, { priority })} />
             {!!t.minutes && <label className="mt-1 flex items-center gap-2 text-xs text-mute">Нақты уақыт
-              <input type="number" min={0} inputMode="numeric" className="input !min-h-[32px] w-20 !py-1" aria-label={'Нақты минут: ' + t.title} placeholder={t.done ? String(t.minutes) : '0'} value={t.spent || ''} onChange={(e) => store.patch('task', t.id, { spent: Math.max(0, Number(e.target.value)) })} />мин</label>}
+              <input type="number" min={0} inputMode="numeric" className="input !min-h-[32px] w-20 !py-1" aria-label={'Нақты минут: ' + t.title} placeholder={t.done ? String(t.minutes) : '0'} value={t.spent || ''} onChange={(e) => store.patch('task', t.id, { spent: Math.max(0, Number(e.target.value)), auto: '' })} />мин</label>}
             <textarea className="input mt-1 w-full text-sm" rows={t.note ? 2 : 1} aria-label={'Комментарий: ' + t.title} placeholder="Комментарий…" value={t.note ?? ''} onChange={(e) => store.patch('task', t.id, { note: e.target.value })} />
           </span>
           <DeleteButton label="" onDelete={() => store.remove(t.id)} />

@@ -5,16 +5,18 @@ import * as store from '../lib/store';
 import { shortDate } from '../lib/dates';
 import { baseOf, clean, show, unitOf } from '../lib/amount';
 import { SKILL, byPart, partKind, partsTotal, readParts, skillName, writeParts, type Part } from '../lib/parts';
+import { linked, syncMark } from '../lib/link';
+import { isTurnik } from '../lib/pullup';
 import { useToday } from '../components/ui';
 import type { Item } from './Amount';
 
 const markId = (h: string, d: string) => `mark:${h}:${d}`;
-export const saveParts = (habit: string, date: string, p: Part[]) => store.put('mark', markId(habit, date), { habit, date, status: 'done', amount: partsTotal(p), parts: writeParts(p) });
+export const saveParts = (habit: string, date: string, p: Part[]) => { store.put('mark', markId(habit, date), { habit, date, status: 'done', amount: partsTotal(p), parts: writeParts(p) }); syncMark(markId(habit, date)); };
 export const partsOn = (habit: string, date: string) => { const m = store.get<'mark'>(markId(habit, date)); return m?.status === 'done' ? readParts(m.parts) : []; };
 const chip = (on: boolean) => `min-h-[40px] min-w-[44px] rounded-lg px-3 text-sm font-semibold tabular-nums disabled:opacity-40 ${on ? 'bg-ok text-white' : 'border border-line bg-card'}`;
 
 export function PartsPick({ item, date, onDone, onType }: { item: Item; date: string; onDone?: () => void; onType?: () => void }) {
-  const kind = partKind(item), en = kind === 'en', bar = kind === 'bar', unit = unitOf(item), today = useToday(), rec = store.useRec<'mark'>(markId(item.id, date)), all = store.useList('mark');
+  const kind = partKind(item), en = kind === 'en', bar = kind === 'bar', unit = unitOf(item), today = useToday(), rec = store.useRec<'mark'>(markId(item.id, date)), all = store.useList('mark'), goals = store.useList('goal'), tasks = linked(markId(item.id, date));
   const parts = rec?.status === 'done' ? readParts(rec.parts) : [], plain = !parts.length ? clean(rec?.amount) : 0, total = parts.length ? partsTotal(parts) : plain, sums = byPart(parts);
   const past = all.filter((m) => m.habit === item.id && m.parts).sort((a, b) => b.date.localeCompare(a.date)).flatMap((m) => readParts(m.parts).reverse());
   const [band, setBand] = useState<string | null>(() => past[0]?.k ?? null), [sel, setSel] = useState(() => (en ? parts[parts.length - 1]?.k ?? '' : '')), [own, setOwn] = useState<string | null>(null);
@@ -38,6 +40,7 @@ export function PartsPick({ item, date, onDone, onType }: { item: Item; date: st
       <div className="flex flex-col gap-1.5"><span className="text-xs text-mute">{en ? (sel && sums.has(sel) ? `${skillName(sel)}: неше минут?` : 'Неше минут?') : off ? 'Алдымен түрін таңдаңыз' : `${parts.length + 1}-подход: неше рет?`}</span>
         <div className="flex flex-wrap gap-1.5">{nums.map((n) => <button key={n} type="button" data-num={n} disabled={off} aria-pressed={en && n === cur} className={chip(en && n === cur)} onClick={() => num(n)}>{en ? show(n) : `+ ${show(n)}`}</button>)}{own === null && <button type="button" disabled={off} className="min-h-[40px] rounded-lg border border-line bg-card px-3 text-sm font-semibold text-accent disabled:opacity-40" onClick={() => { setOwn(''); onType?.(); }}>басқа</button>}</div>
         {own !== null && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const n = clean(own); if (n) num(n); }}><input autoFocus className="input min-w-0 flex-1" inputMode="decimal" aria-label={`Саны, ${unit}`} placeholder={`қанша ${unit}`} value={own} onChange={(e) => setOwn(e.target.value)} /><button className="btn primary shrink-0" disabled={!clean(own)}>Сақтау</button></form>}</div>
+      {(tasks.length > 0 || (bar && parts.length > 0 && goals.some(isTurnik))) && <p className="text-xs text-mute" data-linked>Мақсатқа өтті: {[...(bar && goals.some(isTurnik) ? [`Турник 2027${sums.has('') ? `, резинкасыз ең көбі ${show(sums.get('')!.best)}` : ', резинкамен (таза санға кірмейді)'}`] : []), ...tasks.map((t) => `${t.title}${t.done ? ' ✓' : ` (${show(t.spent ?? 0)}/${t.minutes})`}`)].join('; ')}</p>}
       <div className="flex flex-wrap items-center gap-2">{onDone && <button type="button" className="btn primary" onClick={onDone}>Дайын</button>}{en && sel && sums.has(sel) && <button type="button" className="btn text-bad" onClick={() => { const p = parts.filter((x) => x.k !== sel); put(p); setSel(p[p.length - 1]?.k ?? ''); }}>{skillName(sel)} өшіру</button>}</div>
     </div>
   );
