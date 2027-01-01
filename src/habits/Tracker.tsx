@@ -219,19 +219,29 @@ export function Tracker() {
   );
 }
 
+function HabitRow({ x, date, by, amt, sel, setSel }: { x: ReturnType<typeof useTracker>['items'][number]; date: string; by: ReturnType<typeof useTracker>['by']; amt: ReturnType<typeof useTracker>['amt']; sel: string; setSel: (v: string) => void }) {
+  return (
+        <div className="flex flex-col gap-2" data-todayhabit={x.title}><div className="flex items-center gap-3">
+          <span className="min-w-0 flex-1 break-words text-sm">{x.title}</span>
+          <span className="grid w-14 shrink-0"><Cell habit={x.id} date={date} status={by.get(x.id)?.get(date) ?? ''} title={x.title} base={baseOf(x)} amount={unitOf(x) ? amt.get(x.id)?.get(date) : 0} onMark={() => { const open = sel === x.id; setSel(x.id); if (unitOf(x) && by.get(x.id)?.get(date) === 'done' && !open) return false; }} /></span></div>
+          {sel === x.id && unitOf(x) && by.get(x.id)?.get(date) === 'done' && <AmountPick item={x} date={date} amounts={amt.get(x.id) ?? new Map()} onDone={() => setSel('')} />}
+        </div>
+  );
+}
+// кешкі бетте тек белгіленбегені: бет ашылған сәттегі тізім, белгілегенде орнынан жоғалмайды
+export function EveningHabits({ date }: { date: string }) {
+  const { items, by, amt } = useTracker(), [sel, setSel] = useState(''), active = items.filter((x) => !x.archived), [ids] = useState(() => active.filter((x) => !by.get(x.id)?.get(date)).map((x) => x.id)), list = active.filter((x) => ids.includes(x.id)), left = list.filter((x) => !by.get(x.id)?.get(date)).length;
+  if (!active.length) return null;
+  return <Card title={left ? `Белгіленбеген әдеттер · ${left}` : 'Әдеттер'}>{!left && <p className="text-sm font-semibold text-ok" role="status">Бәрі белгіленді</p>}{list.map((x) => <HabitRow key={x.id} x={x} date={date} by={by} amt={amt} sel={sel} setSel={setSel} />)}</Card>;
+}
+
 export function TodayHabits({ go }: { go: () => void }) {
   const { items, by, amt } = useTracker(), today = useToday(), [sel, setSel] = useState('');
   const active = items.filter((x) => !x.archived), done = active.filter((x) => by.get(x.id)?.get(today) === 'done').length;
   return (
     <Card title={active.length ? `🔄 Әдеттер · ${done} / ${active.length}` : '🔄 Әдеттер'} action={<button className="text-sm font-semibold text-accent" onClick={go} data-trackercard>Бәрі, анализ →</button>}>
       {!active.length && <Empty>Әдеттерді енгізу үшін «Бәрі, анализ» басыңыз.</Empty>}
-      {active.map((x) => (
-        <div key={x.id} className="flex flex-col gap-2" data-todayhabit={x.title}><div className="flex items-center gap-3">
-          <span className="min-w-0 flex-1 break-words text-sm">{x.title}</span>
-          <span className="grid w-14 shrink-0"><Cell habit={x.id} date={today} status={by.get(x.id)?.get(today) ?? ''} title={x.title} base={baseOf(x)} amount={unitOf(x) ? amt.get(x.id)?.get(today) : 0} onMark={() => { const open = sel === x.id; setSel(x.id); if (unitOf(x) && by.get(x.id)?.get(today) === 'done' && !open) return false; }} /></span></div>
-          {sel === x.id && unitOf(x) && by.get(x.id)?.get(today) === 'done' && <AmountPick item={x} date={today} amounts={amt.get(x.id) ?? new Map()} onDone={() => setSel('')} />}
-        </div>
-      ))}
+      {active.map((x) => <HabitRow key={x.id} x={x} date={today} by={by} amt={amt} sel={sel} setSel={setSel} />)}
     </Card>
   );
 }

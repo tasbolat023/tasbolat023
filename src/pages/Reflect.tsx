@@ -1,4 +1,5 @@
 import { DaySelf } from '../self/Self';
+import { EveningButton, EveningPage } from '../reflect/Evening';
 import { DayFood } from '../food/Food';
 import React, { useMemo, useState } from 'react';
 import { BarChart, Bar as RBar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
@@ -23,6 +24,7 @@ export default function ReflectPage({ arg, sub, go }: { arg?: string; sub?: stri
   const days = useMemo(() => prepare(all), [all]);
   const date = arg === 'd' && isDate(sub) && sub <= today ? sub : today;
   const tab = arg && TABS.some((t) => t[0] === arg) ? arg : 'today';
+  if (arg === 'evening') { const d = isDate(sub) && sub <= today ? sub : today; return <EveningPage key={d} date={d} go={go} />; }
   return (
     <>
       <Head title="Рефлексия" sub="Сіз тек жазасыз, қалғанын қосымша реттейді" />
@@ -74,6 +76,7 @@ function Form({ date, today, days, go }: { date: string; today: string; days: Da
         </div>
         {date === today && !rec.done && <p className={`text-sm font-semibold ${late ? 'text-bad' : 'text-accent'}`}>{late ? '22:30 өтіп кетті. Әлі де жазуға болады.' : 'Рефлексияны 22:30-ға дейін толтырыңыз (10–15 минут).'}</p>}
       </Card>
+      {date === today && now.getUTCHours() >= 5 && !rec.done && <EveningButton go={go} always />}
       {date === today && now.getUTCHours() < 5 && (
         <Card>
           <p className="text-sm">Түн ортасы өтті, жаңа күн басталды. Кешегі күн туралы жазғыңыз келсе, соны ашыңыз.</p>

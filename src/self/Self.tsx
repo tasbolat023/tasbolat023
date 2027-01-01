@@ -110,6 +110,7 @@ export function DaySelf({ date }: { date: string }) {
   const d = dataOf(run, today), logs = d.logs.filter((l) => l.date === date), sess = d.sess.filter((s) => s.date === date);
   return <><Evening run={run} date={date} />{(logs.length > 0 || sess.length > 0 || [...d.days.values()].some((x) => x.date === date && has(x.fields.act))) && <Card title="Жаңа мен: осы күні"><Act d={d} date={date} />{sess.length > 0 && <p className="text-sm">Медитация: {sess.reduce((a, s) => a + s.minutes, 0)} мин</p>}{logs.length > 0 && <p className="text-sm">Бақылау: {logs.length} жазба{logs.some((l) => l.emotion) && ` (${[...new Set(logs.map((l) => l.emotion.toLowerCase()).filter(Boolean))].join(', ')})`}</p>}</Card>}</>;
 }
+export function DayCheck({ date }: { date: string }) { store.useVersion(); const run = runOn(store.list('nprog') as Prog[], date); return run ? <Evening run={run} date={date} /> : null; }
 export function DashSelf({ go }: { go: Go }) {
   const run = useProg(); return run ? <Dash run={run} go={go} /> : null;
 }

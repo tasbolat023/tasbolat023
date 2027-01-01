@@ -1,4 +1,5 @@
 import { DashSelf } from '../self/Self';
+import { EveningButton } from '../reflect/Evening';
 import { DashFood } from '../food/Food';
 import { TodayHabits } from '../habits/Tracker';
 import React, { useState } from 'react';
@@ -30,7 +31,7 @@ function Fold({ title, sub, value, action, children }: { title: string; sub?: st
 
 export default function Dashboard({ go }: { go: (p: string) => void }) {
   const today = useToday();
-  const [openGoal, setOpenGoal] = useState('');
+  const [openGoal, setOpenGoal] = useState(''), [all, setAll] = useState(false);
   const goals = useList('goal'), tasks = useList('task');
   const y = yearStats(today);
   const planYear = Math.max(parse(today).y, 2027);
@@ -74,6 +75,7 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
     <>
       <Head title={longDate(today)} sub={`${WEEKDAYS[weekday(today)]} · жылдың ${y.passed}-күні`} />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid md:col-span-2 empty:hidden"><EveningButton go={go} /></div>
         <div className="md:col-span-2 empty:hidden"><DashSelf go={go} /></div>
         <div className="md:col-span-2"><DashFood go={go} /></div>
         {stale && <button className="row justify-between gap-3 text-left text-sm font-semibold text-bad md:col-span-2" data-backup-warn onClick={() => go('settings')}><span>Көшірме файлы 7 күннен бері алынбады.</span><span className="shrink-0 text-accent">Алу →</span></button>}
@@ -86,6 +88,9 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
           </Card>
         </div>
         <div className="md:col-span-2"><TodayHabits go={() => go('habits')} /></div>
+        <section className="md:col-span-2" data-more>
+          <button className="card w-full !flex-row items-center gap-2 text-left font-semibold" aria-expanded={all} onClick={() => setAll(!all)}><span className="text-accent">{all ? '▾' : '▸'}</span><span className="min-w-0 flex-1">Мақсаттар мен жыл<span className="block text-xs font-normal text-mute">Жыл соңына {y.left} күн қалды</span></span><span className="tabular-nums text-mute">{pct(yearGoals)}</span></button>
+          {all && <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
         <Card title={`${parse(today).y} жыл`}>
           <div className="big-num">{y.left}<small>күн жыл соңына дейін қалды</small></div>
           <Bar pct={y.pct} label="Жыл прогресі" /><Pct pct={y.pct} />
@@ -106,6 +111,8 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
             {list.length ? goalList(list) : <Empty>Бұл тоқсанға мақсат әлі жоқ.</Empty>}
           </Fold>
         ); })}
+          </div>}
+        </section>
       </div>
     </>
   );

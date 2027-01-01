@@ -68,7 +68,7 @@ await p.screenshot({ path: SHOTS + '/goals-top.png' });
 await p.goto(URL_ + '#/dashboard'); await p.waitForSelector('[data-urgent] >> text=сынақ маңызды мақсат'); await p.waitForSelector('[data-urgent] >> text=ескі сынақ проблема');
 await p.waitForSelector('[data-urgent] >> text=Жылдық мақсат');
 await p.screenshot({ path: SHOTS + '/urgent.png' });
-assert.equal(await p.locator('[data-fold]').count(), 5); assert.match(await p.locator('[data-fold]').last().innerText(), /4-тоқсан мақсаттары\s+\d\d\.\d\d\.2027 – /);
+await p.click('[data-more] > button'); assert.equal(await p.locator('[data-fold]').count(), 5); assert.match(await p.locator('[data-fold]').last().innerText(), /4-тоқсан мақсаттары\s+\d\d\.\d\d\.2027 – /);
 await p.locator('[data-fold]').last().scrollIntoViewIfNeeded(); await p.screenshot({ path: SHOTS + '/fold-phone.png' }); await p.locator('[data-fold] button').first().click(); await p.waitForSelector('[data-goal="сынақ маңызды мақсат"]');
 // ескі апталық/айлық архивтердің саны шектеледі
 await p.evaluate(async () => {
