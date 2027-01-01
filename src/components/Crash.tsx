@@ -1,5 +1,5 @@
 import React from 'react';
-import { exportJSON } from '../lib/backup';
+import { openJSON } from '../lib/backup';
 import { saveFile } from '../lib/export';
 import { todayKZ } from '../lib/dates';
 import { log } from '../lib/log';
@@ -19,7 +19,7 @@ export default class Crash extends React.Component<{ children: React.ReactNode; 
         <p className="muted">Деректеріңіз өшкен жоқ. Басты бетке өтіңіз немесе қосымшаны қайта ашыңыз.</p>
         <div className="flex flex-wrap gap-2">
           <button className="btn primary" onClick={() => { location.hash = '/dashboard'; location.reload(); }}>Басты бетке</button>
-          <button className="btn" onClick={() => void saveFile(`tasbolat-${todayKZ()}.json`, exportJSON(), 'application/json')}>Көшірме жүктеу</button>
+          <button className="btn" onClick={() => void saveFile(`tasbolat-${todayKZ()}.json`, openJSON(), 'application/json')}>Көшірме жүктеу</button>
         </div>
       </div>
     );

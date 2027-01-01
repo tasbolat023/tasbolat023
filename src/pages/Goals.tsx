@@ -13,7 +13,7 @@ import { UP, fits, sunday, weeksIn } from '../lib/goals';
 import GoalBoard, { startOf, withDate } from '../components/GoalBoard';
 import { PriorityBadge, PriorityPick, PrioritySelect, rank } from '../components/Priority';
 import Important from '../components/Important';
-import { Card, Head, Bar, Tabs, Empty, Drawer, DeleteButton, Stepper, useToday } from '../components/ui';
+import { Card, Head, Bar, Tabs, Empty, Drawer, DeleteButton, Stepper, usePage, useToday } from '../components/ui';
 
 type G = Goal & { id: string };
 const LEVEL = { year: 'Жылдық мақсат', quarter: 'Тоқсандық мақсат', month: 'Айлық мақсат', week: 'Апталық мақсат', day: 'Күндік мақсат' } as const;
@@ -112,11 +112,12 @@ export function TaskList({ tasks, goalId, defaultDue = '', showGoal, noAdd }: { 
     store.put('task', store.newId('task'), { title: title.trim(), due, done: false, goalId: goalId ?? (link || null) });
     setTitle('');
   };
-  const sorted = [...tasks].sort((a, b) => Number(a.done) - Number(b.done) || rank(a.priority) - rank(b.priority) || (a.due || '9').localeCompare(b.due || '9'));
+  const sorted = [...tasks].sort((a, b) => Number(a.done) - Number(b.done) || (a.done ? (b.doneAt || b.due).localeCompare(a.doneAt || a.due) : 0) || rank(a.priority) - rank(b.priority) || (a.due || '9').localeCompare(b.due || '9'));
+  const [shown, rest] = usePage(sorted, 20);
   return (
     <div className="flex flex-col gap-1">
-      {sorted.map((t) => (
-        <div key={t.id} className="row">
+      {shown.map((t) => (
+        <div key={t.id} className="row" data-task>
           <input type="checkbox" className="h-5 w-5 shrink-0" aria-label={t.title} checked={t.done} onChange={() => store.patch('task', t.id, { done: !t.done, auto: '' })} />
           <span className="min-w-0 flex-1">
             <textarea rows={1} ref={fit} onInput={(e) => fit(e.currentTarget)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} className={`block w-full resize-none overflow-hidden bg-transparent [overflow-wrap:anywhere] ${t.done ? 'text-mute line-through' : ''}`} aria-label="Тапсырма атауы" defaultValue={t.title} key={t.title} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== t.title) store.patch('task', t.id, { title: v }); }} />
@@ -132,6 +133,7 @@ export function TaskList({ tasks, goalId, defaultDue = '', showGoal, noAdd }: { 
           <DeleteButton label="" onDelete={() => store.remove(t.id)} />
         </div>
       ))}
+      {rest}
       {!sorted.length && <Empty>Тапсырма жоқ.</Empty>}
       {!noAdd && <form onSubmit={add} className="mt-1 flex flex-wrap gap-2">
         <input id="task-title" className="input min-w-0 flex-[2_1_12rem]" placeholder="Жаңа тапсырма…" aria-label="Жаңа тапсырма" value={title} onChange={(e) => setTitle(e.target.value)} />

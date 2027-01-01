@@ -52,7 +52,7 @@ async function reload() {
     const r = db!.transaction(TABLE).objectStore(TABLE).getAll();
     r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
   });
-  map.clear();
+  writes++; map.clear();
   for (const row of rows) { const rec = normalize(row); if (rec) map.set(rec.id, rec); }
   emit();
 }
@@ -67,10 +67,15 @@ function persist(recs: Rec[], clear = false) {
     tx.onabort = tx.onerror = () => { lastError = 'Сақтау қатесі: жад толған болуы мүмкін. JSON көшірме жасаңыз.'; emit(); };
   } catch { lastError = 'Сақтау қатесі. Бетті жаңартып көріңіз.'; }
 }
+let writes = 0;
+export const writeCount = () => writes;
 function write(recs: Rec[]) {
+  if (recs.length) writes++;
   recs.forEach((r) => map.set(r.id, r));
   persist(recs); emit();
 }
+// өзгеріс сервердегі қай нұсқадан басталғаны: екі құрылғының өзгерісін өріс-өріс біріктіруге керек
+const baseOf = (id: string) => { const r = map.get(id); return !r || r.kind === 'bodyphoto' || r.kind === 'mealphoto' || r.kind === 'lifephoto' ? {} : r.dirty ? (r.base ? { base: r.base } : {}) : r.data ? { base: r.data } : {}; };
 const stamp = (id: string) => Math.max(Date.now(), (map.get(id)?.updatedAt ?? 0) + 1);
 
 export const newId = (kind: Kind) => `${kind}:${crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)}`;
@@ -85,13 +90,13 @@ export function put<K extends Kind>(kind: K, id: string, data: DataMap[K]) {
     const was = old.data as DataMap['task'], next = data as DataMap['task'];
     data = { ...next, doneAt: next.done ? (was.done ? was.doneAt ?? '' : todayKZ()) : '' } as DataMap[K];
   }
-  write([{ id, kind, data, deleted: false, updatedAt: stamp(id), dirty: true }]);
+  write([{ id, kind, data, deleted: false, updatedAt: stamp(id), dirty: true, ...baseOf(id) }]);
   writeListeners.forEach((l) => l());
 }
 // көп жазбаны бір рет жазады (импорт)
 export function putMany<K extends Kind>(kind: K, rows: [string, DataMap[K]][]) {
   if (!rows.length) return;
-  write(rows.map(([id, data]) => ({ id, kind, data, deleted: false, updatedAt: stamp(id), dirty: true })));
+  write(rows.map(([id, data]) => ({ id, kind, data, deleted: false, updatedAt: stamp(id), dirty: true, ...baseOf(id) })));
   writeListeners.forEach((l) => l());
 }
 export function patch<K extends Kind>(kind: K, id: string, part: Partial<DataMap[K]>) {
@@ -136,7 +141,8 @@ export const snapshotList = () => new Promise<SnapshotInfo[]>((ok, fail) => {
 });
 export const getSnapshot = async (name: string) => (db ? ((await request('readonly', (s) => s.get(name))) as Snapshot | undefined) : undefined);
 // күндік 30, апталық 8, айлық 12 көшірме қалады; «соңғы көшірме» ешқашан өшпейді
-const KEEP: [RegExp, number][] = [[/^\d{4}-/, 30], [/^архив апта /, 8], [/^архив ай /, 12]];
+// жаңарту не импорт алдындағы көшірмелер күндіктің орнын алмайды: оларға бөлек 10 орын
+const KEEP: [RegExp, number][] = [[/^\d{4}-\d\d-\d\d$/, 30], [/^\d{4}-\d\d-\d\d ./, 10], [/^архив апта /, 8], [/^архив ай /, 12]];
 export async function saveSnapshot(snap: Snapshot, overwrite = false) {
   if (!db) return;
   const names = (await request('readonly', (s) => s.getAllKeys())) as string[];

@@ -97,3 +97,19 @@ export function useToday() {
   }, []);
   return t;
 }
+
+// Ұзын тізім бөліп көрсетіледі: мың жазбада да бет бірден ашылады
+export function usePage<T>(list: T[], size = 20, key: unknown = '') {
+  const [n, setN] = useState(size), last = useRef(key);
+  if (last.current !== key) { last.current = key; if (n !== size) setN(size); }
+  return [list.slice(0, n), list.length > n ? <button type="button" className="btn justify-center" data-more-list onClick={() => setN(n + size)}>Тағы көрсету ({list.length - n})</button> : null] as const;
+}
+
+// Екі деңгейлі қойынды: жоғарыда топтар, астында сол топтың беттері. Сілтемелер бұрынғыдай қалады
+export function GroupTabs({ value, onChange, groups }: { value: string; onChange: (v: string) => void; groups: [string, [string, string][]][] }) {
+  const at = Math.max(0, groups.findIndex((g) => g[1].some((t) => t[0] === value))), sub = groups[at][1];
+  return <div className="flex flex-col gap-2" data-group={groups[at][0]}>
+    <div className="flex gap-1 rounded-xl bg-line p-1">{groups.map(([name, l], i) => <button key={name} aria-pressed={at === i} onClick={() => onChange(l[0][0])} className={`min-w-0 flex-auto whitespace-nowrap rounded-lg px-1.5 py-1.5 text-[13px] font-semibold sm:px-3 sm:text-sm ${at === i ? 'bg-card text-accent' : 'text-mute'}`}>{name}</button>)}</div>
+    {sub.length > 1 && <div className="flex max-w-full gap-1.5 overflow-x-auto">{sub.map(([k, l]) => <button key={k} aria-pressed={value === k} onClick={() => onChange(k)} className={`min-h-[34px] whitespace-nowrap rounded-full border px-3 text-sm font-semibold ${value === k ? 'border-accent bg-accent-soft text-accent' : 'border-line text-mute'}`}>{l}</button>)}</div>}
+  </div>;
+}

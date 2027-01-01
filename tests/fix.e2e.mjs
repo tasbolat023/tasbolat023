@@ -114,6 +114,6 @@ const t0 = await today(); await p.locator(`[data-today="${t0[0]}"]`).evaluate((e
 { const a = await p.locator(`[data-today="${t0[0]}"]`).boundingBox(), b = await p.locator(`[data-today="${t0[1]}"]`).boundingBox(), cdp = await p.context().newCDPSession(p), at = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const x = a.x + 14, y = a.y + 14; await at('touchStart', x, y); await p.waitForTimeout(350); for (let i = 1; i <= 8; i++) { await at('touchMove', x, y + ((b.y + b.height - 5 - y) * i) / 8); await p.waitForTimeout(30); } await p.screenshot({ path: SHOTS + '/today-drag.png' }); await at('touchEnd'); await p.waitForTimeout(300); }
 assert.deepEqual(await today(), [t0[1], t0[0], t0[2]]);
-await p.selectOption(`[data-today="${t0[2]}"] select`, 'do'); await p.waitForTimeout(400); await p.reload(); await p.waitForSelector('[data-today]'); assert.deepEqual(await today(), [t0[2], t0[1], t0[0]]);
+await p.click(`[data-today="${t0[2]}"] [aria-label^="Толығырақ"]`); await p.selectOption(`[data-today="${t0[2]}"] select`, 'do'); await p.waitForTimeout(400); await p.reload(); await p.waitForSelector('[data-today]'); assert.deepEqual(await today(), [t0[2], t0[1], t0[0]]);
 await p.waitForSelector(`[data-urgent-item="${t0[2]}"]`); await p.locator(`[data-today="${t0[2]}"]`).evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 200)); await p.screenshot({ path: SHOTS + '/today.png' });
 console.log('✓ fix'); await browser.close(); server.close();

@@ -4,7 +4,7 @@ import { mergeRemote } from './merge';
 import { DEFAULTS, normalize, type Rec } from './types';
 import { todayKZ } from './dates';
 import { snapJSON } from './backup';
-import { versions, keepVersions, clearVersions } from './versions';
+import { addClash, versions, keepVersions, clearVersions } from './versions';
 import { log } from './log';
 import * as vault from '../body/vault';
 
@@ -101,22 +101,32 @@ export async function syncNow(): Promise<void> {
     const kinds = SHAPE, since = meta.cursor;
     if ((meta as any).kinds !== kinds) meta.cursor = 0;
     // 1) алу (қабаттасып алу қауіпсіз: біріктіру қайталанса да нәтиже өзгермейді)
-    let cursor = Math.max(0, meta.cursor - 50);
+    // Бұрын синхрондалған құрылғы алдымен тізімді ғана сұрайды, мазмұны тек керек жолға (реттік нөмірімен) жүктеледі: фото қайта-қайта түспейді.
+    // Осы сәтте өзгеріп кеткен жол жаңа нөмір алады да, келесі синхрондауда келеді
+    let cursor = Math.max(0, meta.cursor - 50); const quick = meta.cursor > 0, FULL = 'id,kind,data,deleted,updated_at,seq';
     for (;;) {
-      const { data, error } = await client.from('records').select('id,kind,data,deleted,updated_at,seq').neq('kind', 'bodyphoto').gt('seq', cursor).order('seq').limit(500);
-      if (error) throw error;
+      const start = cursor, page = (cols: string) => client!.from('records').select(cols).neq('kind', 'bodyphoto').gt('seq', start).order('seq').limit(500);
+      const first = await page(quick ? 'id,kind,updated_at,seq' : FULL); if (first.error) throw first.error;
+      const heads = first.data as any[]; let rows = heads;
+      if (quick) {
+        const need = heads.filter((h) => { const r = store.rawRecord(h.id), at = Number(h.updated_at); return !r || r.updatedAt < at || (r.dirty && r.updatedAt !== at && Number(h.seq) > since); }).map((h) => Number(h.seq));
+        rows = [];
+        if (need.length > 60) { const all = await page(FULL); if (all.error) throw all.error; rows = all.data as any[]; }
+        else for (let i = 0; i < need.length; i += 15) { const part = need.slice(i, i + 15), got = await client.from('records').select(FULL).in('seq', part); if (got.error) throw got.error; rows.push(...(got.data as any[]).filter((r) => part.includes(Number(r.seq)))); }
+      }
       const take: Rec[] = [], lost: Rec[] = [];
-      for (const row of data) {
-        cursor = Math.max(cursor, Number(row.seq));
+      for (const row of rows) {
+        if (row.kind === 'bodyphoto') continue;
         const remote = normalize({ id: row.id, kind: row.kind, data: row.data, deleted: row.deleted, updatedAt: Number(row.updated_at), dirty: false });
         if (!remote) continue;
         const m = mergeRemote(store.rawRecord(remote.id), remote, Number(row.seq) > since);
         if (m.take) take.push(m.take);
         if (m.conflict) lost.push(m.conflict);
       }
-      keepVersions(lost);
+      for (const h of heads) cursor = Math.max(cursor, Number(h.seq));
+      keepVersions(lost); addClash(lost.length);
       store.writeRaw(take);
-      if (data.length < 500) break;
+      if (heads.length < 500) break;
     }
     // дене фотолары ауыр: алдымен тізімі ғана оқылады, сосын жетіспейтіні аздап алынады
     const from = (meta as any).kinds !== kinds ? 0 : Math.max(0, (Number((meta as any).pics) || 0) - 50); let pics = from, locked = 0;
@@ -152,7 +162,7 @@ export async function syncNow(): Promise<void> {
         { onConflict: 'user_id,id' });
       if (error) throw error;
       // жіберу кезінде қайта өзгерген жазба "жіберілмеген" болып қалады
-      store.writeRaw(batch.filter((r) => store.rawRecord(r.id)?.updatedAt === r.updatedAt).map((r) => ({ ...r, dirty: false })));
+      store.writeRaw(batch.flatMap((r): Rec[] => { const now = store.rawRecord(r.id); return !now ? [] : now.updatedAt === r.updatedAt ? [{ ...r, dirty: false, base: undefined }] : now.dirty && r.data && !r.deleted && !/photo$/.test(r.kind) ? [{ ...now, base: r.data }] : []; }));
     }
     const last = Date.now();
     keep(META, { owner: uid, cursor, last, kinds, pics });

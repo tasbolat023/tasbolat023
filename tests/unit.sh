@@ -13,4 +13,5 @@ npx esbuild tests/food.test.ts --bundle --platform=node --format=esm --log-level
 npx esbuild tests/self.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/self.test.mjs
 npx esbuild tests/amount.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/amount.test.mjs
 npx esbuild tests/body.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/body.test.mjs
-node --test --test-force-exit .tmp/body.test.mjs .tmp/self.test.mjs .tmp/amount.test.mjs .tmp/food.test.mjs .tmp/lifecal.test.mjs .tmp/plan.test.mjs .tmp/life.test.mjs .tmp/track.test.mjs .tmp/money.test.mjs .tmp/unit.test.mjs .tmp/split.test.mjs .tmp/habits.test.mjs tests/rls.test.mjs
+npx esbuild tests/merge.test.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.tmp/merge.test.mjs
+node --test --test-force-exit .tmp/merge.test.mjs .tmp/body.test.mjs .tmp/self.test.mjs .tmp/amount.test.mjs .tmp/food.test.mjs .tmp/lifecal.test.mjs .tmp/plan.test.mjs .tmp/life.test.mjs .tmp/track.test.mjs .tmp/money.test.mjs .tmp/unit.test.mjs .tmp/split.test.mjs .tmp/habits.test.mjs tests/rls.test.mjs

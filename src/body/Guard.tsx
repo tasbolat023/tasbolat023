@@ -45,6 +45,6 @@ export function Guard() {
         <label className="flex min-h-[36px] items-center gap-2 text-sm font-semibold"><input type="checkbox" className="h-5 w-5" id="vault-wrote" checked={wrote} onChange={(e) => setWrote(e.target.checked)} />Қағазға жазып алдым</label>
         {err && <p role="alert" className="text-sm font-semibold text-bad">{err}</p>}<div className="flex gap-2"><button className="btn primary" disabled={busy}>{busy ? 'Күтіңіз…' : state === 'on' ? 'Ауыстыру' : 'Шифрлауды қосу'}</button><button type="button" className="btn" onClick={close}>Бас тарту</button></div></form>
         : <button className={`btn self-start ${state === 'off' ? 'primary' : ''}`} onClick={() => { setForm(true); setMsg(''); }}>{state === 'on' ? 'Құпиясөзді ауыстыру' : 'Шифрлауды қосу'}</button>)}
-      <p className="text-xs text-mute">Құрылғының өзінде фотолар ашық тұрады, оны айфонның құлып коды қорғайды. Экспорт файлына да фото кіреді: шифрланған түрін жүктеңіз.</p></div></Card>
+      <p className="text-xs text-mute">Құрылғының өзінде фотолар ашық тұрады, оны айфонның құлып коды қорғайды. Шифрланған көшірме файлына фото кіреді, шифрсыз файлға кірмейді.</p></div></Card>
   );
 }

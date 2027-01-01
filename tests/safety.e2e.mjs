@@ -24,7 +24,7 @@ const mock = async (route) => {
   if (u.pathname.includes('/auth/v1/token')) return json({ access_token: jwt, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user });
   if (u.pathname.includes('/auth/v1/')) return json(user);
   if (u.pathname.endsWith('/records_history')) return json([...hist].reverse().slice(0, 100));
-  if (req.method() === 'GET') { const gt = Number((u.searchParams.get('seq') || 'gt.0').slice(3)); return json([...db.values()].filter((r) => r.seq > gt).sort((a, b) => a.seq - b.seq)); }
+  if (req.method() === 'GET') { const sq = u.searchParams.get('seq') || 'gt.0', one = sq.startsWith('in.') && sq.match(/\d+/g).map(Number), gt = Number(sq.slice(3)); return json([...db.values()].filter((r) => (one ? one.includes(r.seq) : r.seq > gt)).sort((a, b) => a.seq - b.seq)); }
   for (const row of [].concat(req.postDataJSON())) {
     const old = db.get(row.id);
     if (old && row.updated_at < old.updated_at) continue;

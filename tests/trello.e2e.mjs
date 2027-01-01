@@ -37,7 +37,7 @@ const drag = async (from, to) => {
 await page.goto(URL_); await page.waitForSelector('h1');
 await page.evaluate(() => (location.hash = '/settings'));
 assert.equal(await page.locator('text=TRELLO | Менің жұмыс кеңістігім').count(), 0);
-assert.equal(await page.locator('nav >> text=Стратегия').count() + await page.locator('nav >> text=Доска контроля').count(), 0);
+assert.equal(await page.locator('nav >> text=Доска контроля').count(), 0);
 await page.evaluate(() => (location.hash = '/settings/trello'));
 await upload();
 assert.match(await page.innerText('main'), /тізім 4\/4, карточка 4\/4/);

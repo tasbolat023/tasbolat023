@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { useList, remove } from '../lib/store';
 import { parse, addMonths, longDate, shortDate, isDate } from '../lib/dates';
 import { ALG_FIELDS, type Algorithm } from '../lib/types';
-import { Card, Head, Stat, Stepper, Tabs, Empty, Drawer, DeleteButton, useToday } from '../components/ui';
+import { Card, Head, Stat, Stepper, GroupTabs, Empty, Drawer, DeleteButton, useToday, usePage } from '../components/ui';
 import { Month } from '../components/Calendar';
 import { AlgorithmForm, hasDraft } from '../components/AlgorithmForm';
 import { range, spanLabel } from '../reflect/stats';
@@ -19,19 +19,20 @@ import { asText } from '../kaizen/results';
 
 type Go = (p: string) => void;
 const span = (s: 'month', a: string): [string, string] => range(s, a);
-const TABS: [string, string][] = [['home', 'Басты'], ['self', 'Жаңа мен 2.0'], ['results', 'Нәтижелер'], ['board', 'Доска'], ['problems', 'Проблемалар'], ['improve', 'Оптимизация'], ['library', 'Алгоритмдер'], ['stats', 'Аналитика']];
+const GROUPS: [string, [string, string][]][] = [['Бүгін', [['home', 'Бүгін']]], ['Проблемалар', [['problems', 'Тізім'], ['improve', 'Оптимизация'], ['board', 'Доска']]], ['Алгоритмдер', [['library', 'Алгоритмдер']]], ['Қорытынды', [['results', 'Нәтижелер'], ['stats', 'График']]]];
+const TABS = GROUPS.flatMap((g) => g[1]);
 
 export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; go: Go }) {
   const today = useToday();
   const tab = TABS.some((t) => t[0] === arg) ? arg! : 'home';
   if (arg === 'choose') return <Choose date={sub && isDate(sub) ? sub : today} go={go} />;
   if (arg === 'improve' && sub && isDate(sub)) return <ImproveSession key={sub} date={sub} go={go} />;
+  if (arg === 'self') return <><Head title="Жаңа мен 2.0" sub="28 күндік бағдарлама" /><SelfPage sub={sub} go={go} /></>;
   return (
     <>
       <Head title="Kaizen Hour" sub="Оқиға → талдау → шешім → алгоритм → тұрақты ресурс" />
-      <Tabs value={tab} onChange={(t) => go(t === 'home' ? 'kaizen' : 'kaizen/' + t)} items={TABS} />
+      <GroupTabs value={tab} onChange={(t) => go(t === 'home' ? 'kaizen' : 'kaizen/' + t)} groups={GROUPS} />
       {tab === 'home' && <Home today={today} go={go} />}
-      {tab === 'self' && <SelfPage sub={sub} go={go} />}
       {tab === 'results' && <Results go={go} />}
       {tab === 'board' && <WorkBoard cardId={sub} go={go} />}
       {tab === 'problems' && <Problems />}
@@ -95,6 +96,7 @@ function Problems() {
   const [q, setQ] = useState(''), [status, setStatus] = useState(''), [cat, setCat] = useState(''), [open, setOpen] = useState<string | null>(null);
   const needle = q.trim().toLowerCase();
   const list = problems.filter((p) => (!status || p.status === status) && (!cat || p.category === cat) && (!needle || [p.title, p.what, p.why, p.root, p.solution, p.prevent].join('\n').toLowerCase().includes(needle))).sort(byPriority);
+  const [shown, rest] = usePage(list, 20, needle + status + cat);
   return (
     <>
       <input type="search" className="input" placeholder="Проблема мен шешім бойынша іздеу" aria-label="Проблема іздеу" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -107,7 +109,8 @@ function Problems() {
         <button className="btn primary shrink-0"><Plus size={16} />Қосу</button>
       </form>
       <p className="muted">Табылды: {list.length}. Өзгерту үшін проблеманың үстін басыңыз.</p>
-      {list.map((p) => <ProblemRow key={p.id} p={p} onOpen={setOpen} />)}
+      {shown.map((p) => <ProblemRow key={p.id} p={p} onOpen={setOpen} />)}
+      {rest}
       {open && <ProblemView id={open} onClose={() => setOpen(null)} />}
     </>
   );

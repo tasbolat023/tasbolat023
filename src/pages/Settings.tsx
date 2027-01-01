@@ -3,8 +3,8 @@ import { Download, Upload, Copy, RefreshCw } from 'lucide-react';
 import * as store from '../lib/store';
 import * as sync from '../lib/sync';
 import PinCard from '../components/PinCard';
-import { exportJSON, parseBackup, importRecords, snapJSON } from '../lib/backup';
-import { DEFAULTS, type Rec } from '../lib/types';
+import { openJSON, withoutOf, parseBackup, importRecords, snapJSON } from '../lib/backup';
+import { DEFAULTS, type Kind, type Rec } from '../lib/types';
 import { todayKZ, isDate } from '../lib/dates';
 import { Card, Head, Tabs, DeleteButton } from '../components/ui';
 import { Safety } from '../components/Safety';
@@ -18,7 +18,7 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
   const term = store.useRec<'settings'>('settings') ?? DEFAULTS.settings;
   const [start, setStart] = useState(term.start), [end, setEnd] = useState(term.end);
   const [msg, setMsg] = useState('');
-  const [incoming, setIncoming] = useState<Rec[] | null>(null);
+  const [incoming, setIncoming] = useState<Rec[] | null>(null), [absent, setAbsent] = useState<Kind[]>([]);
   const [lockedFile, setLockedFile] = useState(''), [filePass, setFilePass] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const cfg = sync.getConfig();
@@ -33,13 +33,13 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
       try {
         const d = await claude.use('downloads');
         if (!d) return setMsg('Бұл жерде файл сақталмайды. «Көшіру» батырмасын пайдаланыңыз.');
-        await d.save({ filename: `tasbolat-${todayKZ()}.json`, data: exportJSON() });
+        await d.save({ filename: `tasbolat-${todayKZ()}.json`, data: openJSON() });
         setStatus({ downloaded: Date.now() });
         return setMsg('Көшірме сақталды.');
       } catch { return setMsg('Файл сақталмады. «Көшіру» батырмасын пайдаланыңыз.'); }
     }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([exportJSON()], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([openJSON()], { type: 'application/json' }));
     a.download = `tasbolat-${todayKZ()}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
@@ -53,12 +53,12 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
     if (isEncrypted(text)) { setIncoming(null); setLockedFile(text); return setMsg('Файл шифрланған. Құпиясөзін жазыңыз.'); }
     open(text);
   };
-  const open = (text: string) => { try { setIncoming(parseBackup(text)); setLockedFile(''); setMsg(''); } catch { setIncoming(null); setMsg('Файл TASBOLAT көшірмесі емес немесе бүлінген. Ештеңе өзгерген жоқ.'); } };
+  const open = (text: string) => { try { setIncoming(parseBackup(text)); setAbsent(withoutOf(text)); setLockedFile(''); setMsg(''); } catch { setIncoming(null); setMsg('Файл TASBOLAT көшірмесі емес немесе бүлінген. Ештеңе өзгерген жоқ.'); } };
   const unlockFile = async (e: React.FormEvent) => { e.preventDefault(); try { open(await decrypt(lockedFile, filePass)); setFilePass(''); } catch { setMsg('Құпиясөз қате немесе файл бүлінген.'); } };
   const run = async (mode: 'merge' | 'replace') => {
     // импорт алдында қазіргі күйдің көшірмесі
     await store.saveSnapshot({ name: `${todayKZ()} импорт алдында`, json: snapJSON(), count }, true).catch(() => {});
-    const n = importRecords(incoming!, mode); setIncoming(null); setMsg(`Импортталды: ${n} жазба.`); };
+    const n = importRecords(incoming!, mode, absent); setIncoming(null); setMsg(`Импортталды: ${n} жазба.`); };
   const saveCfg = (e: React.FormEvent) => {
     e.preventDefault();
     const u = url.trim().replace(/\/+$/, ''), k = key.trim();
@@ -71,8 +71,6 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
     <>
       <Head title="Баптаулар" sub={`Бұл құрылғыда ${count} жазба сақталған`} />
       <Card title="Көрініс"><Tabs value={theme} onChange={setTheme} items={[['light', 'Ашық'], ['dark', 'Қараңғы']]} /></Card>
-      <Card title="Стратегия"><p className="muted">Миссия, А және Б нүктесі, 5 жылдық мақсаттар: доска мен карта.</p><button type="button" className="btn primary self-start" onClick={() => go('strategy')}>Стратегияны ашу</button></Card>
-      <Card title="Өмір күнтізбесі"><p className="muted">Менің, әкемнің және анамның өмірі, болашақтағы мен.</p><button type="button" className="btn primary self-start" onClick={() => go('settings/life')}>Өмір күнтізбесін ашу</button></Card>
       <PinCard email={s.email} />
       <Card title="Құқықтар мерзімі">
         <button type="button" className="btn primary self-start" onClick={() => go('settings/license')}>Күнтізбені ашу</button>
@@ -84,10 +82,11 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
       </Card>
       <BackupCard />
       <HistoryCard />
-      <Card title="Резервтік көшірме">
+      <Card title="Файлдан қайтару және шифрсыз файл">
+        <p className="muted">Сақтауға жоғарыдағы шифрланған файлды алыңыз. Шифрсыз файлды кез келген адам оқи алады, сондықтан оған дене фотолары кірмейді.</p>
         <div className="flex flex-wrap gap-2">
-          <button className="btn primary" onClick={download}><Download size={16} />JSON экспорттау</button>
-          <button className="btn" onClick={() => navigator.clipboard.writeText(exportJSON()).then(() => setMsg('JSON көшірілді.'), () => setMsg('Көшіру мүмкін болмады.'))}><Copy size={16} />Көшіру</button>
+          <button className="btn" onClick={download}><Download size={16} />Шифрсыз файл (JSON)</button>
+          <button className="btn" onClick={() => navigator.clipboard.writeText(openJSON()).then(() => setMsg('JSON көшірілді.'), () => setMsg('Көшіру мүмкін болмады.'))}><Copy size={16} />Көшіру</button>
           <button className="btn" onClick={() => file.current?.click()}><Upload size={16} />Импорттау</button>
           <input id="import" ref={file} type="file" accept=".json,application/json" hidden onChange={pick} />
         </div>

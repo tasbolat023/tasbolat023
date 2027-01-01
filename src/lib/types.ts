@@ -120,7 +120,7 @@ export interface NMed { title: string; aim: string; min: number; text: string }
 export interface NCheck { run: string; date: string; was: string; evening: string }
 export interface DataMap { bodykey: BodyKey; body: Body; bodyphoto: BodyPhoto; bodyset: BodySet; nprog: NProg; nday: NDay; npattern: NPattern; nlog: NLog; nsess: NSess; nmed: NMed; ncheck: NCheck; meal: Meal; mealphoto: MealPhoto; lifeprof: LifeProf; lifeset: LifeSet; lifeevent: LifeEvent; lifegoal: LifeGoal; lifeitem: LifeItem; lifephoto: LifePhoto; sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
-export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean }
+export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean; base?: unknown } // base: соңғы синхрондалған мазмұны, тек жіберілмеген жазбада тұрады
 
 export const DEFAULTS: DataMap = {
   nprog: { start: '', end: '', fields: {}, me: {}, links: {} },
@@ -197,7 +197,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 export function normalize(raw: any): Rec | null {
   if (!isObj(raw) || typeof raw.id !== 'string' || !(String(raw.kind) in DEFAULTS)) return null;
   const kind = raw.kind as Kind;
-  const base = { id: raw.id, kind, updatedAt: Number(raw.updatedAt) || 0, dirty: !!raw.dirty };
+  const base = { id: raw.id, kind, updatedAt: Number(raw.updatedAt) || 0, dirty: !!raw.dirty, ...(raw.dirty && isObj(raw.base) ? { base: raw.base } : {}) };
   // өшірілген жазбаның мазмұны себетте сақталады
   if (raw.deleted && !isObj(raw.data)) return { ...base, deleted: true, data: null };
   if (!isObj(raw.data)) return null;

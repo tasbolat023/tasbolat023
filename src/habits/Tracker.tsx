@@ -241,11 +241,14 @@ export function EveningHabits({ date }: { date: string }) {
 
 export function TodayHabits({ go }: { go: () => void }) {
   const { items, by, amt } = useTracker(), today = useToday(), [sel, setSel] = useState('');
-  const active = items.filter((x) => !x.archived), done = active.filter((x) => by.get(x.id)?.get(today) === 'done').length;
+  // бет ашылғанда белгіленіп қойғаны жиналған; енді белгілегені орнынан жоғалмайды
+  const active = items.filter((x) => !x.archived), [hide, setHide] = useState(() => active.filter((x) => by.get(x.id)?.get(today)).map((x) => x.id)), shown = active.filter((x) => !hide.includes(x.id)), tucked = active.length - shown.length, done = active.filter((x) => by.get(x.id)?.get(today) === 'done').length;
   return (
     <Card title={active.length ? `🔄 Әдеттер · ${done} / ${active.length}` : '🔄 Әдеттер'} action={<button className="text-sm font-semibold text-accent" onClick={go} data-trackercard>Бәрі, анализ →</button>}>
       {!active.length && <Empty>Әдеттерді енгізу үшін «Бәрі, анализ» басыңыз.</Empty>}
-      {active.map((x) => <HabitRow key={x.id} x={x} date={today} by={by} amt={amt} sel={sel} setSel={setSel} />)}
+      {active.length > 0 && !shown.length && <p className="text-sm font-semibold text-ok">Бүгінгі әдеттердің бәрі белгіленді</p>}
+      {shown.map((x) => <HabitRow key={x.id} x={x} date={today} by={by} amt={amt} sel={sel} setSel={setSel} />)}
+      {tucked > 0 && <button type="button" className="self-start text-sm font-semibold text-accent" data-tucked onClick={() => setHide([])}>▾ Белгіленгені ({tucked})</button>}
     </Card>
   );
 }

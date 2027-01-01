@@ -6,7 +6,7 @@ import { BarChart, Bar as RBar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cart
 import * as store from '../lib/store';
 import { DEFAULTS, type Reflect } from '../lib/types';
 import { addDays, addMonths, isDate, longDate, shortDate, weekday, parse, WEEKDAYS, MONTHS } from '../lib/dates';
-import { Card, Head, Stat, Stepper, Tabs, Empty, useToday } from '../components/ui';
+import { Card, Head, Stat, Stepper, Tabs, GroupTabs, Empty, usePage, useToday } from '../components/ui';
 import { Copy } from 'lucide-react';
 import { periodOf, periodLabel, shiftPeriod, type Period as CalPeriod } from '../lib/period';
 import ReflectCalendar from './ReflectCalendar';
@@ -15,7 +15,8 @@ import { useFixes } from '../reflect/fix';
 import { CATEGORIES } from '../reflect/themes';
 import { QUESTIONS, PROBLEMS, written, topicsOf, prepare, between, rank, streak, longest, periodStats, overall, range, spanLabel, goalStep, answers, compare, summarize, claudePrompt, type Day, type Span } from '../reflect/stats';
 
-const TABS: [string, string][] = [['today', 'Бүгін'], ['fix', 'Фиксация'], ['calendar', 'Күнтізбе'], ['archive', 'Архив'], ['week', 'Апта'], ['month', 'Ай'], ['quarter', 'Тоқсан'], ['topics', 'Тақырыптар'], ['stats', 'Аналитика']];
+const GROUPS: [string, [string, string][]][] = [['Бүгін', [['today', 'Бүгін']]], ['Жазбалар', [['calendar', 'Күнтізбе'], ['archive', 'Барлығы'], ['fix', 'Фиксация']]], ['Қорытынды', [['week', 'Апта'], ['month', 'Ай'], ['quarter', 'Тоқсан'], ['topics', 'Тақырыптар'], ['stats', 'График']]]];
+const TABS = GROUPS.flatMap((g) => g[1]);
 type Go = (p: string) => void;
 
 export default function ReflectPage({ arg, sub, go }: { arg?: string; sub?: string; go: Go }) {
@@ -28,7 +29,7 @@ export default function ReflectPage({ arg, sub, go }: { arg?: string; sub?: stri
   return (
     <>
       <Head title="Рефлексия" sub="Сіз тек жазасыз, қалғанын қосымша реттейді" />
-      <Tabs value={tab} onChange={(t) => go(t === 'today' ? 'reflect' : 'reflect/' + t)} items={TABS} />
+      <GroupTabs value={tab} onChange={(t) => go(t === 'today' ? 'reflect' : 'reflect/' + t)} groups={GROUPS} />
       {tab === 'today' && <Form key={date} date={date} today={today} days={days} go={go} />}
       {tab === 'fix' && <ReflectFix today={today} go={go} />}
       {tab === 'calendar' && <ReflectCalendar days={days} today={today} go={go} />}
@@ -172,6 +173,7 @@ function ArchiveList({ days, today, go }: { days: Day[]; today: string; go: Go }
   const fixes = useFixes();
   const needle = q.trim().toLowerCase();
   const list = [...days].reverse().filter((d) => (!p || (d.date >= p.from && d.date <= p.to)) && (!needle || Object.values(d.fields).join('\n').toLowerCase().includes(needle)));
+  const [shown, rest] = usePage(list, 20, needle + (p ? p.from + p.to : ''));
   const asText = (d: Day) => [`${longDate(d.date)} · ${WEEKDAYS[weekday(d.date)]}`,
     fixes.get(d.date)?.trim() ? `Фиксация дня: ${fixes.get(d.date)!.trim()}` : '',
     ...QUESTIONS.filter(([k]) => d.fields[k]?.trim()).map(([k, t]) => `${t}\n${d.fields[k].trim()}`)].filter(Boolean).join('\n');
@@ -190,12 +192,13 @@ function ArchiveList({ days, today, go }: { days: Day[]; today: string; go: Go }
       {list.length > 0 && <button className="btn primary" onClick={() => void copy(list)}><Copy size={16} />Бәрін көшіру ({list.length})</button>}
       {msg && <p role="status" className="text-center text-sm font-semibold">{msg}</p>}
       {!list.length && <Empty>Жазба жоқ.</Empty>}
-      {list.map((d) => (
+      {shown.map((d) => (
         <div key={d.date} className="flex flex-col gap-1">
           <Entry d={d} go={go} />
           <button className="btn self-end" aria-label={`${longDate(d.date)}: көшіру`} onClick={() => void copy([d])}><Copy size={16} />Көшіру</button>
         </div>
       ))}
+      {rest}
     </>
   );
 }

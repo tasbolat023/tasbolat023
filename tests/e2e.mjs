@@ -127,7 +127,7 @@ await nav(page, 'settings'); assert.equal(await page.locator('button:has-text("�
 assert.equal(await page.locator('aside >> text=Құқықтар күнтізбесі').count(), 0); ok('құқықтар күнтізбесі баптаулар ішінде');
 // 5. Экспорт / импорт
 await nav(page, 'settings');
-const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=JSON экспорттау')]);
+const [dl] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Шифрсыз файл")')]);
 const backup = await dl.path();
 const fresh = await open();
 await nav(fresh.page, 'settings');
@@ -200,7 +200,8 @@ const mock = async (route) => {
   if (req.method() === 'OPTIONS') return reply({});
   if (u.pathname.startsWith('/auth/')) return reply({ access_token: jwt, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: 4e9, user });
   if (req.method() === 'GET') {
-    const r = await as(pg, UID, 'select id,kind,data,deleted,updated_at,seq from records where seq > $1 order by seq limit 500', [u.searchParams.get('seq').slice(3)]);
+    const sq = u.searchParams.get('seq') || 'gt.0', one = sq.startsWith('in.') && sq.match(/\d+/g).map(Number);
+    const r = one ? await as(pg, UID, 'select id,kind,data,deleted,updated_at,seq from records where seq = any($1)', [one]) : await as(pg, UID, 'select id,kind,data,deleted,updated_at,seq from records where seq > $1 order by seq limit 500', [sq.slice(3)]);
     return reply(r.rows.map((x) => ({ ...x, updated_at: Number(x.updated_at), seq: Number(x.seq) })));
   }
   for (const x of req.postDataJSON()) await as(pg, UID, 'insert into records(user_id,id,kind,data,deleted,updated_at) values($1,$2,$3,$4,$5,$6) on conflict(user_id,id) do update set kind=excluded.kind,data=excluded.data,deleted=excluded.deleted,updated_at=excluded.updated_at', [x.user_id, x.id, x.kind, x.data && JSON.stringify(x.data), x.deleted, x.updated_at]);

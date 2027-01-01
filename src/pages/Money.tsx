@@ -26,7 +26,7 @@ function useMoney() {
   return { list, accounts: useMemo(() => [...accounts].sort((a, b) => a.name.localeCompare(b.name)), [accounts]) };
 }
 
-function TxForm({ tx, onDone }: { tx?: M; onDone: () => void }) {
+export function TxForm({ tx, onDone, onSaved }: { tx?: M; onDone: () => void; onSaved?: () => void }) {
   const { list, accounts } = useMoney();
   const today = useToday();
   const last = useMemo(() => [...list].sort((a, b) => b.created - a.created)[0], [list]);
@@ -58,7 +58,7 @@ function TxForm({ tx, onDone }: { tx?: M; onDone: () => void }) {
     const base = { ...DEFAULTS.money, ...old, date, type, account: from, toAccount: type === 'transfer' ? toAccount : '', note: note.trim() }, now = Date.now();
     if (sp) store.putMany('money', sp.rows.map((r, i) => [i === 0 && tx ? tx.id : store.newId('money'), { ...base, ...(i > 0 && { source: '' }), created: (tx?.created || now) + i, amount: r.amount, category: r.category }]));
     else store.put('money', tx?.id ?? store.newId('money'), { ...base, created: tx?.created || now, amount: value, category: type === 'transfer' ? '' : category });
-    onDone();
+    (onSaved ?? onDone)();
   };
   const accSelect = (label: string, value: string, set: (v: string) => void) => (
     <label className="lbl">{label}<select className="input" aria-label={label} value={value} onChange={(e) => set(e.target.value)}>

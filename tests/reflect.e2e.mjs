@@ -23,7 +23,7 @@ const dlg = page.locator('[role=dialog]');
 const close = async () => { await page.click('[role=dialog] [aria-label="Жабу"]'); await dlg.waitFor({ state: 'detached' }); };
 const add = async (button, field, value) => { if (!(await page.locator(`[aria-label="${field}"]`).count())) await page.click(`button:has-text("${button}") >> nth=0`); await page.fill(`[aria-label="${field}"]`, value); await page.press(`[aria-label="${field}"]`, 'Enter'); };
 
-await page.goto(URL_); await page.click('nav[aria-label="Мәзір"] >> text=Рефлексия'); await page.waitForSelector('#q8');
+await page.goto(URL_); await page.click('nav[aria-label="Мәзір"] >> text=Тағы'); await page.click('.safe-menu >> text=Рефлексия'); await page.waitForSelector('#q8');
 assert.equal(await page.locator('textarea[id^=q]').count(), 8); assert.match(await page.locator('[data-panel]').innerText(), /Жоқ/); ok('8 сұрақ, бүгін жазылмаған');
 await page.fill('#q1', 'Жұмыстағы адамдармен қарым-қатынас энергиямды алды');
 await page.fill('#q2', 'Кітап оқыдым'); await page.reload();

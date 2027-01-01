@@ -43,7 +43,7 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
   const mGoals = goals.filter((g) => g.level === 'month' && g.year === planYear && g.month === month);
   const pct = (list: typeof goals) => { const v = average(list.map((g) => progressOf(g, goals, tasks))); return v === null ? '—' : v + '%'; };
   const open = tasks.filter((t) => !t.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
-  const now = open.filter((t) => t.due && t.due <= today), later = open.filter((t) => !t.due || t.due > today).slice(0, Math.max(0, 6 - now.length));
+  const now = open.filter((t) => t.due && t.due <= today), later = open.filter((t) => !t.due || t.due > today).slice(0, Math.max(0, 3 - now.length));
   const oldDay = goals.filter((g) => g.level === 'day' && g.status !== 'done' && g.deadline && g.deadline <= today);
   const action = (t: (typeof tasks)[number]) => (
     <label key={t.id} className="row">
@@ -76,9 +76,6 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
       <Head title={longDate(today)} sub={`${WEEKDAYS[weekday(today)]} · жылдың ${y.passed}-күні`} />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="grid md:col-span-2 empty:hidden"><EveningButton go={go} /></div>
-        <div className="md:col-span-2 empty:hidden"><DashSelf go={go} /></div>
-        <div className="md:col-span-2"><DashFood go={go} /></div>
-        {stale && <button className="row justify-between gap-3 text-left text-sm font-semibold text-bad md:col-span-2" data-backup-warn onClick={() => go('settings')}><span>Көшірме файлы 7 күннен бері алынбады.</span><span className="shrink-0 text-accent">Алу →</span></button>}
         <Urgent go={go} />
         <div className="md:col-span-2">
           <Card title="Бүгін" action={more('goals/tasks')}>
@@ -88,6 +85,9 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
           </Card>
         </div>
         <div className="md:col-span-2"><TodayHabits go={() => go('habits')} /></div>
+        <div className="md:col-span-2 empty:hidden"><DashSelf go={go} /></div>
+        <div className="md:col-span-2"><DashFood go={go} /></div>
+        {stale && <button className="row justify-between gap-3 text-left text-sm font-semibold text-bad md:col-span-2" data-backup-warn onClick={() => go('settings')}><span>Көшірме файлы 7 күннен бері алынбады.</span><span className="shrink-0 text-accent">Алу →</span></button>}
         <section className="md:col-span-2" data-more>
           <button className="card w-full !flex-row items-center gap-2 text-left font-semibold" aria-expanded={all} onClick={() => setAll(!all)}><span className="text-accent">{all ? '▾' : '▸'}</span><span className="min-w-0 flex-1">Мақсаттар мен жыл<span className="block text-xs font-normal text-mute">Жыл соңына {y.left} күн қалды</span></span><span className="tabular-nums text-mute">{pct(yearGoals)}</span></button>
           {all && <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">

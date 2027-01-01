@@ -8,7 +8,7 @@ import { Card } from './ui';
 
 const KIND = { year: 'Жылдық мақсат', quarter: 'Тоқсандық мақсат', month: 'Айлық мақсат', week: 'Апталық мақсат', day: 'Күндік мақсат' } as const;
 type Item = { id: string; type: 'goal' | 'task' | 'problem'; title: string; sub: string; due: string; to: string; top: number };
-const SHOWN = 5;
+const SHOWN = 3;
 
 // мақсат өшсе, астындағылары байланыссыз қалады; «Қайтару» байланысты да қалпына келтіреді
 function removeItem(x: Item): () => void {

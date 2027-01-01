@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import * as store from '../lib/store';
-import { restoreSnapshot } from '../lib/backup';
-import { versions, clearVersions } from '../lib/versions';
+import { isPhotos, restoreSnapshot } from '../lib/backup';
+import { versions, clearVersions, seenClash } from '../lib/versions';
 import type { Rec } from '../lib/types';
 import { Card, Empty, DeleteButton } from './ui';
 import { restoreCard } from '../trello/actions';
@@ -19,7 +19,7 @@ export function Safety() {
   const [, refresh] = useState(0);
   const [msg, setMsg] = useState('');
   const load = () => store.snapshotList().then((l) => setSnaps(l.sort((a, b) => (b.at ?? 0) - (a.at ?? 0))), () => {});
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); seenClash(); }, []);
   const trash = store.allRecords().filter((r) => r.deleted && r.data && r.kind !== 'check' && r.kind !== 'edge' && r.kind !== 'qcost' && r.kind !== 'mver').sort((a, b) => b.updatedAt - a.updatedAt);
   const old = versions();
   return (
@@ -36,7 +36,7 @@ export function Safety() {
         </div>
       </Card>
       <Card title="Авто-көшірмелер">
-        <p className="muted">Өзгеріс болса әр 5 минут сайын, оған қоса күндік, апталық, айлық көшірме жасалады. Күндіктің соңғы 30-ы, апталықтың 8-і, айлықтың 12-сі қалады. Дене фотолары орын алмауы үшін бір бөлек көшірмеде тұрады. Бәрі осы құрылғыда, сондықтан файлды бөлек сақтауды алмастырмайды.</p>
+        <p className="muted">Өзгеріс болса әр 5 минут сайын, оған қоса күндік, апталық, айлық көшірме жасалады. Күндіктің соңғы 30-ы, апталықтың 8-і, айлықтың 12-сі қалады. Фотолар орын алмауы үшін бөлек көшірмеде тұрады. Бәрі осы құрылғыда, сондықтан файлды бөлек сақтауды алмастырмайды.</p>
         {!snaps.length && <Empty>Әзірге көшірме жоқ.</Empty>}
         {snaps.map((s) => (
           <div key={s.name} className="row justify-between bg-soft">
@@ -48,7 +48,7 @@ export function Safety() {
       </Card>
       {old.length > 0 && (
         <Card title={`Сақталған нұсқалар (${old.length})`}>
-          <p className="muted">Қақтығыс кезінде орны басылған нұсқалар.</p>
+          <p className="muted">Бір жолды екі құрылғыда әртүрлі жазғанда не себеттегі жазбаны ауыстырғанда қалған бұрынғы нұсқалар.</p>
           {old.map((v, i) => (
             <div key={i} className="row justify-between bg-soft">
               <span className="min-w-0 truncate text-sm">{label(v.rec)}</span>

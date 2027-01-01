@@ -3,8 +3,15 @@ import { normalize, type Kind, type Rec } from './types';
 import { todayKZ } from './dates';
 
 // дене фотолары авто-көшірмелердің әрқайсысында қайталанбайды: олардың бір бөлек көшірмесі бар
-export const PHOTOS = 'дене фотолары', BULK: Kind[] = ['bodyphoto'];
+export const PHOTOS = 'дене фотолары', BULK: Kind[] = ['bodyphoto', 'mealphoto', 'lifephoto'];
+// тамақ пен болашақ фотолары ай-айымен бөлек: жаңа фото қосылғанда тек сол айдыкі қайта жазылады
+export const photoName = (r: Rec) => (r.kind === 'bodyphoto' ? PHOTOS : 'фото ' + new Date(r.updatedAt + 5 * 3600000).toISOString().slice(0, 7));
+export const isPhotos = (name: string) => name === PHOTOS || name.startsWith('фото ');
 export const snapJSON = () => exportJSON(undefined, BULK);
+// шифрсыз файлға дене фотосы ешқашан кірмейді
+export const openJSON = () => exportJSON(undefined, ['bodyphoto']);
+export const pack = (recs: Rec[]) => JSON.stringify({ app: 'TASBOLAT SuperApp', format: 1, exportedAt: new Date().toISOString(), records: recs.map(({ id, kind, data, deleted, updatedAt }) => ({ id, kind, data, updatedAt, ...(deleted && { deleted }) })) });
+export const withoutOf = (text: string): Kind[] => { try { const w = JSON.parse(text).without; return Array.isArray(w) ? w : []; } catch { return []; } };
 export function exportJSON(kinds?: Kind[], without: Kind[] = []) {
   // себеттегі жазбалар да толық көшірмеге кіреді
   const records = store.allRecords().filter((r) => (!r.deleted || r.data) && (!kinds || kinds.includes(r.kind)) && !without.includes(r.kind)).map(({ id, kind, data, deleted, updatedAt }) => ({ id, kind, data, updatedAt, ...(deleted && { deleted }) }));
@@ -43,5 +50,5 @@ export async function restoreSnapshot(snap: store.Snapshot) {
   const recs = parseBackup(snap.json);
   await store.saveSnapshot({ name: `${todayKZ()} қайтару алдында`, json: snapJSON(), count: live() }, true);
   // фото көшірмесі тек жоқ фотоны қайтарады, басқаға тимейді
-  const without = JSON.parse(snap.json).without; importRecords(recs, snap.name === PHOTOS ? 'merge' : 'replace', Array.isArray(without) ? without : []);
+  importRecords(recs, isPhotos(snap.name) ? 'merge' : 'replace', withoutOf(snap.json));
 }

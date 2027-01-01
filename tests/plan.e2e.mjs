@@ -29,7 +29,7 @@ const words = (s) => s.replace(/\s+/g, ' ');
 // ── ноутбук ──
 const p = await open({ viewport: { width: 1360, height: 850 } });
 await to(p, ''); assert.match(await p.innerText('main'), /Алдымен миссияңызды жазыңыз/); await p.screenshot({ path: SHOTS + '/plan-empty.png', fullPage: true });
-await load(p); await p.goto(URL_ + '#/settings'); await p.click('text=Стратегияны ашу'); await p.waitForSelector('[data-dates]');
+await load(p); await p.goto(URL_ + '#/strategy'); await p.waitForSelector('[data-dates]');
 assert.match(words(await p.innerText('[data-dates]')), /31\.12\.2026 5 жыл қалды 31\.12\.2031/); await p.click('text=Басталу күні'); await p.fill('#strat-start', '2027-02-01'); assert.match(await p.innerText('[data-dates]'), /01\.02\.2027[\s\S]*01\.02\.2032/); await p.fill('#strat-start', '2026-12-31');
 await p.locator('button:has-text("Сұрақтарға жауап беру (0/12)")').click(); await p.locator('#sitem-q-a-0').fill('Қазіргі жағдай жауабы'); await p.waitForTimeout(100);
 await p.click('[data-point=b] [data-ask=have] >> text=Мақсат қосу'); await p.locator('[data-point=b] [data-ask=have] textarea, [data-point=b] [data-ask=have] input').first().fill('Үй'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');

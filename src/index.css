@@ -61,3 +61,5 @@ button:disabled{opacity:.45}
 
 /* iPhone: дата өрісі картадан шықпасын */
 input[type='date'] { min-width: 0; max-width: 100%; -webkit-appearance: none; }
+
+.toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
