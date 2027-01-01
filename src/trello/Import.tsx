@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Upload, Cloud, Download } from 'lucide-react';
 import * as store from '../lib/store';
-import { exportJSON } from '../lib/backup';
+import { snapJSON } from '../lib/backup';
 import { todayKZ } from '../lib/dates';
 import { Card } from '../components/ui';
 import { parseBoard, planImport, hash, type Parsed } from './importer';
@@ -32,7 +32,7 @@ export default function Import() {
         // дайын чек-лист файлы бірден қосылады
         if (isPatch(data)) {
           const count = store.allRecords().filter((r) => !r.deleted).length;
-          if (count) await store.saveSnapshot({ name: `${todayKZ()} чек-лист жүктеу алдында`, json: exportJSON(), count }, true);
+          if (count) await store.saveSnapshot({ name: `${todayKZ()} чек-лист жүктеу алдында`, json: snapJSON(), count }, true);
           const r = applyPatch(data);
           bad.push(store.storageError() || (r.items ? `Дайын: ${r.filled + r.created} карточкаға ${r.items} тармақ қосылды.` : 'Бәрі бұрыннан толтырулы, жаңа тармақ жоқ.'));
           continue;
@@ -64,7 +64,7 @@ export default function Import() {
       // алдымен бастапқы файлдар мен қазіргі күй сақталады
       for (const x of incoming) await saveSource({ key: `${x.parsed.id}:${hash(x.json)}`, title: x.parsed.title, at: new Date().toISOString(), json: x.json });
       const count = store.allRecords().filter((r) => !r.deleted).length;
-      if (count) await store.saveSnapshot({ name: `${todayKZ()} Trello импорты алдында`, json: exportJSON(), count }, true);
+      if (count) await store.saveSnapshot({ name: `${todayKZ()} Trello импорты алдында`, json: snapJSON(), count }, true);
       const plan = planImport(incoming.map((x) => x.parsed), store.rawRecord, allBoards().at(-1)?.pos ?? 0);
       store.writeRaw(plan.write);
       // тексеру: файлдағы әр элемент базада бар ма

@@ -5,7 +5,7 @@ import { periodOf, type Period } from '../lib/period';
 import * as store from '../lib/store';
 import { DEFAULTS, type Money } from '../lib/types';
 import { MONTHS, shortDate, todayKZ } from '../lib/dates';
-import { exportJSON } from '../lib/backup';
+import { snapJSON } from '../lib/backup';
 import { csv, fileName, saveFile } from '../lib/export';
 import { toNumber, ACC_KINDS, accKind, balanceOf, catName, fmt, inPeriod, parseAmount, parseZenmoney, periodKey, sum, type A, type M, type Parsed } from '../lib/money';
 import { CatIcon, Categories, catNames, useCats } from '../components/money/Category';
@@ -177,7 +177,7 @@ function ImportCard() {
     setBusy(true);
     try {
       const count = store.allRecords().filter((r) => !r.deleted).length;
-      if (count) await store.saveSnapshot({ name: `${todayKZ()} қаржы импорты алдында`, json: exportJSON(), count }, true);
+      if (count) await store.saveSnapshot({ name: `${todayKZ()} қаржы импорты алдында`, json: snapJSON(), count }, true);
       store.putMany('account', p!.accounts.filter((a) => store.rawRecord(a.id)?.deleted !== false).map((a) => [a.id, { ...DEFAULTS.account, name: a.name, kind: a.kind || accKind(a.name) }]));
       store.putMany('money', fresh.map(({ id, ...d }) => [id, d]));
       setMsg(`${fresh.length} жазба қосылды.`); setP(null);

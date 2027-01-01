@@ -8,6 +8,7 @@ import { pair, kindOf, lifeSpan } from '../lib/life';
 import { SAFE } from '../lib/photo';
 import { addProblem } from '../kaizen/parts';
 import { Card, DeleteButton, Head, Stat, Stepper, Tabs, useToday } from '../components/ui';
+import { BodyPage, DashBody } from '../body/BodyPage';
 import { MealForm, Scale, readDraft, useMeals } from './Form';
 import { Guide } from './Guide';
 import { EMOTION, KINDS, LEVELS, MIN, WHY, byPart, byTime, byWeekday, changes, dayNote, daysFrom, hungryAt, isExtra, levelOf, nameOf, partOf, patternText, patterns, pct, peak, story, sum, PARTS, type M, type Rate } from './model';
@@ -96,14 +97,15 @@ function Analysis({ all, today }: { all: M[]; today: string }) {
 }
 
 export default function FoodPage({ arg, sub, go }: { arg?: string; sub?: string; go: (p: string) => void }) {
-  const today = useToday(), all = useMeals(), date = arg === 'd' && isDate(sub) && sub <= today ? sub : today, tab = arg === 'stats' || arg === 'guide' ? arg : '';
+  const today = useToday(), all = useMeals(), date = arg === 'd' && isDate(sub) && sub <= today ? sub : today, tab = arg === 'stats' || arg === 'guide' || arg === 'body' ? arg : '';
   const [form, setForm] = useState<string | null>(arg === 'new' ? '' : null), [msg, setMsg] = useState(''), draft = form === null && readDraft();
   const close = () => { setForm(null); if (arg === 'new') go('food'); };
   return (
     <>
-      <Head title="Тамақтану" /><Tabs value={tab} onChange={(t) => go('food' + (t ? '/' + t : ''))} items={[['', 'Күнделік'], ['stats', 'Аналитика'], ['guide', 'Түсіндірме']]} />
+      <Head title="Тамақтану" /><Tabs value={tab} onChange={(t) => go('food' + (t ? '/' + t : ''))} items={[['', 'Күнделік'], ['stats', 'Аналитика'], ['body', 'Дене динамикасы'], ['guide', 'Түсіндірме']]} />
       {tab === '' && <><button className="btn primary min-h-[52px] w-full justify-center text-base" onClick={() => { setMsg(''); setForm(''); }}><Plus size={20} />{draft ? 'Бастаған жазбаны жалғастыру' : 'Тамақтануды тіркеу'}</button>{msg && <p role="status" className="text-sm font-semibold text-ok">{msg}</p>}<Day {...{ date, today, all, edit: setForm }} go={(d) => go(d === today ? 'food' : 'food/d/' + d)} /></>}
       {tab === 'stats' && <Analysis all={all} today={today} />}
+      {tab === 'body' && <BodyPage key={sub === 'new' ? 'new' : 'body'} sub={sub} today={today} go={go} />}
       {tab === 'guide' && <Guide />}
       {form !== null && <MealForm key={form || 'new'} id={form || undefined} date={date} onClose={close} onSaved={setMsg} />}
     </>
@@ -117,6 +119,7 @@ export function DashFood({ go }: { go: (p: string) => void }) {
     <section className="card !gap-3 !p-3">
       <div className="flex items-center justify-between gap-3" data-dash-food><button className="min-h-[40px] min-w-0 flex-1 text-left" aria-label="Тамақтануды ашу" onClick={() => go('food')}><b className="block text-sm">Тамақтану <ArrowRight size={14} className="inline text-accent" /></b><span className="block text-sm text-mute">{s.total ? `Бүгін ${s.total} рет, соңғысы ${s.list[s.list.length - 1].time}` : 'Бүгін жазба жоқ'}</span></button><button className="btn primary min-h-[44px] shrink-0" onClick={() => go('food/new')}><Plus size={16} />Тіркеу</button></div>
       {wait && <Scale id="dash" kind="full" label={`${wait.time} ${wait.food ? wait.food.slice(0, 24) : nameOf(KINDS, wait.kind)}: тоқтық`} value="" onPick={(v) => store.patch('meal', wait.id, { full: v })} />}
+      <DashBody go={go} />
     </section>
   );
 }

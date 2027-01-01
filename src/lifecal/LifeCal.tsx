@@ -2,7 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Upload } from 'lucide-react';
 import * as store from '../lib/store';
-import { exportJSON, importRecords, parseBackup } from '../lib/backup';
+import { exportJSON, importRecords, parseBackup, snapJSON } from '../lib/backup';
 import { DEFAULTS, LIFE_KINDS, type LifeSet, type Rec } from '../lib/types';
 import { todayKZ } from '../lib/dates';
 import { Card, Head, Tabs, useToday } from '../components/ui';
@@ -16,7 +16,7 @@ function Common({ today }: { today: string }) {
   const css = (v: string) => (hex(v) ? v : (() => { const m = /var\((--[\w-]+)\)/.exec(v), c = m ? getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() : ''; return hex(c) ? c : '#888888'; })());
   const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportJSON(LIFE_KINDS)], { type: 'application/json' })); a.download = `omir-kuntizbesi-${todayKZ()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); setMsg('Файл жүктелуге берілді.'); };
   const pick = async (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { const l = parseBackup(await f.text()).filter((r) => LIFE_KINDS.includes(r.kind)); setIncoming(l.length ? l : null); setMsg(l.length ? '' : 'Бұл файлда өмір күнтізбесінің дерегі жоқ.'); } catch { setIncoming(null); setMsg('Файл оқылмады. Ештеңе өзгерген жоқ.'); } };
-  const run = async () => { await store.saveSnapshot({ name: `${todayKZ()} импорт алдында`, json: exportJSON(), count: store.allRecords().filter((r) => !r.deleted).length }, true).catch(() => {}); setMsg(`Импортталды: ${importRecords(incoming!, 'merge')} жазба.`); setIncoming(null); };
+  const run = async () => { await store.saveSnapshot({ name: `${todayKZ()} импорт алдында`, json: snapJSON(), count: store.allRecords().filter((r) => !r.deleted).length }, true).catch(() => {}); setMsg(`Импортталды: ${importRecords(incoming!, 'merge')} жазба.`); setIncoming(null); };
   return (
     <>
       {PEOPLE.map(([w, l]) => <Card key={w} title={w === 'me' ? 'Өзім' : l}><ProfileForm key={w + (store.rawRecord(`life:${w}`)?.updatedAt ?? 0)} who={w} today={today} /></Card>)}

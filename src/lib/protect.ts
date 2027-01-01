@@ -1,6 +1,6 @@
 // Автоматты көшірме, бүтіндікті тексеру, шифрланған файл
 import * as store from './store';
-import { exportJSON, parseBackup } from './backup';
+import { BULK, PHOTOS, exportJSON, parseBackup, snapJSON } from './backup';
 import { todayKZ, addDays, weekday } from './dates';
 import { log } from './log';
 
@@ -12,18 +12,21 @@ export const status = (): Status => { try { return { ...EMPTY, ...JSON.parse(loc
 export const setStatus = (p: Partial<Status>) => { try { localStorage.setItem(KEY, JSON.stringify({ ...status(), ...p })); } catch {} };
 const live = () => store.allRecords().filter((r) => !r.deleted).length;
 
-let running = false;
+let running = false, pictures = '';
 export async function backupNow(force = false) {
   if (running || !live()) return;
   running = true;
   try {
-    const json = exportJSON(), count = live();
+    const json = snapJSON(), count = live();
     const hash = await store.sha256(JSON.stringify(JSON.parse(json).records));
     const day = todayKZ(), names = new Set((await store.snapshotList()).map((s) => s.name));
     const week = `архив апта ${addDays(day, -weekday(day))}`, month = `архив ай ${day.slice(0, 7)}`;
     const snap = (name: string) => store.saveSnapshot({ name, json, count }, true);
     if (force || hash !== status().hash || !names.has('соңғы көшірме')) await snap('соңғы көшірме');
     for (const name of [day, week, month]) if (!names.has(name)) await snap(name);
+    // фото: тек өзгергенде, бір ғана көшірме
+    const pics = store.allRecords().filter((r) => BULK.includes(r.kind) && r.data), mark = pics.map((r) => `${r.id}@${r.updatedAt}`).sort().join('|');
+    if (pics.length && (!names.has(PHOTOS) || mark !== pictures)) { await store.saveSnapshot({ name: PHOTOS, json: exportJSON(BULK), count: pics.length }, true); pictures = mark; }
     setStatus({ at: Date.now(), size: new Blob([json]).size, hash, error: '' });
   } catch (e: any) {
     const error = e?.name === 'QuotaExceededError' ? 'Құрылғыда орын жетпейді.' : 'Көшірме сақталмады.';

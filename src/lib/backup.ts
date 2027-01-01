@@ -2,10 +2,13 @@ import * as store from './store';
 import { normalize, type Kind, type Rec } from './types';
 import { todayKZ } from './dates';
 
-export function exportJSON(kinds?: Kind[]) {
+// дене фотолары авто-көшірмелердің әрқайсысында қайталанбайды: олардың бір бөлек көшірмесі бар
+export const PHOTOS = 'дене фотолары', BULK: Kind[] = ['bodyphoto'];
+export const snapJSON = () => exportJSON(undefined, BULK);
+export function exportJSON(kinds?: Kind[], without: Kind[] = []) {
   // себеттегі жазбалар да толық көшірмеге кіреді
-  const records = store.allRecords().filter((r) => (!r.deleted || r.data) && (!kinds || kinds.includes(r.kind))).map(({ id, kind, data, deleted, updatedAt }) => ({ id, kind, data, updatedAt, ...(deleted && { deleted }) }));
-  return JSON.stringify({ app: 'TASBOLAT SuperApp', format: 1, exportedAt: new Date().toISOString(), records }, null, 2);
+  const records = store.allRecords().filter((r) => (!r.deleted || r.data) && (!kinds || kinds.includes(r.kind)) && !without.includes(r.kind)).map(({ id, kind, data, deleted, updatedAt }) => ({ id, kind, data, updatedAt, ...(deleted && { deleted }) }));
+  return JSON.stringify({ app: 'TASBOLAT SuperApp', format: 1, exportedAt: new Date().toISOString(), ...(without.length && { without }), records }, null, 2);
 }
 export function parseBackup(text: string): Rec[] {
   const j = JSON.parse(text);
@@ -15,11 +18,12 @@ export function parseBackup(text: string): Rec[] {
   return recs;
 }
 // merge: жаңарағы қалады. replace: көшірмеде жоқ жазбалар өшіріледі.
-export function importRecords(recs: Rec[], mode: 'merge' | 'replace') {
+// keep: көшірмеге кірмеген түрлер, олар «артық» деп саналмайды
+export function importRecords(recs: Rec[], mode: 'merge' | 'replace', keep: Kind[] = []) {
   const now = Date.now();
   if (mode === 'replace') {
     const ids = new Set(recs.map((r) => r.id));
-    store.allRecords().filter((r) => !r.deleted && !ids.has(r.id)).forEach((r) => store.remove(r.id));
+    store.allRecords().filter((r) => !r.deleted && !ids.has(r.id) && !keep.includes(r.kind)).forEach((r) => store.remove(r.id));
   }
   const next = recs.flatMap((r) => {
     const cur = store.rawRecord(r.id);
@@ -32,11 +36,12 @@ export function importRecords(recs: Rec[], mode: 'merge' | 'replace') {
 
 const live = () => store.allRecords().filter((r) => !r.deleted).length;
 export async function dailySnapshot() {
-  if (live()) await store.saveSnapshot({ name: todayKZ(), json: exportJSON(), count: live() });
+  if (live()) await store.saveSnapshot({ name: todayKZ(), json: snapJSON(), count: live() });
 }
 // Қайтармас бұрын қазіргі күй де сақталады
 export async function restoreSnapshot(snap: store.Snapshot) {
   const recs = parseBackup(snap.json);
-  await store.saveSnapshot({ name: `${todayKZ()} қайтару алдында`, json: exportJSON(), count: live() }, true);
-  importRecords(recs, 'replace');
+  await store.saveSnapshot({ name: `${todayKZ()} қайтару алдында`, json: snapJSON(), count: live() }, true);
+  // фото көшірмесі тек жоқ фотоны қайтарады, басқаға тимейді
+  const without = JSON.parse(snap.json).without; importRecords(recs, snap.name === PHOTOS ? 'merge' : 'replace', Array.isArray(without) ? without : []);
 }

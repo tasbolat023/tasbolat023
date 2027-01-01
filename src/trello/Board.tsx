@@ -7,7 +7,7 @@ import * as act from './actions';
 import { useDrag } from './useDrag';
 import CardModal, { COLOR_NAMES } from './CardModal';
 import { toStrategy, toControlBoard, type Write } from './sections';
-import { exportJSON } from '../lib/backup';
+import { snapJSON } from '../lib/backup';
 import { todayKZ } from '../lib/dates';
 
 export const fmtDue = (iso: string) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
@@ -140,7 +140,7 @@ export default function Board({ id, cardId, go, control, work }: { id: string; c
     const mine = <T,>(kind: string) => store.allRecords().filter((r) => r.kind === kind && !r.deleted && (r.data as any).boardId === id).map((r) => ({ ...(r.data as T), id: r.id }));
     const writes: Write[] = target === 'strategy' ? toStrategy(mine('tlist'), mine('tcard'), store.rawRecord) : toControlBoard(board!.title, mine('tlist'), mine('tcard'), store.rawRecord);
     const count = store.allRecords().filter((r) => !r.deleted).length;
-    await store.saveSnapshot({ name: `${todayKZ()} бөлімге көшіру алдында`, json: exportJSON(), count }, true).catch(() => {});
+    await store.saveSnapshot({ name: `${todayKZ()} бөлімге көшіру алдында`, json: snapJSON(), count }, true).catch(() => {});
     writes.forEach((w) => store.put(w.kind, w.id, w.data as never));
     const n = writes.filter((w) => w.kind !== 'zone').length;
     setSent(!n ? (target === 'control' ? 'Жаңа ереже не алгоритм жоқ.' : 'Жаңа ештеңе жоқ: бәрі бұрын көшірілген.') : target === 'strategy' ? `Стратегияға көшірілді: ${n} бөлім.` : `Доска контроляға көшірілді: ${n} карточка.`);

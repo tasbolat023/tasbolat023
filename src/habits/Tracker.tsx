@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, X, Upload, ArrowLeft } from 'lucide-react';
 import * as store from '../lib/store';
 import { MONTHS, addDays, addMonths, daysInMonth, shortDate, todayKZ } from '../lib/dates';
-import { exportJSON } from '../lib/backup';
+import { snapJSON } from '../lib/backup';
 import { periodOf } from '../lib/period';
 import { NEXT, STATUS_NAME, bestStreak, parseWayOfLife, stats, streak, type Imported, type Marks, type Status } from '../lib/track';
 import { Card, Head, Tabs, Empty, Stat, Stepper, DeleteButton, useToday } from '../components/ui';
@@ -64,7 +64,7 @@ function Import() {
     setBusy(true);
     try {
       const count = store.allRecords().filter((r) => !r.deleted).length;
-      if (count) await store.saveSnapshot({ name: `${todayKZ()} әдеттер импорты алдында`, json: exportJSON(), count }, true);
+      if (count) await store.saveSnapshot({ name: `${todayKZ()} әдеттер импорты алдында`, json: snapJSON(), count }, true);
       store.putMany('track', newHabits.map((h) => ['track:' + h.title, { title: h.title, negative: false, order: h.order, archived: false }]));
       store.putMany('mark', fresh.map(({ id, ...d }) => [id, d]));
       setMsg(`${newHabits.length} әдет, ${fresh.length} белгі қосылды.`); setP(null);

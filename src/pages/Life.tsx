@@ -10,6 +10,7 @@ import { prepare } from '../reflect/stats';
 import { UNITS, collect, daysIn, delta, lifeLabel, lifeSpan, pair, prepareLife, shiftSpan, verdict, type DayAll, type HabitRow, type LifeUnit, type Topic } from '../lib/life';
 import type { P } from '../kaizen/model';
 import { withHabits } from '../lib/pullup';
+import { kg, sum as bodySum, type B } from '../body/model';
 import { Missed } from './Session';
 import type { M, A } from '../lib/money';
 import { Card, Head, Stepper, useToday } from '../components/ui';
@@ -135,8 +136,9 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
   const move = (n: number) => { const s = shiftSpan(span, n); if (s.from <= today) setAnchor(s.from <= today && today <= s.to ? '' : s.from); };
   const names = (l: string[]) => l.join(', '), totals = new Map(b.habits.list.map((h) => [h.id, h.total]));
   const more = (h: HabitRow) => (h.total !== null ? ` · ${plain(h.total)} ${h.unit}` : ''), idle = a.health.sportNames.filter((t) => !a.health.sportList.some((h) => h.title === t));
-  // салмақ тарихы әлі жүргізілмейді: тек мақсаттағы қазіргі мән бар
-  const weight = goals.filter((g) => /салмақ|(^|[^а-яё])вес([^а-яё]|$)|похуд/i.test(g.title) && g.current > 0).sort((x, y) => Number(y.level === 'year') - Number(x.level === 'year'))[0];
+  const body = useList('body') as B[], bw = bodySum(body, ...p.now), bb = bodySum(body, ...p.before);
+  // «Дене динамикасында» жазба жоқ болса, мақсаттағы қазіргі мән көрсетіледі
+  const weight = body.some((x) => x.weight > 0) ? undefined : goals.filter((g) => /салмақ|(^|[^а-яё])вес([^а-яё]|$)|похуд/i.test(g.title) && g.current > 0).sort((x, y) => Number(y.level === 'year') - Number(x.level === 'year'))[0];
   const current = span.from <= today && today <= span.to;
   const range = (r: [string, string]) => (r[0] === r[1] ? shortDate(r[0]) : `${shortDate(r[0])} – ${shortDate(r[1])}`);
   const list = (title: string, rows: string[], color = '') => rows.length > 0 && <div className="flex flex-col gap-1"><b className={`text-sm ${color}`}>{title}</b>{rows.map((r) => <p key={r} className="text-sm [overflow-wrap:anywhere]">• {r}</p>)}</div>;
@@ -197,6 +199,7 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
         </Section>
 
         <Section title="Денсаулық және спорт" to="habits" go={go}>
+          {body.some((x) => x.weight > 0) && <Row label="Салмақ" note={bw.n > 1 ? `${kg(bw.first)} → ${kg(bw.last)} кг` : undefined} now={bw.last} before={bb.last} show={(n) => `${kg(n)} кг`} up={0} />}
           {weight && <div className="flex items-start justify-between gap-3 pb-0.5" data-row="Салмақ"><span className="text-sm">Салмақ{weight && <span className="block text-xs text-mute">мақсаттағы қазіргі мән{weight.target > 0 ? `, мақсат ${plain(weight.target)} ${weight.unit}` : ''}</span>}</span>{<b>{plain(weight.current)} {weight.unit || 'кг'}</b>}</div>}
           <Row label="Спорт болған күн" note={idle.length ? `белгіленбеген: ${names(idle)}` : undefined} now={a.health.sportDays} before={b.health.sportDays} />
           {a.health.sportList.map((h) => h.total !== null ? <Row key={h.id} label={h.title} note={[h.detail, span.unit !== 'd' && `${h.done} күн`, h.base > 0 && `ең азы ${plain(h.base)} ${h.unit}`, h.blank > 0 && `${h.blank} күнде саны жазылмаған`].filter(Boolean).join(' · ') || undefined} now={h.total} before={totals.get(h.id) ?? null} show={(n) => `${plain(n)} ${h.unit}`} />

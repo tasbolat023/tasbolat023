@@ -3,7 +3,7 @@ import { Download, Upload, Copy, RefreshCw } from 'lucide-react';
 import * as store from '../lib/store';
 import * as sync from '../lib/sync';
 import PinCard from '../components/PinCard';
-import { exportJSON, parseBackup, importRecords } from '../lib/backup';
+import { exportJSON, parseBackup, importRecords, snapJSON } from '../lib/backup';
 import { DEFAULTS, type Rec } from '../lib/types';
 import { todayKZ, isDate } from '../lib/dates';
 import { Card, Head, Tabs, DeleteButton } from '../components/ui';
@@ -57,7 +57,7 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
   const unlockFile = async (e: React.FormEvent) => { e.preventDefault(); try { open(await decrypt(lockedFile, filePass)); setFilePass(''); } catch { setMsg('Құпиясөз қате немесе файл бүлінген.'); } };
   const run = async (mode: 'merge' | 'replace') => {
     // импорт алдында қазіргі күйдің көшірмесі
-    await store.saveSnapshot({ name: `${todayKZ()} импорт алдында`, json: exportJSON(), count }, true).catch(() => {});
+    await store.saveSnapshot({ name: `${todayKZ()} импорт алдында`, json: snapJSON(), count }, true).catch(() => {});
     const n = importRecords(incoming!, mode); setIncoming(null); setMsg(`Импортталды: ${n} жазба.`); };
   const saveCfg = (e: React.FormEvent) => {
     e.preventDefault();

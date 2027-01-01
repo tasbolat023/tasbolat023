@@ -107,7 +107,8 @@ export function restore(id: string) {
   const r = map.get(id);
   if (!r?.deleted || !r.data) return;
   // зерттеумен бірге (бір мезетте) өшірілген жазбалары да қайтады
-  const kids = r.kind !== 'hstudy' ? [] : [...map.values()].filter((x) => x.deleted && x.data && (x.data as { studyId?: string }).studyId === id && Math.abs(x.updatedAt - r.updatedAt) < 5000);
+  const day = (r.data as { date?: string }).date;
+  const kids = r.kind !== 'hstudy' && r.kind !== 'body' ? [] : [...map.values()].filter((x) => x.deleted && x.data && (r.kind === 'body' ? x.kind === 'bodyphoto' && (x.data as { date?: string }).date === day : (x.data as { studyId?: string }).studyId === id) && Math.abs(x.updatedAt - r.updatedAt) < 5000);
   write([r, ...kids].map((x) => ({ ...x, deleted: false, updatedAt: stamp(x.id), dirty: true })));
   writeListeners.forEach((l) => l());
 }

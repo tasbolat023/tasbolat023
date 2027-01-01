@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import * as store from '../lib/store';
 import * as sync from '../lib/sync';
 import { backupNow, verifyAll, status, setStatus, encrypt, EVERY } from '../lib/protect';
-import { exportJSON } from '../lib/backup';
+import { exportJSON, snapJSON } from '../lib/backup';
 import { normalize } from '../lib/types';
 import { readLog, when } from '../lib/log';
 import { todayKZ } from '../lib/dates';
@@ -71,7 +71,7 @@ export function HistoryCard() {
     const r = normalize({ id: h.id, kind: h.kind, data: h.data, updatedAt: Number(h.updated_at) });
     if (!r?.data) return setMsg('Бұл нұсқаның мазмұны жоқ.');
     const count = store.allRecords().filter((x) => !x.deleted).length;
-    await store.saveSnapshot({ name: `${todayKZ()} ескі нұсқа алдында`, json: exportJSON(), count }, true);
+    await store.saveSnapshot({ name: `${todayKZ()} ескі нұсқа алдында`, json: snapJSON(), count }, true);
     store.put(r.kind, r.id, r.data);
     setMsg('Ескі нұсқа қайтарылды.');
   };

@@ -3,7 +3,7 @@ import * as store from './store';
 import { mergeRemote } from './merge';
 import { DEFAULTS, normalize, type Rec } from './types';
 import { todayKZ } from './dates';
-import { exportJSON } from './backup';
+import { snapJSON } from './backup';
 import { versions, keepVersions, clearVersions } from './versions';
 import { log } from './log';
 
@@ -72,7 +72,7 @@ export async function signOut() { await client?.auth.signOut(); }
 export async function adoptLocal(mode: 'upload' | 'discard') {
   if (mode === 'discard') {
     // өшірер алдында толық көшірме
-    await store.saveSnapshot({ name: `${todayKZ()} аккаунт ауыстыру алдында`, json: exportJSON(), count: store.allRecords().length }, true);
+    await store.saveSnapshot({ name: `${todayKZ()} аккаунт ауыстыру алдында`, json: snapJSON(), count: store.allRecords().length }, true);
     store.wipeLocal();
   }
   else store.writeRaw(store.allRecords().map((r) => ({ ...r, dirty: true })));
@@ -99,7 +99,7 @@ export async function syncNow(): Promise<void> {
     // 1) алу (қабаттасып алу қауіпсіз: біріктіру қайталанса да нәтиже өзгермейді)
     let cursor = Math.max(0, meta.cursor - 50);
     for (;;) {
-      const { data, error } = await client.from('records').select('id,kind,data,deleted,updated_at,seq').gt('seq', cursor).order('seq').limit(500);
+      const { data, error } = await client.from('records').select('id,kind,data,deleted,updated_at,seq').neq('kind', 'bodyphoto').gt('seq', cursor).order('seq').limit(500);
       if (error) throw error;
       const take: Rec[] = [], lost: Rec[] = [];
       for (const row of data) {
@@ -114,10 +114,25 @@ export async function syncNow(): Promise<void> {
       store.writeRaw(take);
       if (data.length < 500) break;
     }
+    // дене фотолары ауыр: алдымен тізімі ғана оқылады, сосын жетіспейтіні аздап алынады
+    let pics = (meta as any).kinds !== kinds ? 0 : Math.max(0, (Number((meta as any).pics) || 0) - 50);
+    for (;;) {
+      const { data, error } = await client.from('records').select('id,kind,updated_at,seq').eq('kind', 'bodyphoto').gt('seq', pics).order('seq').limit(500);
+      if (error) throw error;
+      const mine = (data as any[]).filter((r) => r.kind === 'bodyphoto'), need = mine.filter((r) => (store.rawRecord(r.id)?.updatedAt ?? -1) < Number(r.updated_at)).map((r) => r.id as string);
+      for (let i = 0; i < need.length; i += 5) {
+        const got = await client.from('records').select('id,kind,data,deleted,updated_at').in('id', need.slice(i, i + 5)); if (got.error) throw got.error;
+        store.writeRaw((got.data as any[]).filter((r) => need.includes(r.id)).map((r) => normalize({ id: r.id, kind: r.kind, data: r.data, deleted: r.deleted, updatedAt: Number(r.updated_at), dirty: false })).filter((r): r is Rec => !!r && (store.rawRecord(r.id)?.updatedAt ?? -1) < r.updatedAt));
+      }
+      for (const r of mine) pics = Math.max(pics, Number(r.seq));
+      if (data.length < 500) break;
+    }
     // 2) жіберу
     const dirty = store.allRecords().filter((r) => r.dirty);
-    for (let i = 0; i < dirty.length; i += 200) {
-      const batch = dirty.slice(i, i + 200);
+    for (let i = 0; i < dirty.length;) {
+      // бір жіберілім 200 жазбадан да, шамамен 1,5 МБ-тан да аспайды
+      let n = 0, size = 0; while (i + n < dirty.length && n < 200 && (!n || size < 1_500_000)) size += dirty[i + n++].kind === 'bodyphoto' ? JSON.stringify(dirty[i + n - 1].data ?? '').length : 500;
+      const batch = dirty.slice(i, i + n); i += n;
       const { error } = await client.from('records').upsert(
         batch.map((r) => ({ user_id: uid, id: r.id, kind: r.kind, data: r.data, deleted: r.deleted, updated_at: r.updatedAt })),
         { onConflict: 'user_id,id' });
@@ -126,7 +141,7 @@ export async function syncNow(): Promise<void> {
       store.writeRaw(batch.filter((r) => store.rawRecord(r.id)?.updatedAt === r.updatedAt).map((r) => ({ ...r, dirty: false })));
     }
     const last = Date.now();
-    keep(META, { owner: uid, cursor, last, kinds });
+    keep(META, { owner: uid, cursor, last, kinds, pics });
     set({ last, error: '' });
   } catch (e: any) {
     set({ error: e?.message || 'Синхрондау қатесі' });

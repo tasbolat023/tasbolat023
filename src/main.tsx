@@ -6,19 +6,19 @@ import Crash from './components/Crash';
 import { initStore } from './lib/store';
 import { watchUpdates } from './lib/update';
 import { startSync } from './lib/sync';
-import { parseBackup, exportJSON } from './lib/backup';
+import { parseBackup, snapJSON } from './lib/backup';
 import { startBackups } from './lib/protect';
 import { todayKZ } from './lib/dates';
 import * as store from './lib/store';
 import './index.css';
 
-const VERSION = '17.5';
+const VERSION = '18.0';
 // Жаңа нұсқа алғаш ашылғанда, ештеңе өзгертпей тұрып толық көшірме жасалады
 async function beforeUpdate() {
   try {
     if (localStorage.getItem('tos:ver') === VERSION) return;
     const count = store.allRecords().filter((r) => !r.deleted).length;
-    if (count) await store.saveSnapshot({ name: `${todayKZ()} жаңарту алдында`, json: exportJSON(), count }, true);
+    if (count) await store.saveSnapshot({ name: `${todayKZ()} жаңарту алдында`, json: snapJSON(), count }, true);
     localStorage.setItem('tos:ver', VERSION);
   } catch {}
 }
