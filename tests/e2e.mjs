@@ -220,7 +220,7 @@ const d1 = await open({ serviceWorkers: 'block' }), d2 = await open({ serviceWor
 await nav(d1.page, 'calendar/2027-05-05'); await d1.page.fill('#entry-text', '1-құрылғыдан'); await d1.page.keyboard.press('Escape');
 await login(d1); await login(d2);
 await nav(d2.page, 'calendar/2027-05-05'); assert.equal(await d2.page.inputValue('#entry-text'), '1-құрылғыдан'); ok('синхрондау: 1 → 2');
-const push = async (d) => { await d.page.waitForTimeout(3500); };
+const push = async (d) => { await d.page.waitForTimeout(5200); };
 await d2.ctx.setOffline(true); await d2.page.fill('#entry-text', '2-де офлайн өзгертілді'); await d2.page.waitForTimeout(800);
 await d2.ctx.setOffline(false); await push(d2);
 await nav(d1.page, 'settings'); await d1.page.click('button:has-text("Синхрондау")'); await d1.page.waitForTimeout(800);

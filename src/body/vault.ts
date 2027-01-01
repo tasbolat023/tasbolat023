@@ -46,5 +46,16 @@ export const sealed = (d: any) => !!d && typeof d === 'object' && d.enc === 1;
 export const canOpen = (d: any) => !!mine && d.kid === mine.kid;
 export async function openBox(id: string, d: any) { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw(d.iv), additionalData: bytes(id) }, mine!.key, raw(d.box)))); }
 
+// Тамақ пен «Болашақтағы мен» фотолары: шифрлау қосулы болса, олар да шифрланып жіберіледі. Кілтсіз құрылғыда шифр күйінде тұрады, кілт келгенде ашылады
+export const SECRET = ['bodyphoto', 'mealphoto', 'lifephoto'];
+export const soft = (kind: string) => kind === 'mealphoto' || kind === 'lifephoto';
+export const sealedHere = () => store.allRecords().filter((r) => soft(r.kind) && !r.deleted && sealed(r.data));
+export async function openLocal() {
+  if (!mine) return;
+  for (const r of store.allRecords().filter((x) => soft(x.kind) && sealed(x.data) && canOpen(x.data))) {
+    try { const data = await openBox(r.id, r.data); if (store.rawRecord(r.id)?.updatedAt === r.updatedAt) store.writeRaw([{ ...r, data }]); } catch { /* бөтен не бүлінген шифр: өзгеріссіз қалады */ }
+  }
+}
+
 const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const suggest = () => { const out: string[] = []; while (out.length < 16) for (const n of random(32)) if (n < 248 && out.length < 16) out.push(ABC[n % 31]); return [0, 4, 8, 12].map((i) => out.slice(i, i + 4).join('')).join('-'); };

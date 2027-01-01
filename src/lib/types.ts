@@ -42,8 +42,9 @@ export interface Strategy { title: string; items: Item[]; order?: number }
 export interface StrategyVersion { section: string; date: string; title: string; items: Item[] }
 export interface Node { text: string; x: number; y: number }
 export interface Edge { from: string; to: string }
-export interface Summary { period: string; text: string }
-export interface Track { title: string; negative: boolean; order: number; archived: boolean; unit?: string; base?: number }
+export interface Summary { period: string; text: string; fields?: Record<string, string> }
+// main: «минимум күнде» қалатын негізгі әдет; sphere: аналитикадағы түрі (бос = атауынан танылады)
+export interface Track { main?: boolean; sphere?: string; title: string; negative: boolean; order: number; archived: boolean; unit?: string; base?: number }
 export interface Mark { habit: string; date: string; status: string; amount?: number; parts?: string }
 export interface DayNote { habit: string; date: string; text: string }
 export interface Category { name: string; type: string; icon: string; color: string }
@@ -67,7 +68,8 @@ export interface QuitCost { quitId: string; from: string; amount: number }
 export interface QuitNote { quitId: string; date: string; tag: string; text: string }
 export interface Session { date: string; status: 'progress' | 'done'; minutes: number; step: number; fields: Record<string, string>; digest: Record<string, string> }
 export interface Algorithm { title: string; category: string; fields: Record<string, string>; date: string; sessionDate: string | null }
-export interface Goal { auto?: number; priority?: string; top?: number; from?: number; plan?: string; tests?: { id: string; label: string; text: string }[]; start?: string; order?: number; level: 'year' | 'quarter' | 'month' | 'week' | 'day'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
+// aim: осы жылдық мақсат қызмет ететін стратегия карточкасы
+export interface Goal { aim?: string; auto?: number; priority?: string; top?: number; from?: number; plan?: string; tests?: { id: string; label: string; text: string }[]; start?: string; order?: number; level: 'year' | 'quarter' | 'month' | 'week' | 'day'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
 export interface Task { auto?: string; minutes?: number; spent?: number; skill?: string; title: string; due: string; done: boolean; goalId: string | null; note?: string; doneAt?: string; priority?: string; top?: number; order?: number }
 export interface Cycle { year: number; q: number; weeks: Record<string, { plan: string; result: string }>; problems: string; analysis: string; rest: Record<string, string> }
 // таңдаулы карточка; карточканың өз мазмұнына тиіспейді
@@ -146,7 +148,7 @@ export const DEFAULTS: DataMap = {
   strat: { start: '', ends: [], areas: ['Қаржы', 'Денсаулық', 'Кәсіп', 'Жеке даму', 'Отбасы', 'Дағдылар', 'Жобалар', 'Руханият'], hide: [], names: {} },
   sreview: { date: '', answers: {}, json: '' },
   daynote: { habit: '', date: '', text: '' },
-  track: { title: '', negative: false, order: 0, archived: false, unit: '', base: 0 },
+  track: { main: false, sphere: '', title: '', negative: false, order: 0, archived: false, unit: '', base: 0 },
   mark: { habit: '', date: '', status: 'done', amount: 0, parts: '' },
   category: { name: '', type: 'expense', icon: '', color: '' },
   asset: { name: '', group: 'other' },
@@ -158,7 +160,7 @@ export const DEFAULTS: DataMap = {
   entry: { date: '', type: 'Еркін заметка', text: '', fields: {} },
   session: { date: '', status: 'progress', minutes: 60, step: 0, fields: {}, digest: {} },
   algorithm: { title: '', category: '', fields: {}, date: '', sessionDate: null },
-  goal: { auto: 0, level: 'year', title: '', description: '', category: '', result: '', deadline: '', status: 'todo', progress: 0, parentId: null, quarter: 1, month: 1, year: 2027, why: '', current: 0, target: 0, unit: '', order: 0, start: '', plan: '', tests: [], priority: '', top: 0, from: 0 },
+  goal: { aim: '', auto: 0, level: 'year', title: '', description: '', category: '', result: '', deadline: '', status: 'todo', progress: 0, parentId: null, quarter: 1, month: 1, year: 2027, why: '', current: 0, target: 0, unit: '', order: 0, start: '', plan: '', tests: [], priority: '', top: 0, from: 0 },
   task: { auto: '', minutes: 0, spent: 0, skill: '', note: '', title: '', due: '', done: false, goalId: null, doneAt: '', priority: '', top: 0, order: 0 },
   cycle: { year: 2027, q: 1, weeks: {}, problems: '', analysis: '', rest: {} },
   settings: { start: '2024-01-01', end: '2031-01-01' },
@@ -168,7 +170,7 @@ export const DEFAULTS: DataMap = {
   shist: { section: '', date: '', title: '', items: [] },
   node: { text: '', x: 0, y: 0 },
   edge: { from: '', to: '' },
-  summary: { period: '', text: '' },
+  summary: { period: '', text: '', fields: {} },
   quit: { title: '', icon: '🚫', color: '#2563eb', description: '', start: '', currency: 'KZT', note: '', order: 0, archived: false },
   qrelapse: { quitId: '', at: '', reason: '' },
   qslip: { quitId: '', at: '', litres: 0, money: 0, place: '', note: '' },

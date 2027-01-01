@@ -49,12 +49,13 @@ const KIND = {
   other: /домбыр|курс|навык|программир|жаңа сөз|тіл үйрен/i,
 } as const;
 export type HabitKind = keyof typeof KIND;
-export const kindOf = (title: string): HabitKind | null => (Object.keys(KIND) as HabitKind[]).find((k) => KIND[k].test(title)) ?? null;
+export const SPHERES: [string, string][] = [['', 'Атауынан танылсын'], ['sport', 'Спорт'], ['english', 'Ағылшын'], ['read', 'Кітап оқу'], ['food', 'Тамақтану'], ['other', 'Басқа даму'], ['none', 'Бұлардың ешқайсысы']];
+export const kindOf = (title: string, sphere = ''): HabitKind | null => (sphere === 'none' ? null : sphere in KIND ? (sphere as HabitKind) : (Object.keys(KIND) as HabitKind[]).find((k) => KIND[k].test(title)) ?? null);
 // «Чтение 30 минут в день» → 30
 export const minutesIn = (title: string) => Number(title.match(/(\d{1,3})\s*(?:мин|min)/i)?.[1] ?? 0);
 
 // unit/total: шын жазылған сан; blank: орындалған, бірақ саны жазылмаған күн (атауындағы сан шын нәтиже ретінде көрсетілмейді)
-export interface HabitRow { id: string; title: string; done: number; skip: number; fail: number; pct: number | null; unit: string; base: number; total: number | null; blank: number; detail: string }
+export interface HabitRow { id: string; title: string; done: number; skip: number; fail: number; pct: number | null; unit: string; base: number; total: number | null; blank: number; detail: string; sphere?: string }
 const some = (n: number, has: boolean) => (has ? n : null);
 const total = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
 
@@ -114,13 +115,13 @@ export function collect(d: Ready, from: string, to: string) {
     for (const [date, s] of d.byHabit.get(h.id) ?? []) if (s === 'done' && date >= from && date <= to) { const v = d.amounts.get(h.id + '|' + date); if (v) { n += v; got++; } else blank++; }
     return { unit, base: baseOf(h), total: got ? Math.round(n * 100) / 100 : null, blank, detail: partsSum(partKind(h), partsIn(h)) };
   };
-  const list: HabitRow[] = d.tracks.map((h) => ({ id: h.id, title: h.title, ...stats(d.byHabit.get(h.id) ?? new Map(), from, to), ...counted(h) })).filter((r) => r.pct !== null).sort((a, b) => b.pct! - a.pct! || a.title.localeCompare(b.title));
+  const list: HabitRow[] = d.tracks.map((h) => ({ id: h.id, title: h.title, sphere: h.sphere, ...stats(d.byHabit.get(h.id) ?? new Map(), from, to), ...counted(h) })).filter((r) => r.pct !== null).sort((a, b) => b.pct! - a.pct! || a.title.localeCompare(b.title));
   const add = (k: 'done' | 'skip' | 'fail') => some(list.reduce((a, r) => a + r[k], 0), list.length > 0);
   const hd = add('done'), hs = add('skip'), hf = add('fail');
   const habits = { done: hd, skip: hs, fail: hf, pct: hd === null ? null : Math.round((hd / (hd + hs! + hf!)) * 100), list };
 
   // күн -> минут; бір күннің уақыты екі жерден екі рет қосылмайды (үлкені алынады)
-  const mine = (k: HabitKind) => d.tracks.filter((h) => kindOf(h.title) === k);
+  const mine = (k: HabitKind) => d.tracks.filter((h) => kindOf(h.title, h.sphere) === k);
   const daysOf = (k: HabitKind) => {
     const m = new Map<string, number>(); let marked = false;
     for (const h of mine(k)) for (const [date, s] of d.byHabit.get(h.id) ?? []) if (date >= from && date <= to) { marked = true; if (s === 'done') m.set(date, (m.get(date) ?? 0) + (unitOf(h) === 'мин' ? d.amounts.get(h.id + '|' + date) || baseOf(h) : minutesIn(h.title))); }
@@ -166,7 +167,7 @@ export function collect(d: Ready, from: string, to: string) {
   const w = at(d.workouts), sport = daysOf('sport'), food = daysOf('food');
   w.forEach((x) => { if (!sport.m.has(x.date)) sport.m.set(x.date, 0); });
   const clean = w.filter((x) => !x.band && reps(x).length), band = w.filter((x) => x.band && reps(x).length);
-  const health = { sportDays: some(sport.m.size, sport.marked || w.length > 0), sportNames: sport.names, sportList: list.filter((h) => kindOf(h.title) === 'sport'), workouts: some(new Set(w.map((x) => x.date)).size, w.length > 0),
+  const health = { sportDays: some(sport.m.size, sport.marked || w.length > 0), sportNames: sport.names, sportList: list.filter((h) => kindOf(h.title, h.sphere) === 'sport'), workouts: some(new Set(w.map((x) => x.date)).size, w.length > 0),
     pull: clean.length ? best(clean, false) : null, pullBand: band.length ? best(band, true) : null, food: some(food.m.size, food.marked), foodNames: food.names };
 
   // ТАМАҚТАНУ: күнделіктегі есеппен бірдей функция

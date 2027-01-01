@@ -50,7 +50,7 @@ const sees = async (p, title) => { await go(p, 'kaizen/problems'); await p.evalu
 const phone = await device(), laptop = await device({ viewport: { width: 1280, height: 800 }, isMobile: false });
 await login(phone); await login(laptop);
 await addProblem(phone, 'Телефоннан жазылды'); await phone.waitForSelector('[data-sync]:has-text("Синхрондалды")'); await sees(laptop, 'Телефоннан жазылды'); ok('телефон → ноутбук');
-await addProblem(laptop, 'Ноутбуктен жазылды'); await laptop.waitForTimeout(3500); await sees(phone, 'Ноутбуктен жазылды'); ok('ноутбук → телефон');
+await addProblem(laptop, 'Ноутбуктен жазылды'); await laptop.waitForTimeout(5200); await sees(phone, 'Ноутбуктен жазылды'); ok('ноутбук → телефон');
 await phone.context().setOffline(true); await addProblem(phone, 'Интернетсіз жазба'); await phone.waitForSelector('[data-sync]:has-text("Интернет жоқ · кезекте")');
 await phone.context().setOffline(false); await phone.waitForSelector('[data-sync]:has-text("Синхрондалды")', { timeout: 15000 }); await sees(laptop, 'Интернетсіз жазба'); ok('интернетсіз жазу, кейін синхрондау');
 
@@ -76,7 +76,7 @@ const fresh2 = await device(); await login(fresh2); await sees(fresh2, 'Инте
 
 // ескі нұсқаны серверден қайтару
 await sees(laptop, 'Телефоннан жазылды'); await laptop.click('text=Телефоннан жазылды'); await laptop.fill('#p-title', 'Қате өзгеріс'); await laptop.click('button:text-is("Дайын")');
-await laptop.waitForTimeout(3500); await go(laptop, 'settings'); await laptop.click('button:has-text("Соңғы 100 өзгерісті")');
+await laptop.waitForTimeout(5200); await go(laptop, 'settings'); await laptop.click('button:has-text("Соңғы 100 өзгерісті")');
 const row = laptop.locator('[data-version]', { hasText: 'Телефоннан жазылды' }).first(); await row.locator('button').click(); await row.locator('button').click();
 await laptop.waitForSelector('text=Ескі нұсқа қайтарылды'); await sees(laptop, 'Телефоннан жазылды'); ok('ескі нұсқа серверден қайтарылды');
 // өшірілген жазба себеттен қайтады

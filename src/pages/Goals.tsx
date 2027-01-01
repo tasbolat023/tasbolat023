@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import * as store from '../lib/store';
-import { useList, useVersion } from '../lib/store';
+import { useList, useRec, useVersion } from '../lib/store';
 import { LIFT, liftsOf } from '../lib/lifts';
 import { MONTHS, cycles, shortDate, longDate, iso, daysInMonth, todayKZ, addDays } from '../lib/dates';
 import { DEFAULTS, STATUS, type Goal, type Task, type Status } from '../lib/types';
@@ -12,10 +12,12 @@ import ShiftAsk, { patchGoal } from '../components/ShiftAsk';
 import { UP, fits, sunday, weeksIn } from '../lib/goals';
 import GoalBoard, { startOf, withDate } from '../components/GoalBoard';
 import { PriorityBadge, PriorityPick, PrioritySelect, rank } from '../components/Priority';
+import { YEARS, faceTitle, shown, sorted, type S } from '../plan/model';
 import Important from '../components/Important';
 import { Card, Head, Bar, Tabs, Empty, Drawer, DeleteButton, Stepper, usePage, useToday } from '../components/ui';
 
 type G = Goal & { id: string };
+const AIM = ['mission', 'b', ...YEARS];
 const LEVEL = { year: 'Жылдық мақсат', quarter: 'Тоқсандық мақсат', month: 'Айлық мақсат', week: 'Апталық мақсат', day: 'Күндік мақсат' } as const;
 const DOWN: Record<Goal['level'], Goal['level'][]> = { year: ['quarter', 'month'], quarter: ['month', 'week'], month: ['week'], week: [], day: [] };
 const dated = (l: Goal['level']) => l === 'week' || l === 'day';
@@ -41,6 +43,7 @@ export function GoalForm({ id, preset, onDone }: { id?: string; preset: Partial<
     return { ...base, deadline: base.deadline || deadlineFor(base) };
   });
   const set = (p: Partial<Goal>) => setG({ ...g, ...p });
+  const aims = sorted(shown(useList('sitem') as S[])).filter((x) => x.status !== 'stopped' && (x.places.some((p) => AIM.includes(p)) || x.id === g.aim));
   // өлшем алғаш енгізілгенде қазіргі мән мақсаттан үлкен болса (салмақ 95 → 80), «азайту» деп ұсынылады
   const first = useRef(!g.current || !g.target), picked = useRef(false);
   const guessDown = () => { if (first.current && !picked.current && !g.plan && !g.from && g.target > 0 && g.current > g.target) set({ from: g.current }); };
@@ -60,6 +63,7 @@ export function GoalForm({ id, preset, onDone }: { id?: string; preset: Partial<
       <label className="lbl">Атауы<input id="g-title" className="input" required autoFocus value={g.title} onChange={(e) => set({ title: e.target.value })} /></label>
       <label className="lbl">{g.level === 'year' ? 'Сипаттамасы' : 'Негізгі әрекеттер (сипаттама)'}<textarea id="g-desc" className="input" rows={2} value={g.description} onChange={(e) => set({ description: e.target.value })} /></label>
       {g.level === 'year' && <>
+        {aims.length > 0 && <label className="lbl">Қай стратегиялық мақсатқа қызмет етеді<select id="g-aim" className="input" value={g.aim ?? ''} onChange={(e) => set({ aim: e.target.value })}><option value="">Байланыссыз</option>{aims.map((x) => <option key={x.id} value={x.id}>{faceTitle(x).slice(0, 80)}</option>)}</select></label>}
         <label className="lbl">Санаты<input id="g-cat" className="input" value={g.category} onChange={(e) => set({ category: e.target.value })} placeholder="Денсаулық, Жұмыс, Білім…" /></label>
         <label className="lbl">Неге маңызды?<textarea id="g-why" className="input" rows={2} value={g.why} onChange={(e) => set({ why: e.target.value })} /></label>
       </>}
@@ -208,13 +212,14 @@ function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
   const next = nextStep(g, goals, tasks);
   const weekEnd = g.level === 'week' && g.deadline ? sunday(g.deadline) : '';
   const today = todayKZ(), defaultDue = !weekEnd ? '' : sunday(today) === weekEnd ? today : addDays(weekEnd, -6);
-  const pr = progressOf(g, goals, tasks);
+  const pr = progressOf(g, goals, tasks), aimed = useRec<'sitem'>(g.aim || '-');
   const ups = goals.filter((x) => fits(g, x) || x.id === g.parentId);
   const free = goals.filter((x) => DOWN[g.level].includes(x.level) && fits(x, g) && !x.parentId);
   return (
     <Drawer title={g.title} sub={`${LEVEL[g.level]} · ${STATUS[g.status]} · ${g.deadline ? longDate(g.deadline) + ' дейін' : 'күні қойылмаған'}`} onClose={() => go('goals')}>
       {edit ? <GoalForm id={g.id} preset={g} onDone={() => setEdit(false)} /> : (
         <>
+          {aimed && <button className="text-left text-sm font-semibold text-accent" data-aim onClick={() => go('strategy/board')}>↑ Стратегия: {faceTitle({ ...aimed, id: g.aim })}</button>}
           {chain.length > 0 && <nav aria-label="Жоғарғы мақсаттар" className="flex flex-col items-start gap-0.5">{chain.map((p, i) => <button key={p.id} className="text-left text-sm font-semibold text-accent" style={{ marginLeft: i * 12 }} onClick={() => go('goals/' + p.id)}>↑ {LEVEL[p.level].split(' ')[0]}: {p.title}</button>)}</nav>}
           <Bar pct={pr} label="Прогресс" /><b>{pr}%</b>
           {parent && <p className="text-sm text-mute">«{parent.title}» мақсатына қосқан үлесі: <b data-share>{String(shareOf(g, parent, goals, tasks)).replace('.', ',')}%</b></p>}

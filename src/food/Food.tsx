@@ -68,7 +68,7 @@ function Analysis({ all, today }: { all: M[]; today: string }) {
   const [unit, setUnit] = useState<Exclude<Unit, 'c'>>('w'), [anchor, setAnchor] = useState(today), [msg, setMsg] = useState(''), tracks = store.useList('track'), marks = store.useList('mark'), workouts = store.useList('workout');
   const span = periodOf(unit, anchor), p = pair(lifeSpan(unit, anchor), today), s = useMemo(() => sum(all, ...p.now), [all, span.from, unit, today]), b = useMemo(() => sum(all, ...p.before), [all, span.from, unit, today]);
   // спорт күндері «Әдеттерден» алынады, қайта енгізілмейді
-  const sport = useMemo(() => { const ids = new Set(tracks.filter((t) => kindOf(t.title) === 'sport').map((t) => t.id)); return new Set([...marks.filter((m) => ids.has(m.habit) && m.status === 'done').map((m) => m.date), ...workouts.map((w) => w.date)]); }, [tracks, marks, workouts]);
+  const sport = useMemo(() => { const ids = new Set(tracks.filter((t) => kindOf(t.title, t.sphere) === 'sport').map((t) => t.id)); return new Set([...marks.filter((m) => ids.has(m.habit) && m.status === 'done').map((m) => m.date), ...workouts.map((w) => w.date)]); }, [tracks, marks, workouts]);
   const f = patterns(s.list, sport), part = peak(byPart(s.list)), wd = peak(byWeekday(s.list)), diff = changes(s, b), hungry = hungryAt(s.list).filter((x) => x.n > 0).sort((x, y) => y.n - x.n)[0], evening = s.list.filter((m) => partOf(m) === 'evening' || partOf(m) === 'night');
   const move = (n: number) => { const q = shiftPeriod(span, n); if (q.from <= today) { setAnchor(q.from <= today && today <= q.to ? today : q.from); setMsg(''); } };
   const why = WHY.filter(([k]) => s.why[k]).sort((x, y) => s.why[y[0]] - s.why[x[0]]);

@@ -7,6 +7,7 @@ import { openJSON, withoutOf, parseBackup, importRecords, snapJSON } from '../li
 import { DEFAULTS, type Kind, type Rec } from '../lib/types';
 import { todayKZ, isDate } from '../lib/dates';
 import { Card, Head, Tabs, DeleteButton } from '../components/ui';
+import { Unlock } from '../body/Guard';
 import { Safety } from '../components/Safety';
 import BackupCard, { HistoryCard } from '../components/BackupCard';
 import { isEncrypted, decrypt, setStatus } from '../lib/protect';
@@ -71,6 +72,7 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
     <>
       <Head title="Баптаулар" sub={`Бұл құрылғыда ${count} жазба сақталған`} />
       <Card title="Көрініс"><Tabs value={theme} onChange={setTheme} items={[['light', 'Ашық'], ['dark', 'Қараңғы']]} /></Card>
+      <Unlock />
       <PinCard email={s.email} />
       <Card title="Құқықтар мерзімі">
         <button type="button" className="btn primary self-start" onClick={() => go('settings/license')}>Күнтізбені ашу</button>
@@ -146,6 +148,7 @@ export default function Settings({ theme, setTheme, go }: { theme: string; setTh
         {authMsg && <p role="status" className="text-sm font-semibold">{authMsg}</p>}
       </Card>}
       <Safety />
+      <Card title="Архив"><p className="muted">Қазір мәзірде жоқ бұрынғы бөлімдер. Деректері сақтаулы.</p><div className="flex flex-wrap gap-2" data-old>{([['archive', 'Ескі заметкалар'], ['constitution', 'Конституция'], ['boards', 'Тақталар'], ['strategy/old', 'Ескі стратегия'], ['analytics/archive', 'Экспорт']] as const).map(([to, l]) => <button key={to} type="button" className="btn" onClick={() => go(to)}>{l}</button>)}</div></Card>
     </>
   );
 }

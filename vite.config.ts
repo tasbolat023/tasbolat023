@@ -15,4 +15,7 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
 e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).catch(()=>e.request.mode==='navigate'?caches.match('./index.html'):Response.error())))});` });
   },
 });
-export default defineConfig({ base: './', plugins: [react(), sw()], build: { chunkSizeWarningLimit: 1500 } });
+// Бетке бөтен код кірсе де, дерек тек өз серверіне ғана кете алады
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.trello.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
+const csp = (): Plugin => ({ name: 'csp', apply: 'build', transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }] });
+export default defineConfig({ base: './', plugins: [react(), sw(), csp()], build: { chunkSizeWarningLimit: 1500 } });

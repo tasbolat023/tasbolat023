@@ -6,7 +6,7 @@ import * as sync from '../lib/sync';
 import { Card } from '../components/ui';
 import { MIN_PASS, loadKey, lock, ready, suggest, unlock } from './vault';
 
-const SQL = "delete from public.records_history where kind = 'bodyphoto' and not (data ? 'enc');";
+const SQL = "delete from public.records_history where kind in ('bodyphoto','mealphoto','lifephoto') and not (data ? 'enc');";
 export function useGuard() {
   store.useVersion(); const s = useSyncExternalStore(sync.subscribeSync, sync.syncState), [, tick] = useState(0); useEffect(() => { void loadKey().then(() => tick(1)); }, []);
   return { s, state: !s.email ? 'local' : !lock() ? 'off' : ready() ? 'on' : 'locked' } as const;
@@ -34,7 +34,7 @@ export function Guard() {
     <Card title={<span className="flex items-center gap-2"><ShieldCheck size={17} className={state === 'on' ? 'text-ok' : 'text-mute'} />Фото қорғанысы</span>}><div className="flex flex-col gap-3" data-guard={state}>
       {state === 'local' && <p className="text-sm">Аккаунтқа кірмегенсіз. Фотолар тек осы құрылғыда тұрады, серверге жіберілмейді.</p>}
       {state === 'off' && <><p className="text-sm"><b>Қазір фотолар тек осы құрылғыда.</b> Шифрлау қосылмайынша серверге жіберілмейді.</p><p className="text-sm text-mute">Қоссаңыз, фото телефонның өзінде шифрланып, содан кейін ғана жіберіледі. Сонда ноутбукта да көрінеді, телефон жоғалса да қалады.</p></>}
-      {state === 'on' && <p className="text-sm"><b className="text-ok">Шифрланған.</b> Серверде тек шифр тұрады. Құпиясөзсіз оны ешкім аша алмайды.</p>}
+      {state === 'on' && <p className="text-sm"><b className="text-ok">Шифрланған.</b> Дене, тамақ және «Болашақтағы мен» фотолары: серверде тек шифр тұрады. Құпиясөзсіз оны ешкім аша алмайды.</p>}
       {msg && <p role="status" className="text-sm font-semibold text-ok">{msg}</p>}
       {state === 'on' && plain > 0 && <div className="flex flex-col gap-2 rounded-xl bg-soft p-3 text-sm" data-plain><b className="text-bad">Сервер тарихында ашық қалған ескі нұсқа: {plain}</b><p>Шифрлауға дейін жіберілген. Өшіру үшін: Supabase → SQL Editor → төмендегіні қойып, Run басыңыз.</p><code className="rounded-lg bg-card p-2 text-xs [overflow-wrap:anywhere]">{SQL}</code><button className="btn self-start" onClick={() => void navigator.clipboard.writeText(SQL).then(() => setCopied(true), () => {})}><Copy size={15} />{copied ? 'Көшірілді' : 'Көшіру'}</button></div>}
       {state !== 'local' && (form ? <form className="flex flex-col gap-3 rounded-xl bg-soft p-3" data-guard-form onSubmit={save}>

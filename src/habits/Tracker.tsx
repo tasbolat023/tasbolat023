@@ -9,6 +9,7 @@ import { Card, Head, Tabs, Empty, Stat, Stepper, DeleteButton, useToday } from '
 import { baseOf, clean, show, sum, unitOf, type Amounts } from '../lib/amount';
 import { AmountCard, AmountPick, UnitForm, type Item } from './Amount';
 import { partKind, partsText } from '../lib/parts';
+import { SPHERES } from '../lib/life';
 import { partsOn } from './Parts';
 import { Analysis } from './Analysis';
 import { HabitList, Study, HabitSummary } from './Habits';
@@ -151,6 +152,8 @@ function Detail({ item, marks, amounts, back }: { item: Item; marks: Marks; amou
       <Card title="Әдетті өзгерту">
         <div className="flex gap-2"><input className="input min-w-0 flex-1" aria-label="Әдет атауы" value={title} onChange={(e) => setTitle(e.target.value)} /><button className="btn shrink-0" disabled={!title.trim() || title === item.title} onClick={() => save({ title: title.trim(), ...(unit && { unit: item.unit || unit, base }) })}>Сақтау</button></div>
         <UnitForm item={item} save={save} />
+        <label className="lbl">Аналитикадағы түрі<select className="input" aria-label="Аналитикадағы түрі" value={item.sphere ?? ''} onChange={(e) => save({ sphere: e.target.value })}>{SPHERES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={!!item.main} onChange={(e) => save({ main: e.target.checked })} />Негізгі әдет (минимум күнде де қалады)</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={item.negative} onChange={(e) => save({ negative: e.target.checked })} />Теріс әдет (бас тартқым келеді)</label>
         <div className="flex flex-wrap gap-2"><button className="btn" onClick={() => { save({ archived: !item.archived }); back(); }}>{item.archived ? 'Қайтару' : 'Архивке'}</button><DeleteButton onDelete={() => { store.remove(item.id); back(); }} /></div>
       </Card>
@@ -239,6 +242,21 @@ export function EveningHabits({ date }: { date: string }) {
   return <Card title={left ? `Белгіленбеген әдеттер · ${left}` : 'Әдеттер'}>{!left && <p className="text-sm font-semibold text-ok" role="status">Бәрі белгіленді</p>}{list.map((x) => <HabitRow key={x.id} x={x} date={date} by={by} amt={amt} sel={sel} setSel={setSel} />)}</Card>;
 }
 
+// Шаршаған күн: 1–3 негізгі әдет қалады, қалғаны «өткізілді» болып белгіленеді. Қайтаруға болады
+function MinDay({ items, date }: { items: Item[]; date: string }) {
+  const [open, setOpen] = useState(false), [keep, setKeep] = useState<string[]>(() => items.filter((x) => x.main).map((x) => x.id).slice(0, 3)), [done, setDone] = useState<string[]>([]);
+  const rest = items.filter((x) => !x.negative && !keep.includes(x.id));
+  const run = () => {
+    store.list('track').filter((t) => !!t.main !== keep.includes(t.id) && items.some((x) => x.id === t.id)).forEach((t) => store.patch('track', t.id, { main: keep.includes(t.id) }));
+    store.putMany('mark', rest.map((x) => [`mark:${x.id}:${date}`, { habit: x.id, date, status: 'skip', amount: 0 }])); setDone(rest.map((x) => x.id)); setOpen(false);
+  };
+  if (done.length) return <div className="flex items-center justify-between gap-2 text-sm" data-min-done><span className="min-w-0 text-mute">Минимум күн: {done.length} әдет «өткізілді».</span><button type="button" className="btn shrink-0" onClick={() => { done.forEach((id) => { const k = `mark:${id}:${date}`; if (store.get<'mark'>(k)?.status === 'skip') store.remove(k); }); setDone([]); }}>Қайтару</button></div>;
+  if (!open) return items.length > 3 ? <button type="button" className="self-start text-sm font-semibold text-accent" data-min-open onClick={() => setOpen(true)}>Бүгін ауыр күн бе? Минимум күн</button> : null;
+  return <div className="flex flex-col gap-3 rounded-xl bg-soft p-3" data-min><p className="text-sm">Бүгін міндетті түрде істейтін <b>1–3 әдетті</b> таңдаңыз. Қалғаны «өткізілді» болады, орындалмады емес.</p>
+    <div className="flex flex-wrap gap-1.5">{items.filter((x) => !x.negative).map((x) => <button key={x.id} type="button" aria-pressed={keep.includes(x.id)} disabled={!keep.includes(x.id) && keep.length >= 3} onClick={() => setKeep(keep.includes(x.id) ? keep.filter((k) => k !== x.id) : [...keep, x.id])} className={`min-h-[38px] rounded-full border px-3 text-sm ${keep.includes(x.id) ? 'border-accent bg-accent text-white' : 'border-line bg-card'}`}>{x.title}</button>)}</div>
+    <div className="flex gap-2"><button type="button" className="btn primary" disabled={!keep.length || !rest.length} onClick={run}>Қалғанын өткізу ({rest.length})</button><button type="button" className="btn" onClick={() => setOpen(false)}>Бас тарту</button></div></div>;
+}
+
 export function TodayHabits({ go }: { go: () => void }) {
   const { items, by, amt } = useTracker(), today = useToday(), [sel, setSel] = useState('');
   // бет ашылғанда белгіленіп қойғаны жиналған; енді белгілегені орнынан жоғалмайды
@@ -249,6 +267,7 @@ export function TodayHabits({ go }: { go: () => void }) {
       {active.length > 0 && !shown.length && <p className="text-sm font-semibold text-ok">Бүгінгі әдеттердің бәрі белгіленді</p>}
       {shown.map((x) => <HabitRow key={x.id} x={x} date={today} by={by} amt={amt} sel={sel} setSel={setSel} />)}
       {tucked > 0 && <button type="button" className="self-start text-sm font-semibold text-accent" data-tucked onClick={() => setHide([])}>▾ Белгіленгені ({tucked})</button>}
+      <MinDay key={today} items={active.filter((x) => !by.get(x.id)?.get(today))} date={today} />
     </Card>
   );
 }

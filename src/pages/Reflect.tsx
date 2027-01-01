@@ -1,5 +1,6 @@
 import { DaySelf } from '../self/Self';
 import { EveningButton, EveningPage } from '../reflect/Evening';
+import { SundayPage, SundayButton } from '../reflect/Sunday';
 import { DayFood } from '../food/Food';
 import React, { useMemo, useState } from 'react';
 import { BarChart, Bar as RBar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
@@ -25,6 +26,7 @@ export default function ReflectPage({ arg, sub, go }: { arg?: string; sub?: stri
   const days = useMemo(() => prepare(all), [all]);
   const date = arg === 'd' && isDate(sub) && sub <= today ? sub : today;
   const tab = arg && TABS.some((t) => t[0] === arg) ? arg : 'today';
+  if (arg === 'sunday') return <SundayPage key={sub} week={isDate(sub) ? sub : range('week', today)[0]} go={go} />;
   if (arg === 'evening') { const d = isDate(sub) && sub <= today ? sub : today; return <EveningPage key={d} date={d} go={go} />; }
   return (
     <>
@@ -251,6 +253,7 @@ function Period({ span, days, today, go }: { span: Span; days: Day[]; today: str
   );
   return (
     <>
+      {span === 'week' && from <= today && <SundayButton week={from} go={go} />}
       <div className="flex justify-center"><Stepper name="кезең" label={spanLabel(span, from)} onPrev={() => shift(-1)} onNext={() => shift(1)} /></div>
       <div className="grid grid-cols-3 gap-2">
         <Stat label="Жазылған күн" value={mine.length} />

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { ExternalLink, Trash2 } from 'lucide-react';
 import * as store from '../lib/store';
 import type { SItem } from '../lib/types';
-import { Drawer } from '../components/ui';
+import { Bar, Drawer } from '../components/ui';
+import { progressOf } from '../lib/stats';
 import { AddForm } from '../trello/Board';
 import { ASKS, ITYPES, PLACES, placesSeen, STATE, canParent, childrenOf, descendants, faceTitle, moveAsk, placeName, setParent, shown, sorted, type S } from './model';
 import { add, all as readAll, apply } from './ops';
@@ -17,7 +18,7 @@ const names = (x: S) => `${faceTitle(x).slice(0, 70)} · ${x.places.map(placeNam
 // Бір ғана редактор: доскадан да, картадан да осы ашылады
 export function CardEditor({ id, onClose, onOpen, onRemove, show, areas }: { id: string; onClose: () => void; onOpen: (id: string) => void; onRemove: (ids: string[], title: string) => void; show: (view: 'board' | 'map', id: string) => void; areas: string[] }) {
   store.useVersion();
-  const all = shown(store.useList('sitem') as S[]), rec = store.useRec<'sitem'>(id), [armed, setArmed] = useState(false), [linking, setLinking] = useState(false);
+  const all = shown(store.useList('sitem') as S[]), rec = store.useRec<'sitem'>(id), goals = store.useList('goal'), tasks = store.useList('task'), mine = goals.filter((g) => g.aim === id), free = goals.filter((g) => g.level === 'year' && !g.aim).sort((a, b) => a.year - b.year || a.title.localeCompare(b.title)), [armed, setArmed] = useState(false), [linking, setLinking] = useState(false);
   if (!rec) return null;
   const x: S = { ...rec, id }, kids = childrenOf(all).get(id) ?? [], under = descendants(all, id);
   const set = (p: Partial<SItem>) => store.patch('sitem', id, p);
@@ -46,6 +47,10 @@ export function CardEditor({ id, onClose, onOpen, onRemove, show, areas }: { id:
       <section className="flex flex-col gap-2" data-kids><b className="text-sm">Ішкі тармақтар ({kids.length})</b>
         {kids.map((k) => <button key={k.id} className="row justify-between bg-soft text-left text-sm" onClick={() => onOpen(k.id)}><span className="min-w-0 [overflow-wrap:anywhere]">{faceTitle(k)}</span><span className="shrink-0 text-xs text-mute">{k.places.map(placeName).join(', ')}</span></button>)}
         <AddForm multi label="Тармақ қосу" placeholder="Тармақ атауы" onAdd={(v) => add({ title: v, parentId: id, places: x.places, areas: x.areas, ask: x.ask })} />
+      </section>
+      <section className="flex flex-col gap-2" data-aims><b className="text-sm">Осыған қызмет ететін жылдық мақсаттар ({mine.length})</b>
+        {mine.map((g) => { const pr = progressOf(g, goals, tasks); return <div key={g.id} className="flex flex-col gap-1 rounded-lg bg-soft p-2 text-sm"><div className="flex justify-between gap-2"><button className="min-w-0 text-left [overflow-wrap:anywhere]" onClick={() => { location.hash = '#/goals/' + g.id; }}>{g.title}</button><b className="tabular-nums">{pr}%</b></div><Bar pct={pr} label={g.title} /><button className="self-start text-xs text-mute underline" aria-label={`Мақсат байланысын алу: ${g.title}`} onClick={() => store.patch('goal', g.id, { aim: '' })}>алып тастау</button></div>; })}
+        {free.length > 0 && <select className="input" aria-label="Жылдық мақсатты байланыстыру" value="" onChange={(e) => e.target.value && store.patch('goal', e.target.value, { aim: id })}><option value="">Жылдық мақсатты байланыстыру…</option>{free.map((g) => <option key={g.id} value={g.id}>{g.year} · {g.title.slice(0, 80)}</option>)}</select>}
       </section>
       <section className="flex flex-col gap-2" data-links><b className="text-sm">Байланысқан мақсаттар ({linked.length})</b>
         {linked.map((y) => <div key={y.id} className="row justify-between bg-soft text-sm"><button className="min-w-0 text-left [overflow-wrap:anywhere]" onClick={() => onOpen(y.id)}>{names(y)}</button><button className="shrink-0 text-xs text-mute underline" aria-label={`Байланысты алып тастау: ${faceTitle(y)}`} onClick={() => unlink(y)}>алып тастау</button></div>)}

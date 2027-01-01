@@ -5,11 +5,9 @@ import { shortDate, weekday, WD } from '../lib/dates';
 import { STATUS_NAME } from '../lib/track';
 import { catName } from '../lib/money';
 import { fmt } from '../lib/money';
-import { useFixes } from '../reflect/fix';
-import { prepare } from '../reflect/stats';
-import { UNITS, collect, daysIn, delta, lifeLabel, lifeSpan, pair, prepareLife, shiftSpan, verdict, type DayAll, type HabitRow, type LifeUnit, type Topic } from '../lib/life';
+import { useLife } from './useLife';
+import { UNITS, collect, daysIn, delta, lifeLabel, lifeSpan, pair, shiftSpan, verdict, type DayAll, type HabitRow, type LifeUnit, type Topic } from '../lib/life';
 import type { P } from '../kaizen/model';
-import { withHabits } from '../lib/pullup';
 import { kg, sum as bodySum, type B } from '../body/model';
 import { Missed } from './Session';
 import type { M, A } from '../lib/money';
@@ -123,11 +121,7 @@ const Section = ({ title, to, go, children }: { title: string; to: string; go: (
 export default function LifePage({ go }: { go: (p: string) => void }) {
   const today = useToday();
   const [unit, setUnit] = useState<LifeUnit>('d'), [anchor, setAnchor] = useState('');
-  const money = useList('money') as M[], accounts = useList('account') as A[], tracks = useList('track'), marks = useList('mark');
-  const sessions = useList('session'), opt = useList('improve'), ideas = useList('idea'), problems = useList('problem') as P[], resources = useList('resource'), algorithms = useList('algorithm');
-  const entries = useList('entry'), manual = useList('workout'), workouts = useMemo(() => withHabits(manual, tracks, marks), [manual, tracks, marks]), goals = useList('goal'), tasks = useList('task'), reflects = useList('reflect'), meals = useList('meal'), nd = useList('nday'), nl = useList('nlog'), ns = useList('nsess'), nc = useList('ncheck'), self = useMemo(() => ({ days: nd, logs: nl, sess: ns, checks: nc }), [nd, nl, ns, nc]), summaries = useList('summary'), fixes = useFixes();
-  const ready = useMemo(() => prepareLife({ money, accounts, tracks, marks, sessions, opt, ideas, problems, resources, algorithms, entries, workouts, goals, tasks, reflects, summaries, fixes, meals, self, days: prepare(reflects) }),
-    [money, accounts, tracks, marks, sessions, opt, ideas, problems, resources, algorithms, entries, workouts, goals, tasks, reflects, summaries, fixes, meals, self]);
+  const { ready, tracks, goals, workouts, meals, self } = useLife();
 
   const span = lifeSpan(unit, anchor || today), p = pair(span, today);
   const a = useMemo(() => collect(ready, ...p.now), [ready, span.from, span.to, today]);

@@ -27,7 +27,10 @@ export default function BackupCard() {
     e.preventDefault();
     if (a.length < 8) return setMsg('Құпиясөз кемінде 8 таңба болсын.');
     if (a !== b) return setMsg('Екі құпиясөз бірдей емес.');
-    saveFile(`tasbolat-${todayKZ()}-shifr.json`, await encrypt(exportJSON(), a));
+    setBusy(true); const name = `tasbolat-${todayKZ()}-shifr.json`, text = await encrypt(exportJSON(), a); setBusy(false);
+    // iPhone: «Бөлісу» терезесінен бірден iCloud-қа сақталады; ол жоқ жерде кәдімгі жүктеу
+    const file = new File([text], name, { type: 'application/json' });
+    if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (e: any) { if (e?.name === 'AbortError') return setMsg('Сақталмады: терезе жабылды.'); saveFile(name, text); } } else saveFile(name, text);
     setStatus({ downloaded: Date.now() }); setA(''); setB(''); setMsg('Шифрланған файл берілді. «Файлдар» → iCloud Drive-қа сақтаңыз.');
   };
   const warn = [
@@ -56,7 +59,7 @@ export default function BackupCard() {
         <p className="muted">Бұл құпиясөзді ұмытсаңыз, файлды ешкім аша алмайды. «Пароли» қосымшасына сақтап қойыңыз.</p>
         <input id="enc-a" type="password" autoComplete="new-password" className="input" placeholder="Құпиясөз (кемінде 8 таңба)" aria-label="Файл құпиясөзі" value={a} onChange={(e) => setA(e.target.value)} />
         <input id="enc-b" type="password" autoComplete="new-password" className="input" placeholder="Қайталаңыз" aria-label="Құпиясөзді қайталау" value={b} onChange={(e) => setB(e.target.value)} />
-        <button className="btn primary self-start">Жүктеу</button>
+        <button className="btn primary self-start" disabled={busy}>Жүктеу</button>
       </form>
       {msg && <p role="status" className="text-sm font-semibold">{msg}</p>}
       {log.length > 0 && <details><summary className="cursor-pointer text-sm font-semibold text-accent">Қауіпсіздік журналы ({log.length})</summary>{log.map((l, i) => <p key={i} className="mt-1 text-xs text-mute">{when(l.at)} · {l.msg}</p>)}</details>}
