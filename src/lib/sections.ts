@@ -1,4 +1,6 @@
 // Бөлім бойынша CSV және Markdown экспорты
+import { DIAG, PATTERN, PLAN as SELF, PROFILE } from '../self/content';
+import { WAS, dayText, logText } from '../self/model';
 import { clean, unitOf } from './amount';
 import * as store from './store';
 import { ALG_FIELDS, ENTRY_FIELDS, OLD_ENTRY_FIELDS, STAGES, STATUS, type DataMap, type Kind } from './types';
@@ -13,7 +15,7 @@ import { TYPES, SPHERES, STATUSES } from './constitution';
 
 const REFLECT_NAMES: Record<string, string> = Object.fromEntries([['fix', 'Фиксация дня'], ...QUESTIONS.map(([k, l]) => [k, l])]);
 const list = <K extends Kind>(k: K) => store.allRecords().filter((r) => r.kind === k && !r.deleted).map((r) => ({ ...(r.data as DataMap[K]), id: r.id }));
-export const SECTIONS = { notes: 'Заметки', kaizen: 'Kaizen', algorithms: 'Алгоритмдер', goals: 'Мақсаттар', habits: 'Қайталанатын әрекеттер', plan: 'Стратегия', strategy: 'Ескі стратегия беті', constitution: 'Жеке Конституция', food: 'Тамақтану', tracker: 'Күнделікті әдеттер', problems: 'Проблемалар', reflect: 'Рефлексия' } as const;
+export const SECTIONS = { notes: 'Заметки', kaizen: 'Kaizen', algorithms: 'Алгоритмдер', goals: 'Мақсаттар', habits: 'Қайталанатын әрекеттер', plan: 'Стратегия', self: 'Жаңа мен', strategy: 'Ескі стратегия беті', constitution: 'Жеке Конституция', food: 'Тамақтану', tracker: 'Күнделікті әдеттер', problems: 'Проблемалар', reflect: 'Рефлексия' } as const;
 export type SectionKey = keyof typeof SECTIONS;
 
 function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
@@ -31,6 +33,16 @@ function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
     [...new Set([m.category, ...m.spheres])].map((id) => SPHERES.find((x) => x[0] === id)?.[1]).filter(Boolean).join(', '), STATUSES.find((x) => x[0] === m.status)?.[1] ?? m.status, m.createdAt, m.description, m.problem, m.when, m.goal, m.text, m.steps.map((s, i) => `${i + 1}. ${s}`).join('\n'), m.actions, m.forbidden, m.result, m.conclusion, m.tags.join(', ')]) };
   if (key === 'habits') { const h = new Map(list('habit').map((x) => [x.id, x.title])); return { head: ['Әрекет', 'Орындалған күн'], rows: list('check').filter((c) => h.has(c.habitId)).sort((a, b) => a.date.localeCompare(b.date)).map((c) => [h.get(c.habitId), c.date]) }; }
   if (key === 'food') return { head: ['Күні', 'Уақыты', 'Түрі', 'Тамақ', 'Аштық', 'Себебі', 'Тоқтық', 'Бағасы', 'Мөлшері', 'Түсініктеме'], rows: list('meal').sort(byTime).map((m) => [m.date, m.time, nameOf(KINDS, m.kind), m.food, m.hunger, m.why.map((w) => nameOf(WHY, w)).join(', '), m.full, LEVELS.find((l) => l[0] === levelOf(m)?.level)?.[1] ?? '', nameOf(SIZES, m.size), m.note]) };
+  if (key === 'self') {
+    const runs = new Map(list('nprog').map((r) => [r.id, r])), rows: unknown[][] = [], put = (date: string, type: string, title: string, text: string) => { if (text.trim()) rows.push([date, type, title, text]); };
+    for (const r of runs.values()) { DIAG.forEach(([k, q]) => put(r.start, 'Диагностика', q, r.fields[k] ?? '')); PROFILE.forEach(([k, l]) => put(r.start, 'Жаңа тұлғам', l, r.me[k] ?? '')); }
+    for (const x of list('nday')) put(x.date, `${x.n}-күн`, SELF[x.n - 1].title, dayText(x.n, x));
+    for (const x of list('npattern')) put(runs.get(x.run)?.start ?? '', 'Ескі үлгі', x.title, [...PATTERN, ['replace', 'Жаңа балама']].filter(([k]) => x.fields[k]?.trim()).map(([k, l]) => `${l}: ${x.fields[k].trim()}`).join('\n') || '—');
+    for (const x of list('nlog')) put(x.date, 'Бақылау', x.emotion || 'Меняю!', logText(x));
+    for (const x of list('nsess')) put(x.date, 'Медитация', x.title, [`${x.minutes} мин`, ...Object.values(x.fields).filter((v) => v.trim())].join('\n'));
+    for (const x of list('ncheck')) put(x.date, 'Кешкі жауап', WAS[x.was] ?? '', x.evening || WAS[x.was] || '');
+    return { head: ['Күні', 'Түрі', 'Атауы', 'Мәтін'], rows: rows.sort((a, b) => String(a[0]).localeCompare(String(b[0]))) };
+  }
   if (key === 'tracker') {
     const h = new Map(list('track').map((x) => [x.id, x.title])), units = new Map(list('track').map((x) => [x.id, unitOf(x)])), amount = new Map(list('mark').filter((m) => m.status === 'done' && clean(m.amount) > 0).map((m) => [m.habit + m.date, clean(m.amount)])), notes = new Map(list('daynote').map((n) => [n.habit + n.date, n.text]));
     const marks = list('mark'), have = new Set(marks.map((m) => m.habit + m.date));

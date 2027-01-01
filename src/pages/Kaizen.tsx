@@ -12,13 +12,14 @@ import Results, { DayCards, useEntries } from '../kaizen/Results';
 import { Choose, ImproveList, ImproveSession } from '../kaizen/Improve';
 import { WorkBoard } from '../kaizen/WorkBoard';
 import { CATS, PSTATUS, sessionStats, heldStats, hours, isSolved, type S, byPriority } from '../kaizen/model';
+import { SelfPage } from '../self/Self';
 import { FocusBrief } from '../kaizen/Focus';
 import { ProblemRow, ProblemView, ResourceList, addProblem, CopyButton } from '../kaizen/parts';
 import { asText } from '../kaizen/results';
 
 type Go = (p: string) => void;
 const span = (s: 'month', a: string): [string, string] => range(s, a);
-const TABS: [string, string][] = [['home', 'Басты'], ['results', 'Нәтижелер'], ['board', 'Доска'], ['problems', 'Проблемалар'], ['improve', 'Оптимизация'], ['library', 'Алгоритмдер'], ['stats', 'Аналитика']];
+const TABS: [string, string][] = [['home', 'Басты'], ['self', 'Жаңа мен 2.0'], ['results', 'Нәтижелер'], ['board', 'Доска'], ['problems', 'Проблемалар'], ['improve', 'Оптимизация'], ['library', 'Алгоритмдер'], ['stats', 'Аналитика']];
 
 export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; go: Go }) {
   const today = useToday();
@@ -30,6 +31,7 @@ export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; g
       <Head title="Kaizen Hour" sub="Оқиға → талдау → шешім → алгоритм → тұрақты ресурс" />
       <Tabs value={tab} onChange={(t) => go(t === 'home' ? 'kaizen' : 'kaizen/' + t)} items={TABS} />
       {tab === 'home' && <Home today={today} go={go} />}
+      {tab === 'self' && <SelfPage sub={sub} go={go} />}
       {tab === 'results' && <Results go={go} />}
       {tab === 'board' && <WorkBoard cardId={sub} go={go} />}
       {tab === 'problems' && <Problems />}

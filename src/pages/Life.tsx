@@ -86,6 +86,7 @@ const Body = ({ d }: { d: DayAll }) => (
     {(d.kaizen.length > 0 || d.problems.length > 0) && <Part title="Кайдзен">{d.kaizen.map((k, i) => <p key={i} className="whitespace-pre-wrap"><b>{k.title}</b>{k.minutes > 0 && <span className="text-mute"> · {time(k.minutes)}</span>}{k.text && <span className="block">{k.text}</span>}</p>)}{d.problems.map((x, i) => <p key={'p' + i}>Проблема: {x}</p>)}</Part>}
     {d.habits.length > 0 && <Part title="Әдеттер">{(['done', 'fail', 'skip'] as const).map((s) => { const l = d.habits.filter((h) => h.status === s); return l.length > 0 && <p key={s}><span className={s === 'done' ? 'text-ok' : s === 'fail' ? 'text-bad' : 'text-mute'}>{STATUS_NAME[s]} ({l.length}): </span>{l.map((h) => h.title).join('; ')}</p>; })}</Part>}
     {d.meals.length > 0 && <Part title="Тамақтану">{d.meals.map((m, i) => <p key={i}>{m}</p>)}</Part>}
+    {d.self.length > 0 && <Part title="Жаңа мен">{d.self.map((t, i) => <p key={i}>{t}</p>)}</Part>}
     {d.workouts.length > 0 && <Part title="Турник"><p>{d.workouts.join('; ')}</p></Part>}
     {d.tasks.length > 0 && <Part title="Орындалған істер">{d.tasks.map((t, i) => <p key={i}>✓ {t}</p>)}</Part>}
   </div>
@@ -122,9 +123,9 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
   const [unit, setUnit] = useState<LifeUnit>('d'), [anchor, setAnchor] = useState('');
   const money = useList('money') as M[], accounts = useList('account') as A[], tracks = useList('track'), marks = useList('mark');
   const sessions = useList('session'), opt = useList('improve'), ideas = useList('idea'), problems = useList('problem') as P[], resources = useList('resource'), algorithms = useList('algorithm');
-  const entries = useList('entry'), workouts = useList('workout'), goals = useList('goal'), tasks = useList('task'), reflects = useList('reflect'), meals = useList('meal'), summaries = useList('summary'), fixes = useFixes();
-  const ready = useMemo(() => prepareLife({ money, accounts, tracks, marks, sessions, opt, ideas, problems, resources, algorithms, entries, workouts, goals, tasks, reflects, summaries, fixes, meals, days: prepare(reflects) }),
-    [money, accounts, tracks, marks, sessions, opt, ideas, problems, resources, algorithms, entries, workouts, goals, tasks, reflects, summaries, fixes, meals]);
+  const entries = useList('entry'), workouts = useList('workout'), goals = useList('goal'), tasks = useList('task'), reflects = useList('reflect'), meals = useList('meal'), nd = useList('nday'), nl = useList('nlog'), ns = useList('nsess'), nc = useList('ncheck'), self = useMemo(() => ({ days: nd, logs: nl, sess: ns, checks: nc }), [nd, nl, ns, nc]), summaries = useList('summary'), fixes = useFixes();
+  const ready = useMemo(() => prepareLife({ money, accounts, tracks, marks, sessions, opt, ideas, problems, resources, algorithms, entries, workouts, goals, tasks, reflects, summaries, fixes, meals, self, days: prepare(reflects) }),
+    [money, accounts, tracks, marks, sessions, opt, ideas, problems, resources, algorithms, entries, workouts, goals, tasks, reflects, summaries, fixes, meals, self]);
 
   const span = lifeSpan(unit, anchor || today), p = pair(span, today);
   const a = useMemo(() => collect(ready, ...p.now), [ready, span.from, span.to, today]);
@@ -201,6 +202,15 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
           <Row label="Резинкамен, ең көбі" now={a.health.pullBand} before={b.health.pullBand} /></>}
           {a.health.foodNames.length > 0 && <Row label="Тамақтану, күн" note={names(a.health.foodNames)} now={a.health.food} before={b.health.food} />}
         </Section>
+
+        {(self.days.length > 0 || self.logs.length > 0 || self.sess.length > 0) && <Section title="Жаңа мен" to="kaizen/self" go={go}>
+          <Row label="Аяқталған күн" now={a.self.days} before={b.self.days} />
+          <Row label="Медитация" now={a.self.meds} before={b.self.meds} />
+          <Row label="Медитация уақыты" now={a.self.minutes} before={b.self.minutes} show={time} />
+          <Row label="Өзін бақылау жазбасы" now={a.self.logs} before={b.self.logs} up={0} />
+          <Row label="Жаңаша жауап" now={a.self.fresh} before={b.self.fresh} />
+          <Row label="Ескіше жауап" now={a.self.old} before={b.self.old} up={-1} />
+        </Section>}
 
         {meals.length > 0 && <Section title="Тамақтану" to="food" go={go}>
           <Row label="Тамақтану саны" now={a.meals.count} before={b.meals.count} up={0} />

@@ -1,7 +1,9 @@
 // Жеке аналитика: барлық модульдің көрсеткіші бір кезеңге. Ештеңе сақтамайды, тек бар жазбалардан есептейді.
 // null = «Дерек жоқ» (жазба жоқ), 0 = жазба бар, бірақ нәтиже нөл.
 import { KINDS, LEVELS, byTime, levelOf, nameOf, sum as sum_, type M as FM } from '../food/model';
-import type { Meal, Entry, Goal, Idea, Improve, Mark, Reflect, Resource, Session, Summary, Task, Track, Workout, Algorithm } from './types';
+import { PLAN as SELF } from '../self/content';
+import { lifeSelf } from '../self/model';
+import type { NCheck, NDay, NLog, NSess, Meal, Entry, Goal, Idea, Improve, Mark, Reflect, Resource, Session, Summary, Task, Track, Workout, Algorithm } from './types';
 import { addDays, diffDays, longDate, shortDate } from './dates';
 import { periodLabel, periodOf, shiftPeriod, type Unit } from './period';
 import { balanceOf, sum, type A, type M } from './money';
@@ -34,7 +36,7 @@ export function pair(span: Span, today: string) {
 type Id<T> = T & { id: string };
 export interface LifeData {
   money: M[]; accounts: A[]; tracks: Id<Track>[]; marks: Mark[]; sessions: Id<Session>[]; opt: Id<Improve>[]; ideas: Id<Idea>[]; problems: P[]; resources: Id<Resource>[]; algorithms: Id<Algorithm>[];
-  entries: Entry[]; fixes: Map<string, string>; workouts: Id<Workout>[]; goals: Id<Goal>[]; tasks: Id<Task>[]; days: Day[]; reflects: Reflect[]; summaries: Id<Summary>[]; meals?: Meal[];
+  entries: Entry[]; fixes: Map<string, string>; workouts: Id<Workout>[]; goals: Id<Goal>[]; tasks: Id<Task>[]; days: Day[]; reflects: Reflect[]; summaries: Id<Summary>[]; meals?: Meal[]; self?: { days: NDay[]; logs: NLog[]; sess: NSess[]; checks: NCheck[] };
 }
 
 // Әдеттің қай бөлімге жататыны атауынан танылады; экранда қай әдеттер саналғаны жазылып тұрады
@@ -66,7 +68,7 @@ export function prepareLife(d: LifeData) {
   const kaizen = sessionsOf(d);
   // күн -> сол күннің барлық жазбасы
   const byDate = new Map<string, DayAll>();
-  const on = (date: string) => { let x = byDate.get(date); if (!x) byDate.set(date, x = { date, income: 0, expense: 0, ops: [], fix: '', answers: [], habits: [], kaizen: [], problems: [], tasks: [], workouts: [], meals: [] }); return x; };
+  const on = (date: string) => { let x = byDate.get(date); if (!x) byDate.set(date, x = { date, income: 0, expense: 0, ops: [], fix: '', answers: [], habits: [], kaizen: [], problems: [], tasks: [], workouts: [], meals: [], self: [] }); return x; };
   for (const t of d.money) if (t.type !== 'transfer') { const x = on(t.date); x.ops.push(t); x[t.type] = Math.round((x[t.type] + t.amount) * 100) / 100; }
   for (const [date, text] of d.fixes) if (text.trim()) on(date).fix = text.trim();
   for (const r of d.days) on(r.date).answers = QUESTIONS.filter(([q]) => r.fields[q]?.trim()).map(([q, title]) => ({ title, text: r.fields[q].trim() }));
@@ -76,9 +78,12 @@ export function prepareLife(d: LifeData) {
   for (const t of done) on(t.date).tasks.push(t.title);
   for (const w of d.workouts) on(w.date).workouts.push(`${w.band ? 'резинкамен ' : ''}${w.sets}`);
   for (const m of [...(d.meals ?? [])].sort(byTime)) { const l = levelOf(m); on(m.date).meals.push([m.time, m.food || nameOf(KINDS, m.kind), m.hunger && `аштық ${m.hunger}`, m.full && `тоқтық ${m.full}`, l && nameOf(LEVELS.map((x) => [x[0], x[1]]), l.level).toLowerCase()].filter(Boolean).join(' · ')); }
+  for (const x of d.self?.days ?? []) if (x.doneAt) { const t = Date.parse(x.doneAt); if (!Number.isNaN(t)) on(new Date(t + 5 * 3600000).toISOString().slice(0, 10)).self.push(`${x.n}-күн аяқталды: ${SELF[x.n - 1].title}`); }
+  for (const x of d.self?.sess ?? []) on(x.date).self.push(`Медитация: ${x.title}, ${x.minutes} мин`);
+  for (const x of [...(d.self?.logs ?? [])].sort((a, b) => a.time.localeCompare(b.time))) on(x.date).self.push([x.time, x.emotion || 'Меняю!', x.fields.auto?.trim(), x.took && (x.took === 'new' ? 'жаңаша' : 'ескіше')].filter(Boolean).join(' · '));
   return { ...d, byHabit: marks, amounts, done, kaizen, byDate };
 }
-export interface DayAll { date: string; income: number; expense: number; ops: M[]; fix: string; answers: { title: string; text: string }[]; habits: { title: string; status: Status }[]; kaizen: { title: string; text: string; minutes: number }[]; problems: string[]; meals: string[]; tasks: string[]; workouts: string[] }
+export interface DayAll { date: string; income: number; expense: number; ops: M[]; fix: string; answers: { title: string; text: string }[]; habits: { title: string; status: Status }[]; kaizen: { title: string; text: string; minutes: number }[]; problems: string[]; meals: string[]; self: string[]; tasks: string[]; workouts: string[] }
 export const daysIn = (d: Ready, from: string, to: string) => [...d.byDate.values()].filter((x) => x.date >= from && x.date <= to).sort((a, b) => b.date.localeCompare(a.date));
 export type Ready = ReturnType<typeof prepareLife>;
 
@@ -174,7 +179,8 @@ export function collect(d: Ready, from: string, to: string) {
     weeks: some(saidIn.length, saidIn.length > 0), weekList: saidIn.map((s) => ({ date: s.id.split(':')[3], text: s.text.trim() })).sort((a, b) => b.date.localeCompare(a.date)),
     topics: rank(days, PROBLEMS).filter(([, n]) => n > 1), lessons: answers(days, 'q6').reverse(), daily: answers(days, 'q7').reverse() };
 
-  return { meals, money, habits, kaizen, health, growth, reflect, tasks: some(tasks.length, tasks.length > 0) };
+  const s0 = d.self ?? { days: [], logs: [], sess: [], checks: [] }, me = lifeSelf(s0.days, s0.logs, s0.sess, s0.checks, from, to), self = { days: some(me.days, me.any), meds: some(me.meds, me.any), minutes: some(me.minutes, me.any), logs: some(me.logs, me.any), fresh: some(me.fresh, me.fresh + me.old > 0), old: some(me.old, me.fresh + me.old > 0) };
+  return { self, meals, money, habits, kaizen, health, growth, reflect, tasks: some(tasks.length, tasks.length > 0) };
 }
 export type Life = ReturnType<typeof collect>;
 

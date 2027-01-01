@@ -1,3 +1,4 @@
+import { DashSelf } from '../self/Self';
 import { DashFood } from '../food/Food';
 import { TodayHabits } from '../habits/Tracker';
 import React, { useState } from 'react';
@@ -73,6 +74,7 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
     <>
       <Head title={longDate(today)} sub={`${WEEKDAYS[weekday(today)]} · жылдың ${y.passed}-күні`} />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="md:col-span-2 empty:hidden"><DashSelf go={go} /></div>
         <div className="md:col-span-2"><DashFood go={go} /></div>
         {stale && <button className="row justify-between gap-3 text-left text-sm font-semibold text-bad md:col-span-2" data-backup-warn onClick={() => go('settings')}><span>Көшірме файлы 7 күннен бері алынбады.</span><span className="shrink-0 text-accent">Алу →</span></button>}
         <Urgent go={go} />

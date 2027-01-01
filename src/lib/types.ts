@@ -30,7 +30,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'], ['note', 'Толық жазбалар'],
 ] as const;
 
-export type Kind = 'meal' | 'mealphoto' | 'lifeprof' | 'lifeset' | 'lifeevent' | 'lifegoal' | 'lifeitem' | 'lifephoto' | 'sitem' | 'strat' | 'sreview' | 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
+export type Kind = 'nprog' | 'nday' | 'npattern' | 'nlog' | 'nsess' | 'nmed' | 'ncheck' | 'meal' | 'mealphoto' | 'lifeprof' | 'lifeset' | 'lifeevent' | 'lifegoal' | 'lifeitem' | 'lifephoto' | 'sitem' | 'strat' | 'sreview' | 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -104,11 +104,27 @@ export interface LifeGoal { age: number; answers: Record<string, string>; note: 
 export interface LifeItem { age: number; text: string; done: boolean; order: number }
 export interface LifePhoto { age: number; data: string; caption: string; created: number }
 export const LIFE_KINDS: Kind[] = ['lifeprof', 'lifeset', 'lifeevent', 'lifegoal', 'lifeitem', 'lifephoto'];
-export interface DataMap { meal: Meal; mealphoto: MealPhoto; lifeprof: LifeProf; lifeset: LifeSet; lifeevent: LifeEvent; lifegoal: LifeGoal; lifeitem: LifeItem; lifephoto: LifePhoto; sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
+// «Жаңа мен 2.0»: nprog — бір айналым (end бос = жүріп жатыр; fields — диагностика, me — жаңа тұлға құжаты, links — қасиет → әдет), nday — 28 күннің бірі (id = nday:<айналым>:<n>),
+// npattern — ескі үлгі, nlog — «Өзіңді бақыла» жазбасы, nsess — медитация сессиясы, nmed — өз медитациясы, ncheck — кешкі бір жауап (id = ncheck:күні)
+export interface NProg { start: string; end: string; fields: Record<string, string>; me: Record<string, string>; links: Record<string, string> }
+export interface NDay { run: string; n: number; date: string; doneAt: string; fields: Record<string, string> }
+export interface NPattern { run: string; title: string; order: number; problemId: string; fields: Record<string, string> }
+export interface NLog { run: string; date: string; time: string; emotion: string; power: number; took: string; fields: Record<string, string> }
+export interface NSess { run: string; med: string; title: string; n: number; date: string; time: string; minutes: number; fields: Record<string, string> }
+export interface NMed { title: string; aim: string; min: number; text: string }
+export interface NCheck { run: string; date: string; was: string; evening: string }
+export interface DataMap { nprog: NProg; nday: NDay; npattern: NPattern; nlog: NLog; nsess: NSess; nmed: NMed; ncheck: NCheck; meal: Meal; mealphoto: MealPhoto; lifeprof: LifeProf; lifeset: LifeSet; lifeevent: LifeEvent; lifegoal: LifeGoal; lifeitem: LifeItem; lifephoto: LifePhoto; sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean }
 
 export const DEFAULTS: DataMap = {
+  nprog: { start: '', end: '', fields: {}, me: {}, links: {} },
+  nday: { run: '', n: 0, date: '', doneAt: '', fields: {} },
+  npattern: { run: '', title: '', order: 0, problemId: '', fields: {} },
+  nlog: { run: '', date: '', time: '', emotion: '', power: 0, took: '', fields: {} },
+  nsess: { run: '', med: '', title: '', n: 0, date: '', time: '', minutes: 0, fields: {} },
+  nmed: { title: '', aim: '', min: 10, text: '' },
+  ncheck: { run: '', date: '', was: '', evening: '' },
   meal: { date: '', time: '', kind: 'snack', food: '', size: '', note: '', hunger: '', why: [], full: '', slow: '', phone: '', taste: '', more: '', feel: '', energy: '', again: '', own: '' },
   mealphoto: { meal: '', data: '' },
   lifeprof: { name: '', birth: '', span: 80 },
@@ -198,6 +214,10 @@ export function normalize(raw: any): Rec | null {
   if (kind === 'quit' && (Number.isNaN(Date.parse(out.start)) || !/^#[0-9a-f]{6}$/i.test(out.color))) return null;
   if ((kind === 'qrelapse' || kind === 'qslip') && Number.isNaN(Date.parse(out.at))) return null;
   if ((kind === 'qcost' && !(isDate(out.from) && out.amount >= 0)) || (kind === 'qnote' && !isDate(out.date))) return null;
+  if (kind === 'nprog') { if (!isDate(out.start) || (out.end && !isDate(out.end))) return null; for (const k of ['me', 'links']) out[k] = Object.fromEntries(Object.entries(out[k]).filter(([, v]) => typeof v === 'string')); }
+  if (kind === 'nday' && !(Number.isInteger(out.n) && out.n >= 1 && out.n <= 28)) return null;
+  if ((kind === 'nlog' || kind === 'nsess') && !(isDate(out.date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(out.time))) return null;
+  if (kind === 'ncheck' && !isDate(out.date)) return null;
   if (kind === 'meal' && !(isDate(out.date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(out.time))) return null;
   if (kind === 'settings' && !(isDate(out.start) && isDate(out.end) && out.start < out.end)) return null;
   return { ...base, deleted: !!raw.deleted, data: out };

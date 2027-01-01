@@ -22,7 +22,7 @@ const shot = (n) => page.screenshot({ path: `${SHOTS}/habit-${n}.png` });
 
 await page.goto(URL_ + '#/kaizen'); await page.waitForSelector('h1');
 const tabs = await page.locator('main button[aria-pressed]').allInnerTexts();
-assert.deepEqual(tabs.slice(0, 7), ['Басты', 'Нәтижелер', 'Доска', 'Проблемалар', 'Оптимизация', 'Алгоритмдер', 'Аналитика']);
+assert.deepEqual(tabs.slice(0, 8), ['Басты', 'Жаңа мен 2.0', 'Нәтижелер', 'Доска', 'Проблемалар', 'Оптимизация', 'Алгоритмдер', 'Аналитика']);
 await page.goto(URL_ + '#/habits/research'); await btn('Жаңа әдетті зерттеу');
 await page.fill('#hs-title', 'Кешкі телефон'); await page.fill('#hs-behavior', 'Ұйықтар алдында телефон қараймын'); await exact('Бастау');
 await page.waitForSelector('text=1-кезең: Бақылау'); ok('зерттеу құрылды, навигация реті дұрыс');
