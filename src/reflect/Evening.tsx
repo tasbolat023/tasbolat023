@@ -4,7 +4,7 @@ import { ArrowRight, Check, Moon } from 'lucide-react';
 import * as store from '../lib/store';
 import { DEFAULTS } from '../lib/types';
 import { addDays, longDate } from '../lib/dates';
-import { Card, useToday } from '../components/ui';
+import { Card, Head, useToday } from '../components/ui';
 import { EveningHabits } from '../habits/Tracker';
 import { DayCheck } from '../self/Self';
 import { QUESTIONS, written } from './stats';
@@ -21,7 +21,7 @@ export function EveningPage({ date, go }: { date: string; go: Go }) {
   const ask = ([q, title, hint]: [string, string, string]) => <div key={q} className="flex flex-col gap-1.5"><label htmlFor={q} className="font-semibold">{title}</label>{more && <p className="text-sm text-mute">{hint}</p>}<textarea id={q} className="input grow-area" rows={2} value={rec.fields[q] || ''} onChange={(e) => save(q, e.target.value)} /></div>;
   const finish = () => { const r = store.get<'reflect'>(id); if (r && written(r) && !r.done) store.patch('reflect', id, { done: true, doneAt: new Date().toISOString() }); go('dashboard'); };
   return <div className="flex flex-col gap-3" data-evening-page={date}>
-    <Card><b className="text-lg">Кешкі 3 минут</b><p className="text-sm text-mute">{longDate(date)}. Бір жерде жазасыз, жауаптар өз бөліміне өзі түседі.</p></Card>
+    <Head title="Кешкі 3 минут" sub={`${longDate(date)}. Бір жерде жазасыз, жауаптар өз бөліміне өзі түседі`} />
     <EveningHabits key={date} date={date} />
     <DayCheck date={date} />
     <Card title="Күннің 3 сұрағы"><div className="flex flex-col gap-4">{QUESTIONS.filter(([q]) => MAIN_Q.includes(q)).map(ask)}</div></Card>

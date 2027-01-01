@@ -2,6 +2,7 @@
 import { DIAG, PATTERN, PLAN as SELF, PROFILE } from '../self/content';
 import { WAS, dayText, logText } from '../self/model';
 import { clean, unitOf } from './amount';
+import { partKind, partsText, readParts } from './parts';
 import * as store from './store';
 import { ALG_FIELDS, ENTRY_FIELDS, OLD_ENTRY_FIELDS, STAGES, STATUS, type DataMap, type Kind } from './types';
 import { DEFAULT_SECTIONS } from './strategy';
@@ -45,9 +46,10 @@ function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
   }
   if (key === 'tracker') {
     const h = new Map(list('track').map((x) => [x.id, x.title])), units = new Map(list('track').map((x) => [x.id, unitOf(x)])), amount = new Map(list('mark').filter((m) => m.status === 'done' && clean(m.amount) > 0).map((m) => [m.habit + m.date, clean(m.amount)])), notes = new Map(list('daynote').map((n) => [n.habit + n.date, n.text]));
+    const kinds = new Map(list('track').map((x) => [x.id, partKind(x)])), parts = new Map(list('mark').filter((m) => m.status === 'done' && m.parts).map((m) => [m.habit + m.date, partsText(kinds.get(m.habit) ?? '', readParts(m.parts))]));
     const marks = list('mark'), have = new Set(marks.map((m) => m.habit + m.date));
     const rows = [...marks.map((m) => [m.habit, m.date, m.status]), ...list('daynote').filter((n) => !have.has(n.habit + n.date)).map((n) => [n.habit, n.date, ''])];
-    return { head: ['Әдет', 'Күні', 'Белгі', 'Комментарий', 'Саны', 'Өлшемі'], rows: rows.filter((r) => h.has(r[0])).sort((a, b) => a[1].localeCompare(b[1])).map(([id, date, st]) => [h.get(id), date, st, notes.get(id + date) ?? '', amount.get(id + date) ?? '', amount.has(id + date) ? units.get(id) ?? '' : '']) };
+    return { head: ['Әдет', 'Күні', 'Белгі', 'Комментарий', 'Саны', 'Өлшемі', 'Құрамы'], rows: rows.filter((r) => h.has(r[0])).sort((a, b) => a[1].localeCompare(b[1])).map(([id, date, st]) => [h.get(id), date, st, notes.get(id + date) ?? '', amount.get(id + date) ?? '', amount.has(id + date) ? units.get(id) ?? '' : '', parts.get(id + date) ?? '']) };
   }
   if (key === 'problems') return { head: ['Проблема', 'Күні', 'Күйі', 'Маңыздылығы', 'Санаты', 'Не болды', 'Себебі', 'Түп себеп', 'Шешім'], rows: list('problem').sort((a, b) => a.date.localeCompare(b.date)).map((p) => [p.title, p.date, label(PSTATUS, p.status), PRIORITY.find((x) => x[0] === p.priority)?.[1] ?? '', p.category, p.what, p.why, p.root, p.solution]) };
   if (key === 'reflect') {

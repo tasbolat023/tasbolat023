@@ -29,3 +29,4 @@ node tests/focus.e2e.mjs
 node tests/amount.e2e.mjs
 node tests/self.e2e.mjs
 node tests/evening.e2e.mjs
+node tests/parts.e2e.mjs

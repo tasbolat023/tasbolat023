@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { autoUnit, baseOf, clean, presets, sum, unitOf, weekChange } from '../src/lib/amount';
+import { byPart, partKind, partsSum, partsText, readParts, writeParts } from '../src/lib/parts';
 const h = (title: string, x = {}) => ({ title, ...x });
 test('өлшем мен ең азы атауынан танылады, қолмен қойылғаны басым', () => {
   const t = (s: string) => [autoUnit(h(s)), baseOf(h(s))];
@@ -17,4 +18,10 @@ test('қосынды: саны жазылмаған күн бөлек, жаса�
   const w = new Map([['2026-12-28', 10], ['2026-12-29', 10], ['2026-12-31', 99], ['2027-01-04', 60], ['2027-01-05', 15]]); assert.deepEqual(weekChange(w, '2027-01-05'), { now: 75, before: 20, known: true, diff: 55 });
   assert.equal(weekChange(new Map([['2027-01-05', 5]]), '2027-01-05').known, false);
   const p = presets(h('7 минут бег'), a, 9); assert.ok(p.includes(7) && p.includes(9) && p.length <= 6); assert.deepEqual(p, [...p].sort((x, y) => x - y));
+});
+test('подход, резинка, ағылшын бағыты', () => {
+  assert.deepEqual(['Турник 10 утром+ вис 30 сек', '20 приседания УТРОМ 02', '15 отжиманий', '10 minutes English 5/5', '7 минут беговая дорожка', 'Мысленная проработка', 'Кітап 10 бет'].map((t) => partKind(h(t))), ['bar', 'sets', 'sets', 'en', '', '', '']); assert.equal(partKind(h('Турник', { unit: 'off' })), '');
+  const p = [{ k: '', n: 10 }, { k: 'r', n: 8 }, { k: 'r', n: 5 }], s = writeParts(p); assert.equal(s, ':10,r:8,r:5'); assert.deepEqual(readParts(s), p); assert.deepEqual(readParts('x,:0,r:-2,,:abc'), []); assert.deepEqual(readParts(undefined), []);
+  assert.equal(partsText('bar', p), '3 подход: 10 резинкасыз, 8 резинкамен, 5 резинкамен'); assert.equal(partsSum('bar', p), 'резинкасыз 10 · резинкамен 13 · 3 подход'); assert.deepEqual(byPart(p).get('r'), { n: 13, count: 2, best: 8 });
+  assert.equal(partsText('en', readParts('grammar:10,speaking:5')), 'Grammar 10 мин, Speaking 5 мин'); assert.equal(partsText('sets', readParts(':15,:12')), '2 подход: 15, 12');
 });

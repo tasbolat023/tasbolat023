@@ -8,11 +8,15 @@ import { periodLabel, periodOf, shiftPeriod, type Period } from '../lib/period';
 import { AMOUNT_UNITS, autoUnit, baseOf, clean, presets, show, sum, unitOf, weekChange, type Amounts } from '../lib/amount';
 import { Card, Stat, Stepper, Tabs, useToday } from '../components/ui';
 import { buckets } from './Analysis';
+import { partKind } from '../lib/parts';
+import { PartsPeriod, PartsPick } from './Parts';
 
 export type Item = Track & { id: string };
 export const setAmount = (habit: string, date: string, amount: number) => store.put('mark', `mark:${habit}:${date}`, { habit, date, status: 'done', amount });
 
-export function AmountPick({ item, date, amounts, onDone, onType }: { item: Item; date: string; amounts: Amounts; onDone?: () => void; onType?: () => void }) {
+type PickProps = { item: Item; date: string; amounts: Amounts; onDone?: () => void; onType?: () => void };
+export const AmountPick = (p: PickProps) => (partKind(p.item) ? <PartsPick item={p.item} date={p.date} onDone={p.onDone} onType={p.onType} /> : <PlainPick {...p} />);
+function PlainPick({ item, date, amounts, onDone, onType }: PickProps) {
   const [own, setOwn] = useState<string | null>(null), now = amounts.get(date) ?? 0, unit = unitOf(item), today = useToday();
   const put = (n: number) => { setAmount(item.id, date, n); setOwn(null); onDone?.(); };
   return (
@@ -43,6 +47,7 @@ export function AmountCard({ item, amounts }: { item: Item; amounts: Amounts }) 
       <div className="flex justify-center"><Stepper name="кезең" label={u === 'w' ? `${shortDate(p.from).slice(0, 5)} – ${shortDate(p.to).slice(0, 5)}` : periodLabel(p)} onPrev={() => setP(shiftPeriod(p, -1))} onNext={() => setP(shiftPeriod(p, 1))} /></div>
       <p className="text-center text-sm" data-period-sum><b>{show(here.total)} {unit}</b>{here.days > 0 && <span className="text-mute"> · {here.days} күнде</span>}</p>
       {here.total > 0 && <div className="h-44 text-xs" data-amount-chart><ResponsiveContainer><BarChart data={data} margin={{ left: -18, right: 4, top: 8 }}><CartesianGrid vertical={false} stroke="var(--line)" /><XAxis dataKey="name" stroke="var(--mute)" tickLine={false} minTickGap={4} /><YAxis stroke="var(--mute)" tickLine={false} /><Tooltip cursor={{ fill: 'var(--soft)' }} contentStyle={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 8 }} labelFormatter={(_: unknown, l: any) => l?.[0]?.payload?.full ?? ''} formatter={(v: any) => [`${show(Number(v))} ${unit}`, 'Саны']} /><Bar dataKey="n" fill="var(--ok)" radius={[3, 3, 0, 0]} isAnimationActive={false} /></BarChart></ResponsiveContainer></div>}
+      <PartsPeriod item={item} from={p.from} to={p.to} />
       <label className="lbl">Күнді таңдап, санын жазу<input type="date" className="input" aria-label="Саны жазылатын күн" value={day} max={today} onChange={(e) => { if (e.target.value && e.target.value <= today) { setDay(e.target.value); setMsg(''); } }} /></label>
       <AmountPick key={day} item={item} date={day} amounts={amounts} onDone={() => setMsg(`${shortDate(day)}: сақталды.`)} />
       {msg && <p role="status" className="text-sm font-semibold text-ok">{msg}</p>}

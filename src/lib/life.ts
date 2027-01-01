@@ -9,7 +9,8 @@ import { periodLabel, periodOf, shiftPeriod, type Unit } from './period';
 import { balanceOf, sum, type A, type M } from './money';
 import { parentOf } from './category';
 import { stats, type Marks, type Status } from './track';
-import { baseOf, clean, unitOf } from './amount';
+import { baseOf, clean, show, unitOf } from './amount';
+import { byPart, partKind, partsSum, partsText, readParts, skillName, type Part } from './parts';
 import { ANALYSIS, DECISIONS, KQ, dayFor, heldStats, isSolved, notesOf, workedOn, type P } from '../kaizen/model';
 import { DKEYS, entries as sessionsOf } from '../kaizen/results';
 import { answers, periodStats, rank, PROBLEMS, QUESTIONS, type Day } from '../reflect/stats';
@@ -52,7 +53,8 @@ export const kindOf = (title: string): HabitKind | null => (Object.keys(KIND) as
 // «Чтение 30 минут в день» → 30
 export const minutesIn = (title: string) => Number(title.match(/(\d{1,3})\s*(?:мин|min)/i)?.[1] ?? 0);
 
-export interface HabitRow { id: string; title: string; done: number; skip: number; fail: number; pct: number | null }
+// unit/total: шын жазылған сан; blank: орындалған, бірақ саны жазылмаған күн (атауындағы сан шын нәтиже ретінде көрсетілмейді)
+export interface HabitRow { id: string; title: string; done: number; skip: number; fail: number; pct: number | null; unit: string; base: number; total: number | null; blank: number; detail: string }
 const some = (n: number, has: boolean) => (has ? n : null);
 const total = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
 
@@ -61,6 +63,7 @@ export function prepareLife(d: LifeData) {
   const marks = new Map<string, Marks>();
   for (const m of d.marks) { if (!marks.has(m.habit)) marks.set(m.habit, new Map()); marks.get(m.habit)!.set(m.date, m.status as Status); }
   const amounts = new Map(d.marks.filter((m) => m.status === 'done' && clean(m.amount) > 0).map((m) => [m.habit + '|' + m.date, clean(m.amount)]));
+  const parts = new Map(d.marks.filter((m) => m.status === 'done' && m.parts).map((m) => [m.habit + '|' + m.date, readParts(m.parts)]));
   const goal = new Map(d.goals.map((g) => [g.id, g]));
   const english = (t: Task) => { if (t.skill) return true; let g = t.goalId ? goal.get(t.goalId) : undefined; for (let i = 0; g && i < 6; i++) { if (g.plan?.startsWith(ENGLISH) || KIND.english.test(g.title)) return true; g = g.parentId ? goal.get(g.parentId) : undefined; } return KIND.english.test(t.title); };
   const learning = (t: Task) => { let g = t.goalId ? goal.get(t.goalId) : undefined; for (let i = 0; g && i < 6; i++) { if (/білім|даму|развити|обучен|оқу/i.test(g.category)) return true; g = g.parentId ? goal.get(g.parentId) : undefined; } return false; };
@@ -72,7 +75,7 @@ export function prepareLife(d: LifeData) {
   for (const t of d.money) if (t.type !== 'transfer') { const x = on(t.date); x.ops.push(t); x[t.type] = Math.round((x[t.type] + t.amount) * 100) / 100; }
   for (const [date, text] of d.fixes) if (text.trim()) on(date).fix = text.trim();
   for (const r of d.days) on(r.date).answers = QUESTIONS.filter(([q]) => r.fields[q]?.trim()).map(([q, title]) => ({ title, text: r.fields[q].trim() }));
-  for (const h of [...d.tracks].sort((a, b) => a.order - b.order)) for (const [date, status] of marks.get(h.id) ?? []) on(date).habits.push({ title: h.title, status });
+  for (const h of [...d.tracks].sort((a, b) => a.order - b.order)) for (const [date, status] of marks.get(h.id) ?? []) on(date).habits.push({ title: h.title, status, amount: status === 'done' && unitOf(h) && amounts.has(h.id + '|' + date) ? `${show(amounts.get(h.id + '|' + date)!)} ${unitOf(h)}${parts.has(h.id + '|' + date) ? ` (${partsText(partKind(h), parts.get(h.id + '|' + date)!)})` : ''}` : '' });
   for (const e of kaizen) on(e.date).kaizen.push({ title: e.d.title, text: e.d.summary, minutes: e.finished ? e.minutes : 0 });
   for (const p of d.problems) if (!kaizen.some((e) => e.date === p.date && e.dir === 'problem')) on(p.date).problems.push(p.title);
   for (const t of done) on(t.date).tasks.push(t.title);
@@ -81,9 +84,9 @@ export function prepareLife(d: LifeData) {
   for (const x of d.self?.days ?? []) if (x.doneAt) { const t = Date.parse(x.doneAt); if (!Number.isNaN(t)) on(new Date(t + 5 * 3600000).toISOString().slice(0, 10)).self.push(`${x.n}-күн аяқталды: ${SELF[x.n - 1].title}`); }
   for (const x of d.self?.sess ?? []) on(x.date).self.push(`Медитация: ${x.title}, ${x.minutes} мин`);
   for (const x of [...(d.self?.logs ?? [])].sort((a, b) => a.time.localeCompare(b.time))) on(x.date).self.push([x.time, x.emotion || 'Меняю!', x.fields.auto?.trim(), x.took && (x.took === 'new' ? 'жаңаша' : 'ескіше')].filter(Boolean).join(' · '));
-  return { ...d, byHabit: marks, amounts, done, kaizen, byDate };
+  return { ...d, byHabit: marks, amounts, parts, done, kaizen, byDate };
 }
-export interface DayAll { date: string; income: number; expense: number; ops: M[]; fix: string; answers: { title: string; text: string }[]; habits: { title: string; status: Status }[]; kaizen: { title: string; text: string; minutes: number }[]; problems: string[]; meals: string[]; self: string[]; tasks: string[]; workouts: string[] }
+export interface DayAll { date: string; income: number; expense: number; ops: M[]; fix: string; answers: { title: string; text: string }[]; habits: { title: string; status: Status; amount: string }[]; kaizen: { title: string; text: string; minutes: number }[]; problems: string[]; meals: string[]; self: string[]; tasks: string[]; workouts: string[] }
 export const daysIn = (d: Ready, from: string, to: string) => [...d.byDate.values()].filter((x) => x.date >= from && x.date <= to).sort((a, b) => b.date.localeCompare(a.date));
 export type Ready = ReturnType<typeof prepareLife>;
 
@@ -105,7 +108,13 @@ export function collect(d: Ready, from: string, to: string) {
     deposit, depositDiff: deposit !== null && known < from ? Math.round((deposit - saved(addDays(from, -1))) * 100) / 100 : null };
 
   // ӘДЕТТЕР
-  const list: HabitRow[] = d.tracks.map((h) => ({ id: h.id, title: h.title, ...stats(d.byHabit.get(h.id) ?? new Map(), from, to) })).filter((r) => r.pct !== null).sort((a, b) => b.pct! - a.pct! || a.title.localeCompare(b.title));
+  const partsIn = (h: Id<Track>): Part[] => [...d.byHabit.get(h.id) ?? []].filter(([x]) => x >= from && x <= to).flatMap(([x]) => d.parts.get(h.id + '|' + x) ?? []);
+  const counted = (h: Id<Track>) => {
+    const unit = unitOf(h); let n = 0, got = 0, blank = 0; if (!unit) return { unit, base: 0, total: null, blank, detail: '' };
+    for (const [date, s] of d.byHabit.get(h.id) ?? []) if (s === 'done' && date >= from && date <= to) { const v = d.amounts.get(h.id + '|' + date); if (v) { n += v; got++; } else blank++; }
+    return { unit, base: baseOf(h), total: got ? Math.round(n * 100) / 100 : null, blank, detail: partsSum(partKind(h), partsIn(h)) };
+  };
+  const list: HabitRow[] = d.tracks.map((h) => ({ id: h.id, title: h.title, ...stats(d.byHabit.get(h.id) ?? new Map(), from, to), ...counted(h) })).filter((r) => r.pct !== null).sort((a, b) => b.pct! - a.pct! || a.title.localeCompare(b.title));
   const add = (k: 'done' | 'skip' | 'fail') => some(list.reduce((a, r) => a + r[k], 0), list.length > 0);
   const hd = add('done'), hs = add('skip'), hf = add('fail');
   const habits = { done: hd, skip: hs, fail: hf, pct: hd === null ? null : Math.round((hd / (hd + hs! + hf!)) * 100), list };
@@ -157,7 +166,7 @@ export function collect(d: Ready, from: string, to: string) {
   const w = at(d.workouts), sport = daysOf('sport'), food = daysOf('food');
   w.forEach((x) => { if (!sport.m.has(x.date)) sport.m.set(x.date, 0); });
   const clean = w.filter((x) => !x.band && reps(x).length), band = w.filter((x) => x.band && reps(x).length);
-  const health = { sportDays: some(sport.m.size, sport.marked || w.length > 0), sportNames: sport.names, workouts: some(w.length, w.length > 0),
+  const health = { sportDays: some(sport.m.size, sport.marked || w.length > 0), sportNames: sport.names, sportList: list.filter((h) => kindOf(h.title) === 'sport'), workouts: some(w.length, w.length > 0),
     pull: clean.length ? best(clean, false) : null, pullBand: band.length ? best(band, true) : null, food: some(food.m.size, food.marked), foodNames: food.names };
 
   // ТАМАҚТАНУ: күнделіктегі есеппен бірдей функция
@@ -169,7 +178,8 @@ export function collect(d: Ready, from: string, to: string) {
   const enT = tasks.filter((t) => t.en), readT = tasks.filter((t) => t.read), learn = tasks.filter((t) => t.learn);
   merge(en.m, enT); merge(read.m, readT);
   const minutes = (m: Map<string, number>) => { const n = total(m); return n || null; };
-  const growth = { enDays: some(en.m.size, en.marked || enT.length > 0), enMinutes: minutes(en.m), readDays: some(read.m.size, read.marked || readT.length > 0), readMinutes: minutes(read.m),
+  const enSkills = [...byPart(mine('english').filter((h) => partKind(h) === 'en').flatMap(partsIn))].map(([k, x]): [string, number] => [skillName(k), x.n]).sort((a, b) => b[1] - a[1]);
+  const growth = { enSkills, enDays: some(en.m.size, en.marked || enT.length > 0), enMinutes: minutes(en.m), readDays: some(read.m.size, read.marked || readT.length > 0), readMinutes: minutes(read.m),
     other: some(other.m.size, other.marked), otherNames: other.names, enNames: en.names, readNames: read.names, learn: some(learn.length, learn.length > 0), learnList: learn.map((t) => ({ date: t.date, text: t.title })) };
 
   // РЕФЛЕКСИЯ

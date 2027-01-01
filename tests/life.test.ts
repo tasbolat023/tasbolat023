@@ -57,6 +57,8 @@ test('барлық модуль: қолмен есептелген сандар'
   assert.deepEqual([x.money.income, x.money.expense, x.money.net, x.money.deposit, x.money.depositDiff], [1000.1, 350.2, 649.9, 1400, 400]);
   assert.deepEqual(x.money.cats, [['Тамақ', 300.2], ['Көлік', 50]]);
   assert.deepEqual([x.habits.done, x.habits.skip, x.habits.fail, x.habits.pct], [3, 1, 1, 60]);
+  assert.deepEqual(x.health.sportList.map((h) => [h.total, h.blank]), [[null, 2]], 'атауындағы 7 минут нәтиже деп алынбайды');
+  { const z = { ...d, marks: d.marks.map((m) => (m.habit === 's' && m.date === '2026-12-01' ? { ...m, amount: 30 } : m)) }, q = prepareLife(z); assert.deepEqual(collect(q, '2026-12-01', '2026-12-31').health.sportList.map((h) => [h.total, h.blank, h.unit, h.base]), [[30, 1, 'мин', 7]]); assert.equal(daysIn(q, '2026-12-01', '2026-12-01')[0].habits.find((h) => h.title.startsWith('7'))!.amount, '30 мин'); }
   assert.deepEqual([x.health.sportDays, x.health.workouts, x.health.pull, x.health.pullBand], [3, 2, 3, 5]); // 01, 02, 09
   assert.deepEqual([x.growth.enDays, x.growth.enMinutes], [1, 15]); // бір күн: 10 және 15 минут қосылмайды
   assert.equal(x.tasks, 2);

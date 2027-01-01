@@ -7,7 +7,7 @@ import { catName } from '../lib/money';
 import { fmt } from '../lib/money';
 import { useFixes } from '../reflect/fix';
 import { prepare } from '../reflect/stats';
-import { UNITS, collect, daysIn, delta, lifeLabel, lifeSpan, pair, prepareLife, shiftSpan, verdict, type DayAll, type LifeUnit, type Topic } from '../lib/life';
+import { UNITS, collect, daysIn, delta, lifeLabel, lifeSpan, pair, prepareLife, shiftSpan, verdict, type DayAll, type HabitRow, type LifeUnit, type Topic } from '../lib/life';
 import type { P } from '../kaizen/model';
 import { Missed } from './Session';
 import type { M, A } from '../lib/money';
@@ -84,7 +84,7 @@ const Body = ({ d }: { d: DayAll }) => (
     {d.fix && <Part title="Фиксация"><p className="whitespace-pre-wrap">{d.fix}</p></Part>}
     {d.answers.length > 0 && <Part title="Рефлексия">{d.answers.map((a) => <p key={a.title} className="whitespace-pre-wrap"><span className="block text-mute">{a.title}</span>{a.text}</p>)}</Part>}
     {(d.kaizen.length > 0 || d.problems.length > 0) && <Part title="Кайдзен">{d.kaizen.map((k, i) => <p key={i} className="whitespace-pre-wrap"><b>{k.title}</b>{k.minutes > 0 && <span className="text-mute"> · {time(k.minutes)}</span>}{k.text && <span className="block">{k.text}</span>}</p>)}{d.problems.map((x, i) => <p key={'p' + i}>Проблема: {x}</p>)}</Part>}
-    {d.habits.length > 0 && <Part title="Әдеттер">{(['done', 'fail', 'skip'] as const).map((s) => { const l = d.habits.filter((h) => h.status === s); return l.length > 0 && <p key={s}><span className={s === 'done' ? 'text-ok' : s === 'fail' ? 'text-bad' : 'text-mute'}>{STATUS_NAME[s]} ({l.length}): </span>{l.map((h) => h.title).join('; ')}</p>; })}</Part>}
+    {d.habits.length > 0 && <Part title="Әдеттер">{(['done', 'fail', 'skip'] as const).map((s) => { const l = d.habits.filter((h) => h.status === s); return l.length > 0 && <p key={s}><span className={s === 'done' ? 'text-ok' : s === 'fail' ? 'text-bad' : 'text-mute'}>{STATUS_NAME[s]} ({l.length}): </span>{l.map((h) => (h.amount ? `${h.title}: ${h.amount}` : h.title)).join('; ')}</p>; })}</Part>}
     {d.meals.length > 0 && <Part title="Тамақтану">{d.meals.map((m, i) => <p key={i}>{m}</p>)}</Part>}
     {d.self.length > 0 && <Part title="Жаңа мен">{d.self.map((t, i) => <p key={i}>{t}</p>)}</Part>}
     {d.workouts.length > 0 && <Part title="Турник"><p>{d.workouts.join('; ')}</p></Part>}
@@ -132,7 +132,8 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
   const b = useMemo(() => collect(ready, ...p.before), [ready, span.from, span.to, today]);
   const v = verdict(a, b), before = new Map(b.money.cats), old = new Map(b.habits.list.map((h) => [h.id, h.pct]));
   const move = (n: number) => { const s = shiftSpan(span, n); if (s.from <= today) setAnchor(s.from <= today && today <= s.to ? '' : s.from); };
-  const names = (l: string[]) => l.join(', ');
+  const names = (l: string[]) => l.join(', '), totals = new Map(b.habits.list.map((h) => [h.id, h.total]));
+  const more = (h: HabitRow) => (h.total !== null ? ` · ${plain(h.total)} ${h.unit}` : ''), idle = a.health.sportNames.filter((t) => !a.health.sportList.some((h) => h.title === t));
   // салмақ тарихы әлі жүргізілмейді: тек мақсаттағы қазіргі мән бар
   const weight = goals.filter((g) => /салмақ|(^|[^а-яё])вес([^а-яё]|$)|похуд/i.test(g.title) && g.current > 0).sort((x, y) => Number(y.level === 'year') - Number(x.level === 'year'))[0];
   const current = span.from <= today && today <= span.to;
@@ -182,7 +183,7 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
           <Row label="Орындалмаған" now={a.habits.fail} before={b.habits.fail} up={-1} />
           <Row label="Өткізілген" now={a.habits.skip} before={b.habits.skip} up={-1} />
           <Row label="Орындалу пайызы" note="белгіленген күндерден" now={a.habits.pct} before={b.habits.pct} show={(n) => n + '%'} pts />
-          <More title="Әр әдет бойынша" count={a.habits.list.length}>{a.habits.list.map((h) => <Row key={h.id} label={h.title} note={`${h.done} / ${h.done + h.skip + h.fail} күн`} now={h.pct} before={old.get(h.id) ?? null} show={(n) => n + '%'} pts />)}</More>
+          <More title="Әр әдет бойынша" count={a.habits.list.length}>{a.habits.list.map((h) => <Row key={h.id} label={h.title} note={`${h.done} / ${h.done + h.skip + h.fail} күн${more(h)}`} now={h.pct} before={old.get(h.id) ?? null} show={(n) => n + '%'} pts />)}</More>
         </Section>
 
         <Section title="Кайдзен" to="kaizen" go={go}>
@@ -196,7 +197,9 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
 
         <Section title="Денсаулық және спорт" to="habits" go={go}>
           {weight && <div className="flex items-start justify-between gap-3 pb-0.5" data-row="Салмақ"><span className="text-sm">Салмақ{weight && <span className="block text-xs text-mute">мақсаттағы қазіргі мән{weight.target > 0 ? `, мақсат ${plain(weight.target)} ${weight.unit}` : ''}</span>}</span>{<b>{plain(weight.current)} {weight.unit || 'кг'}</b>}</div>}
-          <Row label="Спорт болған күн" note={names(a.health.sportNames)} now={a.health.sportDays} before={b.health.sportDays} />
+          <Row label="Спорт болған күн" note={idle.length ? `белгіленбеген: ${names(idle)}` : undefined} now={a.health.sportDays} before={b.health.sportDays} />
+          {a.health.sportList.map((h) => h.total !== null ? <Row key={h.id} label={h.title} note={[h.detail, span.unit !== 'd' && `${h.done} күн`, h.base > 0 && `ең азы ${plain(h.base)} ${h.unit}`, h.blank > 0 && `${h.blank} күнде саны жазылмаған`].filter(Boolean).join(' · ') || undefined} now={h.total} before={totals.get(h.id) ?? null} show={(n) => `${plain(n)} ${h.unit}`} />
+            : <div key={h.id} className="flex items-start justify-between gap-3 border-t border-line pt-2 text-sm" data-row={h.title}><span className="min-w-0 [overflow-wrap:anywhere]">{h.title}{h.unit && h.done > 0 && <span className="block text-xs text-mute">саны жазылмаған</span>}</span><b className={`shrink-0 tabular-nums ${h.done ? 'text-ok' : 'text-mute'}`}>{span.unit === 'd' ? (h.done ? '✓' : 'жасалмады') : `${h.done} күн`}</b></div>)}
           {workouts.length > 0 && <><Row label="Турник жаттығуы" now={a.health.workouts} before={b.health.workouts} />
           <Row label="Таза тартылу, ең көбі" now={a.health.pull} before={b.health.pull} />
           <Row label="Резинкамен, ең көбі" now={a.health.pullBand} before={b.health.pullBand} /></>}
@@ -222,11 +225,12 @@ export default function LifePage({ go }: { go: (p: string) => void }) {
         <Section title="Білім және даму" to="goals" go={go}>
           <Row label="Ағылшын, күн" note={names(a.growth.enNames)} now={a.growth.enDays} before={b.growth.enDays} />
           <Row label="Ағылшын уақыты" now={a.growth.enMinutes} before={b.growth.enMinutes} show={time} />
+          {a.growth.enSkills.length > 0 && <div className="flex flex-col gap-1 rounded-xl bg-soft p-3 text-sm" data-en-skills>{a.growth.enSkills.map(([t, n]) => <p key={t} className="flex justify-between gap-3"><span>{t}</span><b className="tabular-nums">{time(n)}</b></p>)}</div>}
           <Row label="Кітап оқу, күн" note={names(a.growth.readNames)} now={a.growth.readDays} before={b.growth.readDays} />
           <Row label="Оқу уақыты" now={a.growth.readMinutes} before={b.growth.readMinutes} show={time} />
           {a.growth.otherNames.length > 0 && <Row label="Басқа даму, күн" note={names(a.growth.otherNames)} now={a.growth.other} before={b.growth.other} />}
           <More title="Даму істері" count={a.growth.learnList.length}><Texts rows={a.growth.learnList} /></More>
-          {(a.growth.enMinutes !== null || a.growth.readMinutes !== null) && <p className="text-xs text-mute">Уақыт әдеттің атауындағы минуттан немесе орындалған тапсырмадан есептеледі.</p>}
+          {(a.growth.enMinutes !== null || a.growth.readMinutes !== null) && <p className="text-xs text-mute">Жазған минутыңыз есептеледі. Минут жазылмаған күнге әдеттің атауындағы минут алынады.</p>}
         </Section>
 
         <Section title="Рефлексия" to="reflect" go={go}>

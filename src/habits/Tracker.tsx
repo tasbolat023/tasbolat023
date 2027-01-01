@@ -8,6 +8,8 @@ import { NEXT, STATUS_NAME, bestStreak, parseWayOfLife, stats, streak, type Impo
 import { Card, Head, Tabs, Empty, Stat, Stepper, DeleteButton, useToday } from '../components/ui';
 import { baseOf, clean, show, sum, unitOf, type Amounts } from '../lib/amount';
 import { AmountCard, AmountPick, UnitForm, type Item } from './Amount';
+import { partKind, partsText } from '../lib/parts';
+import { partsOn } from './Parts';
 import { Analysis } from './Analysis';
 import { HabitList, Study, HabitSummary } from './Habits';
 import QuitPage from '../pages/Quit';
@@ -30,6 +32,7 @@ export function useTracker() {
 
 function cycle(habit: string, date: string, now: string, base = 0) {
   const id = `mark:${habit}:${date}`, next = NEXT[now];
+  if (partsOn(habit, date).length) return; // подходы не бағыты жазылған күн қате басудан жойылмайды
   if (next) store.put('mark', id, { habit, date, status: next, amount: next === 'done' ? base : 0 });
   else store.remove(id);
 }
@@ -190,7 +193,7 @@ export function Tracker() {
         {!archive && <div className="grid grid-cols-2 gap-1 rounded-xl bg-line p-1" role="group" aria-label="Қай әдеттер көрінеді">{([['left', `Қалғаны · ${left}`], ['today', `Бүгін · ${active.length}`]] as const).map(([v, l]) => <button key={v} data-view={v} aria-pressed={view === v} className={`min-h-[40px] rounded-lg text-sm font-semibold ${view === v ? 'bg-card text-accent' : 'text-mute'}`} onClick={() => { setView(v); clearHeld(); setSel(null); setAnchor(today); }}>{l}</button>)}</div>}
         <div className="flex justify-center"><Stepper name="апта" label={`${shortDate(week.from).slice(0, 5)} – ${shortDate(week.to).slice(0, 5)}`} onPrev={() => setAnchor(addDays(week.from, -7))} onNext={() => setAnchor(addDays(week.from, 7))} /></div>
         <div className="grid grid-cols-7 gap-1 text-center text-xs">{days.map((d, i) => <span key={d} className={d === today ? 'font-bold text-accent' : 'text-mute'}>{DAYS[i]}<br />{+d.slice(8)}</span>)}</div>
-        <p className="text-xs text-mute">Бір басу: орындалды → өткізілді → орындалмады → бос. Саны бар күнді бассаңыз, алдымен санын өзгерту ашылады.{hiding && ' Белгіленгені тізімнен кетеді, «Бүгін» бассаңыз көрінеді.'}</p>
+        <p className="text-xs text-mute">Бір басу: орындалды → өткізілді → орындалмады → бос. Саны бар күнді бассаңыз, алдымен санын өзгерту ашылады. Подходы жазылған күнді тазалау үшін алдымен подходтарды өшіріңіз.{hiding && ' Белгіленгені тізімнен кетеді, «Бүгін» бассаңыз көрінеді.'}</p>
       </Card>}
       {items.length > 0 && !shown.length && <Empty>{hiding && active.length ? 'Бүгінгі әдеттердің бәрі белгіленді. Көру не өзгерту үшін «Бүгін» басыңыз.' : 'Бұл жерде әдет жоқ.'}</Empty>}
       {shown.map((x) => {
@@ -201,7 +204,8 @@ export function Tracker() {
               <span className="min-w-0 font-semibold">{x.title}{x.negative && <span className="ml-2 text-xs font-normal text-bad">теріс</span>}</span>
               <span className="shrink-0 rounded-full border border-line px-3 text-sm font-semibold tabular-nums" aria-label="Барлық орындалған күн">{stats(marks).done}</span>
             </button>
-            <div className="grid grid-cols-7 gap-1">{days.map((d) => <Cell key={d} habit={x.id} date={d} status={marks.get(d) ?? ''} title={x.title} base={baseOf(x)} amount={unit ? a.get(d) : 0} onMark={() => { const open = sel?.id === x.id && sel.date === d; setSel({ id: x.id, date: d }); if (unit && marks.get(d) === 'done' && !open) return false; if (d === today && hiding) hold(x.id, unit && !marks.get(d) ? 6000 : HOLD); }} />)}</div>
+            <div className="grid grid-cols-7 gap-1">{days.map((d) => <Cell key={d} habit={x.id} date={d} status={marks.get(d) ?? ''} title={x.title} base={baseOf(x)} amount={unit ? a.get(d) : 0} onMark={() => { const open = sel?.id === x.id && sel.date === d; setSel({ id: x.id, date: d }); if (unit && marks.get(d) === 'done' && !open) return false; if (d === today && hiding) hold(x.id, unit && !marks.get(d) ? (partKind(x) ? 10000 : 6000) : HOLD); }} />)}</div>
+            {!pick && days.includes(today) && partsOn(x.id, today).length > 0 && <p className="text-sm" data-today-parts><span className="text-mute">Бүгін: </span>{partsText(partKind(x), partsOn(x.id, today))}</p>}
             {pick ? <AmountPick key={pick} item={x} date={pick} amounts={a} onType={() => { if (pick === today && hiding) hold(x.id, 0); }} onDone={() => { if (pick === today && hiding) hold(x.id, 900); else setSel(null); }} />
               : unit && (week7.total > 0 || marks.get(today) === 'done') && <div className="flex items-center justify-between gap-2 text-sm text-mute" data-week-amount><span>{days.includes(today) ? 'Осы апта' : 'Апта'}: <b>{show(week7.total)} {unit}</b></span>{days.includes(today) && marks.get(today) === 'done' && <button className="min-h-[32px] font-semibold text-accent" onClick={() => setSel({ id: x.id, date: today })}>{a.get(today) ? 'Бүгінгі санын өзгерту' : 'Бүгінгі санын жазу'}</button>}</div>}
           </div>
