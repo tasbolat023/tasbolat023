@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { autoUnit, baseOf, clean, presets, sum, unitOf, weekChange } from '../src/lib/amount';
+import { targetsIn } from '../src/lib/lifts';
 import { withHabits, best } from '../src/lib/pullup';
 import { byPart, partKind, partsSum, partsText, readParts, writeParts } from '../src/lib/parts';
 const h = (title: string, x = {}) => ({ title, ...x });
@@ -30,4 +31,9 @@ test('турник әдеті жаттығу болып оқылады, екі �
   const t = [{ id: 't', title: 'Турник 10', negative: false, order: 0, archived: false }, { id: 'p', title: '15 отжиманий', negative: false, order: 1, archived: false }], m = (habit: string, date: string, parts: string, status = 'done') => ({ habit, date, status, amount: 1, parts });
   const l = withHabits([{ id: 'w', date: '2027-01-02', band: false, help: '', sets: '4', note: '', test: false }], t, [m('t', '2027-01-01', ':3,r:8,:5'), m('t', '2027-01-02', ':9,r:6'), m('p', '2027-01-01', ':50'), m('t', '2027-01-03', ''), m('t', '2027-01-04', ':20', 'skip')]);
   assert.deepEqual(l.map((w) => [w.date, w.band, w.sets]), [['2027-01-02', false, '4'], ['2027-01-01', false, '3, 5'], ['2027-01-01', true, '8'], ['2027-01-02', true, '6']]); assert.deepEqual([best(l, false), best(l, true)], [5, 8]);
+});
+test('мақсат атауындағы межелер', () => {
+  assert.deepEqual(targetsIn('27 жыл: 20 рет тұрақты таза тартылу. Приседанияны 50, отжиманияны 30 жеткізіп, техниканы толық меңгеріп'), [['pull', 20], ['squat', 50], ['push', 30]]);
+  assert.deepEqual(targetsIn('Турник 1-тоқсан турник таза - 5, отдж- 15, присед - 30'), [['pull', 5], ['squat', 30], ['push', 15]]); assert.deepEqual(targetsIn('50 приседания, 30 отжимание'), [['squat', 50], ['push', 30]]);
+  assert.deepEqual(targetsIn('Турник 2027: 15 таза тартылу'), [['pull', 15]]); assert.deepEqual(targetsIn('Турник 1-тоқсан: Бастапқы күш пен техника'), []);
 });

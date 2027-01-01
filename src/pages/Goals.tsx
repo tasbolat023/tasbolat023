@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import * as store from '../lib/store';
-import { useList } from '../lib/store';
+import { useList, useVersion } from '../lib/store';
+import { LIFT, liftsOf } from '../lib/lifts';
 import { MONTHS, cycles, shortDate, longDate, iso, daysInMonth, todayKZ, addDays } from '../lib/dates';
 import { DEFAULTS, STATUS, type Goal, type Task, type Status } from '../lib/types';
 import { progressOf, autoProgress, shareOf, isDown } from '../lib/stats';
@@ -171,6 +172,18 @@ function Tree({ kids, go, depth = 0 }: { kids: G[]; go: (p: string) => void; dep
   const goals = useList('goal');
   return <>{kids.map((k) => <React.Fragment key={k.id}><GoalRow g={k} go={go} depth={depth} />{depth < 3 && <Tree kids={goals.filter((x) => x.parentId === k.id).sort(byTime)} go={go} depth={depth + 1} />}</React.Fragment>)}</>;
 }
+// «Қазір қай кезеңдемін»: әр деңгейден тек бүгінгісі (болмаса, ең жақыны). Қалғаны батырманың астында
+function current(kids: G[], today: string): G[] {
+  const on = kids.filter((k) => k.status !== 'done' && startOf(k) <= today && today <= k.deadline); if (on.length) return on;
+  const next = kids.filter((k) => k.status !== 'done' && startOf(k) > today).sort((a, b) => startOf(a).localeCompare(startOf(b)))[0]; return next ? [next] : [];
+}
+function Now({ g, goals, go, depth = 0 }: { g: G; goals: G[]; go: (p: string) => void; depth?: number }) {
+  return <>{current(goals.filter((x) => x.parentId === g.id).sort(byTime), todayKZ()).map((k) => <React.Fragment key={k.id}><GoalRow g={k} go={go} depth={depth} />{depth < 3 && <Now g={k} goals={goals} go={go} depth={depth + 1} />}</React.Fragment>)}</>;
+}
+function Lifts({ g }: { g: G }) {
+  useVersion(); const l = liftsOf(g); if (!l.length) return null;
+  return <div className="flex flex-col gap-3 rounded-xl border border-line p-3" data-lifts><b>Қайда келдім</b>{l.map((x) => <div key={x.key} className="flex flex-col gap-1" data-lift={x.key}><span className="flex justify-between gap-3"><span>{LIFT[x.key]}</span><b className="tabular-nums">{x.now} / {x.target}</b></span><Bar pct={x.pct} label={LIFT[x.key]} /></div>)}<p className="text-xs text-mute">Бір подходтағы ең көп саныңыз. Әдетке жазғаныңыздан өзі алынады. Межесі мақсаттың атауынан алынады.</p></div>;
+}
 // ең жақын орындалмаған қадам
 function nextStep(g: G, goals: G[], tasks: (Task & { id: string })[], depth = 0): string {
   const own = tasks.filter((t) => t.goalId === g.id && !t.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'))[0];
@@ -185,7 +198,7 @@ function nextStep(g: G, goals: G[], tasks: (Task & { id: string })[], depth = 0)
 
 function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
   const goals = useList('goal'), tasks = useList('task');
-  const [edit, setEdit] = useState(false), [child, setChild] = useState<Goal['level'] | null>(null);
+  const [edit, setEdit] = useState(false), [child, setChild] = useState<Goal['level'] | null>(null), [every, setEvery] = useState(false);
   const kids = goals.filter((x) => x.parentId === g.id).sort(byTime);
   const parent = goals.find((x) => x.id === g.parentId);
   const chain: G[] = [];
@@ -203,7 +216,9 @@ function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
           {chain.length > 0 && <nav aria-label="Жоғарғы мақсаттар" className="flex flex-col items-start gap-0.5">{chain.map((p, i) => <button key={p.id} className="text-left text-sm font-semibold text-accent" style={{ marginLeft: i * 12 }} onClick={() => go('goals/' + p.id)}>↑ {LEVEL[p.level].split(' ')[0]}: {p.title}</button>)}</nav>}
           <Bar pct={pr} label="Прогресс" /><b>{pr}%</b>
           {parent && <p className="text-sm text-mute">«{parent.title}» мақсатына қосқан үлесі: <b data-share>{String(shareOf(g, parent, goals, tasks)).replace('.', ',')}%</b></p>}
-          {g.status !== 'done' && next && <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm" data-next><b>Келесі қадам: </b>{next}</p>}
+          <Lifts g={g} />
+          {kids.length > 0 && <div className="flex flex-col gap-2" data-stages><h3 className="font-semibold">{every ? 'Барлық кезең' : 'Қазіргі кезең'}</h3><p className="text-sm text-mute">{every ? 'Үлкен мақсат кішкене кезеңдерге бөлінген.' : 'Үлкен мақсат кезеңдерге бөлінген. Дәл қазір осылар маңызды.'}</p>{every ? <Tree kids={kids} go={go} /> : <Now g={g} goals={goals} go={go} />}<button className="self-start text-sm font-semibold text-accent" aria-expanded={every} onClick={() => setEvery(!every)}>{every ? '▾ Тек қазіргісін көрсету' : '▸ Барлық кезеңді көрсету'}</button></div>}
+          {g.status !== 'done' && next && !liftsOf(g).length && <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm" data-next><b>Келесі қадам: </b>{next}</p>}
           <label className="lbl">Атауы<textarea key={g.id} id="g-name" className="input grow-area font-semibold" rows={2} defaultValue={g.title} onChange={(e) => e.target.value.trim() && store.patch('goal', g.id, { title: e.target.value.replace(/\n/g, ' ') })} onBlur={(e) => { e.target.value = store.get<'goal'>(g.id)?.title ?? g.title; }} /></label>
           <PriorityPick value={g.priority} onChange={(priority) => store.patch('goal', g.id, { priority })} />
           <label className="lbl">Жазбалар<textarea id="g-notes" className="input grow-area" rows={4} placeholder="Осында жазыңыз…" value={g.description} onChange={(e) => store.patch('goal', g.id, { description: e.target.value })} /></label>
@@ -219,15 +234,14 @@ function GoalDetail({ g, go }: { g: G; go: (p: string) => void }) {
           {g.category && <p><span className="text-mute">Санаты: </span>{g.category}</p>}
           {g.why && <p className="whitespace-pre-wrap break-words"><span className="text-mute">Неге маңызды: </span>{g.why}</p>}
           {g.result && <p className="whitespace-pre-wrap break-words"><span className="text-mute">Нәтиже: </span>{g.result}</p>}
-          {g.target > 0 && <p><span className="text-mute">Өлшем: </span>{g.current} / {g.target} {g.unit}</p>}
+          {g.target > 0 && !liftsOf(g).length && <p><span className="text-mute">Өлшем: </span>{g.current} / {g.target} {g.unit}</p>}
           <button className="btn self-start" onClick={() => setEdit(true)}>Өзгерту</button>
           <EnglishPanel g={g} />
           <TurnikPanel g={g} />
           {(DOWN[g.level].length > 0 || kids.length > 0) && (
             <div className="flex flex-col gap-2">
-              <h3 className="font-semibold">Байланысты мақсаттар</h3>
-              <Tree kids={kids} go={go} />
-              {!kids.length && <Empty>Әзірге байланысқан мақсат жоқ.</Empty>}
+              <h3 className="font-semibold">Жаңа кезең қосу</h3>
+              {!kids.length && <p className="text-sm text-mute">Мақсатты кішкене кезеңдерге бөлуге болады. Міндетті емес.</p>}
               {child ? <GoalForm key={child} preset={childPreset(g, child, goals)} onDone={() => setChild(null)} />
                 : <div className="flex flex-wrap gap-2">{DOWN[g.level].map((l) => <button key={l} className="btn" onClick={() => setChild(l)}><Plus size={16} />{LEVEL[l]} қосу</button>)}</div>}
               {free.length > 0 && <select aria-label="Бар мақсатты байланыстыру" className="input" value="" onChange={(e) => e.target.value && store.patch('goal', e.target.value, { parentId: g.id })}>

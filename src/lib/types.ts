@@ -67,7 +67,7 @@ export interface QuitCost { quitId: string; from: string; amount: number }
 export interface QuitNote { quitId: string; date: string; tag: string; text: string }
 export interface Session { date: string; status: 'progress' | 'done'; minutes: number; step: number; fields: Record<string, string>; digest: Record<string, string> }
 export interface Algorithm { title: string; category: string; fields: Record<string, string>; date: string; sessionDate: string | null }
-export interface Goal { priority?: string; top?: number; from?: number; plan?: string; tests?: { id: string; label: string; text: string }[]; start?: string; order?: number; level: 'year' | 'quarter' | 'month' | 'week' | 'day'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
+export interface Goal { auto?: number; priority?: string; top?: number; from?: number; plan?: string; tests?: { id: string; label: string; text: string }[]; start?: string; order?: number; level: 'year' | 'quarter' | 'month' | 'week' | 'day'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
 export interface Task { auto?: string; minutes?: number; spent?: number; skill?: string; title: string; due: string; done: boolean; goalId: string | null; note?: string; doneAt?: string; priority?: string; top?: number; order?: number }
 export interface Cycle { year: number; q: number; weeks: Record<string, { plan: string; result: string }>; problems: string; analysis: string; rest: Record<string, string> }
 // таңдаулы карточка; карточканың өз мазмұнына тиіспейді
@@ -149,7 +149,7 @@ export const DEFAULTS: DataMap = {
   entry: { date: '', type: 'Еркін заметка', text: '', fields: {} },
   session: { date: '', status: 'progress', minutes: 60, step: 0, fields: {}, digest: {} },
   algorithm: { title: '', category: '', fields: {}, date: '', sessionDate: null },
-  goal: { level: 'year', title: '', description: '', category: '', result: '', deadline: '', status: 'todo', progress: 0, parentId: null, quarter: 1, month: 1, year: 2027, why: '', current: 0, target: 0, unit: '', order: 0, start: '', plan: '', tests: [], priority: '', top: 0, from: 0 },
+  goal: { auto: 0, level: 'year', title: '', description: '', category: '', result: '', deadline: '', status: 'todo', progress: 0, parentId: null, quarter: 1, month: 1, year: 2027, why: '', current: 0, target: 0, unit: '', order: 0, start: '', plan: '', tests: [], priority: '', top: 0, from: 0 },
   task: { auto: '', minutes: 0, spent: 0, skill: '', note: '', title: '', due: '', done: false, goalId: null, doneAt: '', priority: '', top: 0, order: 0 },
   cycle: { year: 2027, q: 1, weeks: {}, problems: '', analysis: '', rest: {} },
   settings: { start: '2024-01-01', end: '2031-01-01' },

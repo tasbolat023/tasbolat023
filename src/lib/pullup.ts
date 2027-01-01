@@ -66,7 +66,8 @@ export function refresh() {
   store.list('goal').filter((g) => isTurnik(g) && g.target > 0).forEach((g) => {
     const from = g.level === 'month' ? iso(g.year, g.month, 1) : g.level === 'quarter' ? iso(g.year, g.quarter * 3 - 2, 1) : '';
     const current = best(list.filter((w) => !from || (w.date >= from && w.date <= g.deadline)), false);
-    if (current !== g.current) store.patch('goal', g.id, { current });
+    // өзіңіз қолмен жазған сан азаймайды: қосымша тек өзі қойғанын түзетеді
+    if (current !== g.current && (current > g.current || g.current === (g.auto || 0))) store.patch('goal', g.id, { current, auto: current });
   });
 }
 

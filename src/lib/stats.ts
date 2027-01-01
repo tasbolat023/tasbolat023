@@ -5,6 +5,8 @@ type G = Goal & { id: string }; type T = Task & { id: string };
 
 // Жыл — 4 тоқсан, тоқсан — 3 ай, ай — апталар бойынша есептеледі: бос кезең 0%.
 // Апта мен күнде әр әрекет бір рет саналады. Бағыныштысы жоқ болса — қолмен енгізілгені.
+// бірнеше межесі бар мақсаттың пайызы (lifts.ts қояды)
+export const plug: { mix: (g: G) => number | null } = { mix: () => null };
 const mean = (n: number[]) => n.reduce((a, b) => a + b, 0) / n.length;
 function slotOf(g: G, k: G): string {
   if (g.level === 'year') return String(k.level === 'quarter' ? k.quarter : Math.ceil(k.month / 3));
@@ -30,6 +32,7 @@ function raw(g: G, goals: G[], tasks: T[], zero: string): number {
   const kids = goals.filter((x) => x.parentId === g.id && x.level !== g.level);
   const own = tasks.filter((t) => t.goalId === g.id).map((t) => (t.done ? 100 : 0));
   const metric = metricOf(g);
+  const mix = plug.mix(g); if (mix !== null) return mix;
   // турник: тек нақты орындалған таза тартылу саналады
   if (g.plan?.startsWith('turnik') && g.target > 0) return metric[0];
   const periodic = g.level === 'year' || g.level === 'quarter' || g.level === 'month';
