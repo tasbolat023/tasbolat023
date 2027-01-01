@@ -33,3 +33,4 @@ node tests/parts.e2e.mjs
 node tests/link.e2e.mjs
 node tests/lifts.e2e.mjs
 node tests/body.e2e.mjs
+node tests/calc.e2e.mjs

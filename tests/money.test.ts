@@ -127,3 +127,11 @@ test('қолмен қойылған капитал операциядан өзг
   const p = [{ month: '2026-10', net: 1 }, { month: '2026-11', net: 2 }, { month: '2026-12', net: 3 }, { month: '2027-01', net: 4 }];
   assert.deepEqual(withManual(p, v, '2027-01-10').map((x) => x.net), [1, 4000, 4000, 4500]); assert.equal(withManual(p, [], '2027-01-10'), p);
 });
+
+test('калькулятор: амал реті, пішім, қате', async () => {
+  const { calc, addOp, split } = await import('../src/lib/calc'), v = (s: string) => calc(s).value;
+  for (const [s, n] of [['1200+500', 1700], ['1 200 + 500×2', 2200], ['1000-200-300', 500], ['1000−200*2', 600], ['900/3+1', 301], ['1000÷3', 333.33], ['100+', 100], ['100+−50', 50], ['4,100,000+1', 4100001], ['14,5+0,5', 15], ['0,1+0,2', 0.3], ['700', 700], ['1200 ₸', 1200], ['10×', 10], ['5/0', 0], ['100-500', 0], ['+5', 0], ['abc', 0], ['', 0], ['1+x', 1], ['12a+3', 0]] as [string, number][]) assert.equal(v(s), n, s);
+  assert.equal(calc('700').busy, false); assert.equal(calc('700+').busy, true); assert.deepEqual([addOp('', '+'), addOp('5', '+'), addOp('5+', '×'), addOp('5 ', '−')], ['', '5+', '5×', '5−']);
+  const P = (...a: [string, string][]) => a.map(([category, amount]) => ({ category, amount })), a = split('3000', P(['A', '1200'], ['B', '500'], ['C', ''])); assert.deepEqual([a.rows.map((r) => r.amount), a.sum, a.error, a.rows[2].auto], [[1200, 500, 1300], 3000, '', true]);
+  assert.deepEqual([split('', P(['A', '1000+200'], ['B', '500'])).sum, split('', P(['A', '1000+200'], ['B', '500'])).error], [1700, '']); assert.match(split('', P(['A', '5'], ['B', ''])).error, /Әр санаттың/); assert.match(split('1000', P(['A', ''], ['B', ''])).error, /Әр санаттың/); assert.match(split('1000', P(['A', '800'], ['B', '100'])).error, /100 ₸ бөлінбей/); assert.match(split('1000', P(['A', '800'], ['B', '300'])).error, /100 ₸ көп/); assert.match(split('1000', P(['A', '1000'], ['B', ''])).error, /Әр санаттың/); assert.match(split('1000', P(['A', ''])).error, /Кемі екі/); assert.match(split('', P(['A', 'x'], ['B', '5'])).error, /«A»/);
+});

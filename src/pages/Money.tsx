@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Upload } from 'lucide-react';
+import { Plus, Split, Upload, X } from 'lucide-react';
+import { CalcInput } from '../components/money/CalcInput';
+import { calc, split as splitOf, type Part } from '../lib/calc';
 import { Overview, applyFilter, NO_FILTER, type Filter } from '../components/money/Overview';
 import { periodOf, type Period } from '../lib/period';
 import * as store from '../lib/store';
@@ -7,7 +9,7 @@ import { DEFAULTS, type Money } from '../lib/types';
 import { MONTHS, shortDate, todayKZ } from '../lib/dates';
 import { snapJSON } from '../lib/backup';
 import { csv, fileName, saveFile } from '../lib/export';
-import { toNumber, ACC_KINDS, accKind, balanceOf, catName, fmt, inPeriod, parseAmount, parseZenmoney, periodKey, sum, type A, type M, type Parsed } from '../lib/money';
+import { toNumber, ACC_KINDS, accKind, balanceOf, catName, fmt, inPeriod, parseZenmoney, periodKey, sum, type A, type M, type Parsed } from '../lib/money';
 import { CatIcon, Categories, catNames, useCats } from '../components/money/Category';
 import { Capital } from '../components/money/Capital';
 import { Deposit } from '../components/money/Deposit';
@@ -36,19 +38,26 @@ function TxForm({ tx, onDone }: { tx?: M; onDone: () => void }) {
   const [date, setDate] = useState(tx?.date ?? today);
   const [note, setNote] = useState(tx?.note ?? '');
   const [error, setError] = useState('');
+  // бөліп жазу: бір төлем бірнеше санатқа, әрқайсысы өз сомасымен бөлек жазба болады
+  const [parts, setParts] = useState<Part[] | null>(null), [focus, setFocus] = useState(-1), [more, setMore] = useState('');
+  const many = parts !== null && type !== 'transfer', sp = many ? splitOf(amount, parts) : null;
+  const flip = (c: string) => { const n = c.trim(); if (!n || !parts) return; setError(''); const has = parts.some((p) => p.category === n); setParts(has ? parts.filter((p) => p.category !== n) : [...parts, { category: n, amount: '' }]); setFocus(has ? -1 : parts.length); };
   const cats = useCats();
   const top = useMemo(() => catNames(list, cats, type).map((x) => x[0]), [list, cats, type]);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const value = parseAmount(amount);
-    if (!value) return setError('Соманы жазыңыз.');
+    const value = calc(amount).value;
+    if (sp?.error) return setError(sp.error);
+    if (!sp && !value) return setError('Соманы жазыңыз.');
     if (!date) return setError('Күнін таңдаңыз.');
     if (type === 'transfer' && (!account || !toAccount || account === toAccount)) return setError('Екі түрлі шотты таңдаңыз.');
     let from = account;
     // алғашқы жазбада шот әлі жоқ болса, «Kaspi» өзі ашылады
     if (!from) { from = 'account:Kaspi Bank'; store.put('account', from, { ...DEFAULTS.account, name: 'Kaspi Bank' }); }
     const { id: _, ...old } = tx ?? ({} as M);
-    store.put('money', tx?.id ?? store.newId('money'), { ...DEFAULTS.money, ...old, created: tx?.created || Date.now(), date, type, amount: value, category: type === 'transfer' ? '' : category, account: from, toAccount: type === 'transfer' ? toAccount : '', note: note.trim() });
+    const base = { ...DEFAULTS.money, ...old, date, type, account: from, toAccount: type === 'transfer' ? toAccount : '', note: note.trim() }, now = Date.now();
+    if (sp) store.putMany('money', sp.rows.map((r, i) => [i === 0 && tx ? tx.id : store.newId('money'), { ...base, ...(i > 0 && { source: '' }), created: (tx?.created || now) + i, amount: r.amount, category: r.category }]));
+    else store.put('money', tx?.id ?? store.newId('money'), { ...base, created: tx?.created || now, amount: value, category: type === 'transfer' ? '' : category });
     onDone();
   };
   const accSelect = (label: string, value: string, set: (v: string) => void) => (
@@ -61,10 +70,17 @@ function TxForm({ tx, onDone }: { tx?: M; onDone: () => void }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-3" data-txform>
       <Tabs value={type} onChange={setType} items={TYPES} />
-      <input autoFocus className="input !text-2xl" inputMode="decimal" aria-label="Сома" placeholder="Сома, ₸" value={amount} onChange={(e) => { setAmount(e.target.value); setError(''); }} />
+      <CalcInput auto big label="Сома" placeholder={many ? 'Жалпы сома (міндетті емес)' : 'Сома, ₸'} value={amount} bar={!many || focus < 0} onFocus={() => setFocus(-1)} onChange={(v) => { setAmount(v); setError(''); }} />
       {type !== 'transfer' && <>
-        <div className="flex flex-wrap gap-1">{top.slice(0, 8).map((c) => <button type="button" key={c} aria-pressed={category === c} className={`chip flex min-h-[40px] items-center gap-1.5 ${category === c ? '!bg-accent !text-white' : ''}`} onClick={() => setCategory(c)}><CatIcon name={c} cats={cats} size={24} />{c}</button>)}</div>
-        <input className="input" list="money-cats" aria-label="Санат" placeholder="Санат" value={category} onChange={(e) => setCategory(e.target.value)} />
+        <div className="flex flex-wrap gap-1">{top.slice(0, 8).map((c) => <button type="button" key={c} aria-pressed={many ? parts.some((p) => p.category === c) : category === c} className={`chip flex min-h-[40px] items-center gap-1.5 ${(many ? parts.some((p) => p.category === c) : category === c) ? '!bg-accent !text-white' : ''}`} onClick={() => (many ? flip(c) : setCategory(c))}><CatIcon name={c} cats={cats} size={24} />{c}</button>)}</div>
+        {many ? <>
+          <div className="flex gap-2"><input className="input min-w-0 flex-1" list="money-cats" aria-label="Басқа санат" placeholder="Басқа санат" value={more} onChange={(e) => setMore(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (!parts.some((p) => p.category === more.trim())) flip(more); setMore(''); } }} /><button type="button" className="btn shrink-0" disabled={!more.trim()} onClick={() => { if (!parts.some((p) => p.category === more.trim())) flip(more); setMore(''); }}>Қосу</button></div>
+          <div className="flex flex-col gap-3 rounded-xl border border-line p-3" data-split>{!parts.length && <p className="text-sm text-mute">Жоғарыдан 2–3 санатты басыңыз. Әрқайсысының сомасы осында жазылады.</p>}
+            {parts.map((p, i) => <div key={p.category} className="flex flex-col gap-1.5" data-part={p.category}><span className="flex items-center gap-2 text-sm font-semibold"><CatIcon name={p.category} cats={cats} size={24} /><span className="min-w-0 [overflow-wrap:anywhere]">{p.category}</span></span><CalcInput label={`${p.category}: сома`} placeholder={sp!.rows[i].auto ? `қалғаны ${fmt(sp!.rows[i].amount)}` : 'Сома, ₸'} value={p.amount} bar={focus === i} onFocus={() => setFocus(i)} onChange={(v) => { setError(''); setParts(parts.map((x, j) => (j === i ? { ...x, amount: v } : x))); }}><button type="button" className="icon-btn shrink-0" aria-label={`${p.category}: алып тастау`} onClick={() => flip(p.category)}><X size={16} /></button></CalcInput></div>)}
+            {parts.length > 0 && <p className="flex justify-between gap-3 border-t border-line pt-2" data-split-sum><span>Барлығы</span><b className="tabular-nums">{fmt(sp!.sum)}</b></p>}</div>
+          <button type="button" className="self-start text-sm font-semibold text-accent" onClick={() => { const f = parts[0]; if (f) { setCategory(f.category); if (!amount.trim()) setAmount(f.amount); } setParts(null); setFocus(-1); setError(''); }}>Бөлмей, бір санатқа жазу</button>
+        </> : <><input className="input" list="money-cats" aria-label="Санат" placeholder="Санат" value={category} onChange={(e) => setCategory(e.target.value)} />
+          <button type="button" className="flex items-center gap-1.5 self-start text-sm font-semibold text-accent" onClick={() => { setParts(category.trim() ? [{ category: category.trim(), amount: '' }] : []); setError(''); }}><Split size={16} />Бірнеше санатқа бөлу</button></>}
         <datalist id="money-cats">{top.map((c) => <option key={c} value={c} />)}</datalist>
       </>}
       <div className="grid grid-cols-2 gap-2">
