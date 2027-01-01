@@ -44,7 +44,7 @@ export interface Node { text: string; x: number; y: number }
 export interface Edge { from: string; to: string }
 export interface Summary { period: string; text: string }
 export interface Track { title: string; negative: boolean; order: number; archived: boolean; unit?: string; base?: number }
-export interface Mark { habit: string; date: string; status: string; amount?: number }
+export interface Mark { habit: string; date: string; status: string; amount?: number; band?: '' | 'band' | 'free' }
 export interface DayNote { habit: string; date: string; text: string }
 export interface Category { name: string; type: string; icon: string; color: string }
 export interface Asset { name: string; group: string }

@@ -6,8 +6,8 @@ import { exportJSON } from '../lib/backup';
 import { periodOf } from '../lib/period';
 import { NEXT, STATUS_NAME, bestStreak, parseWayOfLife, stats, streak, type Imported, type Marks, type Status } from '../lib/track';
 import { Card, Head, Tabs, Empty, Stat, Stepper, DeleteButton, useToday } from '../components/ui';
-import { baseOf, clean, show, sum, unitOf, type Amounts } from '../lib/amount';
-import { AmountCard, AmountPick, UnitForm, type Item } from './Amount';
+import { bandName, baseOf, clean, hasBand, show, sum, unitOf, type Amounts } from '../lib/amount';
+import { AmountCard, AmountPick, UnitForm, bandOf, type Item } from './Amount';
 import { Analysis } from './Analysis';
 import { HabitList, Study, HabitSummary } from './Habits';
 import QuitPage from '../pages/Quit';
@@ -201,9 +201,9 @@ export function Tracker() {
               <span className="min-w-0 font-semibold">{x.title}{x.negative && <span className="ml-2 text-xs font-normal text-bad">теріс</span>}</span>
               <span className="shrink-0 rounded-full border border-line px-3 text-sm font-semibold tabular-nums" aria-label="Барлық орындалған күн">{stats(marks).done}</span>
             </button>
-            <div className="grid grid-cols-7 gap-1">{days.map((d) => <Cell key={d} habit={x.id} date={d} status={marks.get(d) ?? ''} title={x.title} base={baseOf(x)} amount={unit ? a.get(d) : 0} onMark={() => { const open = sel?.id === x.id && sel.date === d; setSel({ id: x.id, date: d }); if (unit && marks.get(d) === 'done' && !open) return false; if (d === today && hiding) hold(x.id, unit && !marks.get(d) ? 6000 : HOLD); }} />)}</div>
-            {pick ? <AmountPick key={pick} item={x} date={pick} amounts={a} onType={() => { if (pick === today && hiding) hold(x.id, 0); }} onDone={() => { if (pick === today && hiding) hold(x.id, 900); else setSel(null); }} />
-              : unit && (week7.total > 0 || marks.get(today) === 'done') && <div className="flex items-center justify-between gap-2 text-sm text-mute" data-week-amount><span>{days.includes(today) ? 'Осы апта' : 'Апта'}: <b>{show(week7.total)} {unit}</b></span>{days.includes(today) && marks.get(today) === 'done' && <button className="min-h-[32px] font-semibold text-accent" onClick={() => setSel({ id: x.id, date: today })}>{a.get(today) ? 'Бүгінгі санын өзгерту' : 'Бүгінгі санын жазу'}</button>}</div>}
+            <div className="grid grid-cols-7 gap-1">{days.map((d) => <Cell key={d} habit={x.id} date={d} status={marks.get(d) ?? ''} title={x.title} base={baseOf(x)} amount={unit ? a.get(d) : 0} onMark={() => { const open = sel?.id === x.id && sel.date === d; setSel({ id: x.id, date: d }); if (unit && marks.get(d) === 'done' && !open) return false; if (d === today && hiding) hold(x.id, unit && !marks.get(d) ? (hasBand(x) ? 0 : 6000) : HOLD); }} />)}</div>
+            {pick ? <AmountPick key={pick} item={x} date={pick} amounts={a} onType={() => { if (pick === today && hiding) hold(x.id, 0); }} onBand={() => { if (pick === today && hiding) hold(x.id, 6000); }} onDone={() => { if (pick === today && hiding) hold(x.id, 900); else setSel(null); }} />
+              : unit && (week7.total > 0 || marks.get(today) === 'done') && <div className="flex items-center justify-between gap-2 text-sm text-mute" data-week-amount><span>{days.includes(today) ? 'Осы апта' : 'Апта'}: <b>{show(week7.total)} {unit}</b>{hasBand(x) && days.includes(today) && bandOf(x.id, today) && <span data-band-today> · {bandName(bandOf(x.id, today)).toLowerCase()}</span>}</span>{days.includes(today) && marks.get(today) === 'done' && <button className="min-h-[32px] font-semibold text-accent" onClick={() => setSel({ id: x.id, date: today })}>{hasBand(x) && !bandOf(x.id, today) ? 'Түрін таңдау' : hasBand(x) ? 'Өзгерту' : a.get(today) ? 'Бүгінгі санын өзгерту' : 'Бүгінгі санын жазу'}</button>}</div>}
           </div>
         );
       })}

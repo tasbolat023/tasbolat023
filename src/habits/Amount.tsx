@@ -5,24 +5,43 @@ import * as store from '../lib/store';
 import type { Track } from '../lib/types';
 import { shortDate } from '../lib/dates';
 import { periodLabel, periodOf, shiftPeriod, type Period } from '../lib/period';
-import { AMOUNT_UNITS, autoUnit, baseOf, clean, presets, show, sum, unitOf, weekChange, type Amounts } from '../lib/amount';
+import { AMOUNT_UNITS, BANDS, autoUnit, bandName, baseOf, hasBand, clean, presets, show, sum, unitOf, weekChange, type Amounts, type Band } from '../lib/amount';
 import { Card, Stat, Stepper, Tabs, useToday } from '../components/ui';
 import { buckets } from './Analysis';
 
 export type Item = Track & { id: string };
-export const setAmount = (habit: string, date: string, amount: number) => store.put('mark', `mark:${habit}:${date}`, { habit, date, status: 'done', amount });
+export const setAmount = (habit: string, date: string, amount: number, band: Band = '') => store.put('mark', `mark:${habit}:${date}`, { habit, date, status: 'done', amount, ...(band && { band }) });
+export const bandOf = (habit: string, date: string): Band => { const m = store.get<'mark'>(`mark:${habit}:${date}`); return m?.status === 'done' ? m.band ?? '' : ''; };
 
-export function AmountPick({ item, date, amounts, onDone, onType }: { item: Item; date: string; amounts: Amounts; onDone?: () => void; onType?: () => void }) {
+export function AmountPick({ item, date, amounts, onDone, onType, onBand }: { item: Item; date: string; amounts: Amounts; onDone?: () => void; onType?: () => void; onBand?: () => void }) {
   const [own, setOwn] = useState<string | null>(null), now = amounts.get(date) ?? 0, unit = unitOf(item), today = useToday();
-  const put = (n: number) => { setAmount(item.id, date, n); setOwn(null); onDone?.(); };
+  const ask = hasBand(item), [band, setBand] = useState<Band>(() => (ask ? bandOf(item.id, date) : '')), wait = ask && !band;
+  // белгіленген күннің түрі бірден сақталады; белгіленбеген күн санымен бірге сақталады
+  const pickBand = (b: Band) => { setBand(b); if (amounts.has(date)) setAmount(item.id, date, now, b); onBand?.(); };
+  const put = (n: number) => { if (wait) return; setAmount(item.id, date, n, band); setOwn(null); onDone?.(); };
   return (
     <div className="flex flex-col gap-1.5 rounded-xl bg-soft p-2" data-amount={date}>
-      <span className="text-xs text-mute">{date === today ? 'Бүгін' : shortDate(date)} қанша жасадыңыз? ({unit})</span>
+      {ask && <>
+        <span className="text-xs text-mute">{wait ? 'Алдымен түрін таңдаңыз' : 'Түрі'}</span>
+        <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Турник түрі">{BANDS.map(([b, l]) => <button key={b} type="button" data-band={b} aria-pressed={band === b} className={`min-h-[44px] rounded-lg px-2 text-sm font-semibold ${band === b ? 'bg-accent text-white' : 'border border-line bg-card'}`} onClick={() => pickBand(b)}>{l}</button>)}</div>
+      </>}
+      {!wait && <><span className="text-xs text-mute">{date === today ? 'Бүгін' : shortDate(date)} қанша жасадыңыз? ({unit})</span>
       <div className="flex flex-wrap gap-1.5">
         {presets(item, amounts, now).map((n) => <button key={n} type="button" aria-pressed={n === now} className={`min-h-[40px] min-w-[44px] rounded-lg px-3 text-sm font-semibold tabular-nums ${n === now ? 'bg-ok text-white' : 'border border-line bg-card'}`} onClick={() => put(n)}>{show(n)}</button>)}
         {own === null && <button type="button" className="min-h-[40px] rounded-lg border border-line bg-card px-3 text-sm font-semibold text-accent" onClick={() => { setOwn(''); onType?.(); }}>басқа</button>}
       </div>
-      {own !== null && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const n = clean(own); if (n) put(n); }}><input autoFocus className="input min-w-0 flex-1" inputMode="decimal" aria-label={`Саны, ${unit}`} placeholder={`қанша ${unit}`} value={own} onChange={(e) => setOwn(e.target.value)} /><button className="btn primary shrink-0" disabled={!clean(own)}>Сақтау</button></form>}
+      {own !== null && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const n = clean(own); if (n) put(n); }}><input autoFocus className="input min-w-0 flex-1" inputMode="decimal" aria-label={`Саны, ${unit}`} placeholder={`қанша ${unit}`} value={own} onChange={(e) => setOwn(e.target.value)} /><button className="btn primary shrink-0" disabled={!clean(own)}>Сақтау</button></form>}</>}
+    </div>
+  );
+}
+
+// резинкамен және резинкасыз бөлек: қосынды мен ең көбі
+function BandStats({ item, amounts }: { item: Item; amounts: Amounts }) {
+  const days = [...amounts].map(([d, n]) => [d, n, bandOf(item.id, d)] as const), none = days.filter((x) => !x[2]).length, unit = unitOf(item);
+  return (
+    <div className="flex flex-col gap-1 text-sm" data-bands>
+      {BANDS.map(([b]) => { const s = sum(new Map(days.filter((x) => x[2] === b).map(([d, n]) => [d, n]))); return <p key={b} className="flex justify-between gap-3"><span className="text-mute">{bandName(b)}</span><b>{s.days ? <>{show(s.total)} {unit} <span className="text-xs font-normal text-mute">({s.days} күн, ең көбі {show(s.best)})</span></> : '—'}</b></p>; })}
+      {none > 0 && <p className="text-xs text-mute">{none} күннің түрі таңдалмаған.</p>}
     </div>
   );
 }
@@ -37,6 +56,7 @@ export function AmountCard({ item, amounts }: { item: Item; amounts: Amounts }) 
         <Stat label="Осы апта" value={s('w')} good /><Stat label="Осы ай" value={s('m')} /><Stat label="Осы жыл" value={s('y')} /><Stat label="Барлығы" value={`${show(all.total)} ${unit}`} />
         <Stat label="Бір күнге орташа" value={all.days ? `${show(all.avg)} ${unit}` : '—'} /><Stat label={all.bestDay ? `Ең көбі, ${shortDate(all.bestDay)}` : 'Ең көбі'} value={all.best ? `${show(all.best)} ${unit}` : '—'} />
       </div>
+      {hasBand(item) && <BandStats item={item} amounts={amounts} />}
       {c.known && <p className="text-sm" data-change>{c.diff === 0 ? 'Өткен аптаның осы күнімен бірдей.' : <><b className={c.diff > 0 ? 'text-ok' : 'text-bad'}>{c.diff > 0 ? '▲' : '▼'} {show(Math.abs(c.diff))} {unit}</b> өткен аптаның осы күніне қарағанда {c.diff > 0 ? 'көп' : 'аз'} ({show(c.before)} → {show(c.now)}).</>}</p>}
       {all.blank > 0 && <p className="text-xs text-mute" data-blank>{all.blank} күн орындалған, бірақ саны жазылмаған. Олар бұл есепке кірмейді.</p>}
       <Tabs value={u} onChange={(k) => { setU(k); setP(periodOf(k, today)); }} items={[['w', 'Апта'], ['m', 'Ай'], ['y', 'Жыл']]} />
