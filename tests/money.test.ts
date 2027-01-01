@@ -127,3 +127,12 @@ test('қолмен қойылған капитал операциядан өзг
   const p = [{ month: '2026-10', net: 1 }, { month: '2026-11', net: 2 }, { month: '2026-12', net: 3 }, { month: '2027-01', net: 4 }];
   assert.deepEqual(withManual(p, v, '2027-01-10').map((x) => x.net), [1, 4000, 4000, 4500]); assert.equal(withManual(p, [], '2027-01-10'), p);
 });
+
+test('сома өрісіндегі калькулятор', async () => {
+  const { calcAmount, addOp, settle, restOf } = await import('../src/lib/calc');
+  for (const [s, n] of [['2490', 2490], ['2490+2550', 5040], ['1000+500×2', 2000], ['2490×2−500', 4480], ['10000÷4', 2500], ['0,1+0,2', 0.3], ['1 000+1,500', 2500], ['100-30*2/3', 80], ['2490+', 2490], ['10÷0', 0], ['5−10', 0], ['5+×3', 0], ['', 0], ['-500', 0], ['14,5', 14.5]] as [string, number][]) assert.equal(calcAmount(s), n, s);
+  assert.equal(addOp('2490', '+'), '2490+'); assert.equal(addOp('2490+', '×'), '2490×'); assert.equal(addOp('', '+'), '');
+  assert.equal(settle('10÷4'), '2,5'); assert.equal(settle('1.5'), '1.5'); assert.equal(settle('10÷0'), '10÷0'); assert.equal(settle('7+'), '7');
+  assert.equal(calcAmount(settle('10÷3')), 3.33);
+  assert.equal(restOf(4118, 3000), 1118); assert.equal(restOf(0.3, 0.1), 0.2); assert.equal(restOf(100, 100), 0); assert.equal(restOf(100, 0), 0);
+});

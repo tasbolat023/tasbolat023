@@ -41,6 +41,35 @@ await p.clock.setFixedTime(new Date('2026-12-30T08:05:00Z'));
 await p.click('button:has-text("Жазба қосу")'); await p.fill('[aria-label="Сома"]', '1 200'); await p.click('[data-txform] button:text-is("Тамақ")');
 await p.selectOption('[aria-label="Шот"]', 'account:Bank'); await p.click('[data-txform] button:text-is("Сақтау")');
 assert.match(await p.locator('[data-account="Bank"]').innerText(), /3 800 ₸/);
+// калькулятор: амалды басқанда өріс ашық қалады, ✓ немесе өрістен шығу есептейді (сақталмайды)
+{
+  const val = () => p.inputValue('[aria-label="Сома"]'), focused = () => p.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  await p.click('button:has-text("Жазба қосу")'); await p.click('[aria-label="Сома"]'); await p.keyboard.type('2490'); await p.tap('[aria-label="Қосу"]');
+  assert.equal(await focused(), 'Сома'); await p.keyboard.type('2550'); assert.equal(await val(), '2490+2550'); await p.waitForFunction(() => /5\s040/.test(document.querySelector('[aria-label="Есептеу"]').innerText)); assert.match(await p.locator('[aria-label="Есептеу"]').innerText(), /5\s040/);
+  await p.screenshot({ path: SHOTS + '/calc.png' });
+  await p.tap('[aria-label="Есептеу"]'); assert.equal(await val(), '5040');
+  await p.tap('[aria-label="Бөлу"]'); await p.keyboard.type('2'); await p.evaluate(() => document.activeElement.blur()); assert.equal(await val(), '2520');
+  await p.click('[data-txform] button:text-is("Бас тарту")');
+}
+// екі санат бірге: сома бөлінеді, екі жазба шығады, жалпы сома өзгермейді (бөлек терезеде)
+{
+  const c = await browser.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, serviceWorkers: 'block', colorScheme: 'dark' }), q = await c.newPage(); q.on('pageerror', (e) => errs.push(e.message));
+  await q.clock.setFixedTime(new Date('2026-12-30T08:00:00Z')); await q.goto(URL_ + '#/money');
+  const open = () => q.click('button:has-text("Жазба қосу")'), save = () => q.click('[data-txform] button:text-is("Сақтау")'), chip = (n) => q.click(`[data-txform] button:text-is("${n}")`);
+  for (const n of ['Сигареты', 'Сладкая вода', 'Такси']) { await open(); await q.fill('[aria-label="Сома"]', '10'); await q.fill('[aria-label="Санат"]', n); await save(); }
+  await open(); await q.fill('[aria-label="Сома"]', '4118'); await chip('Сигареты'); await chip('Такси'); await chip('Сладкая вода');
+  assert.equal(await q.locator('[data-txform] [aria-pressed="true"].chip').count(), 2);
+  await save(); assert.match(await q.locator('[role="alert"]').innerText(), /Әр санатқа/);
+  await q.fill('[aria-label="Сигареты: сомасы"]', '3000'); assert.equal(await q.inputValue('[aria-label="Сладкая вода: сомасы"]'), '1118');
+  await q.screenshot({ path: SHOTS + '/split.png' }); await save();
+  await q.click('button:text-is("Операциялар")'); await q.waitForSelector('[data-tx]'); assert.equal(await q.locator('[data-tx]').count(), 5);
+  const text = await q.locator('main').innerText(); assert.match(text, /3 000 ₸/); assert.match(text, /1 118 ₸/); assert.match(text, /шығыс 4 148 ₸/);
+  // бар жазбаны бөлу: ескісі азаяды, жаңасы қосылады; қайта басса таңдау алынады
+  await q.locator('[data-tx]', { hasText: '3 000' }).click(); await chip('Такси'); await chip('Такси'); assert.equal(await q.locator('[data-split]').count(), 0);
+  await chip('Такси'); await q.fill('[aria-label="Такси: сомасы"]', '500'); await save();
+  assert.equal(await q.locator('[data-tx]').count(), 6); assert.match(await q.locator('main').innerText(), /шығыс 4 148 ₸/);
+  await c.close();
+}
 await p.click('button:text-is("Операциялар")'); await p.waitForSelector('[data-tx]'); assert.equal(await p.locator('[data-tx]').count(), 5);
 await p.selectOption('[aria-label="Санат сүзгісі"]', 'Тамақ'); assert.equal(await p.locator('[data-tx]').count(), 3);
 await p.click('main button:text-is("Тағы")'); await p.click('button:text-is("Санаттар")'); await p.click('[data-cat="Тамақ"]'); await p.fill('[aria-label="Санат атауы"]', 'Ас'); await p.click('[data-cateditor] button:text-is("Сақтау")'); await p.waitForSelector('[data-cat="Ас"]'); await p.click('button:text-is("Операциялар")'); await p.waitForSelector('[data-tx]'); await p.selectOption('[aria-label="Санат сүзгісі"]', 'Ас'); assert.equal(await p.locator('[data-tx]').count(), 3);
