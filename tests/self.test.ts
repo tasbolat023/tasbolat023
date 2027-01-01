@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CATS, DIAG, MEDS, PLAN, WEEKS } from '../src/self/content';
-import { active, addLines, advance, analyse, claudeText, dayText, lifeSelf, nextDay, numbers, personal, rowsOf, similar, runOn, scenes, seconds, spentMin, suggest, tasksOf, weekSpan, type Data } from '../src/self/model';
+import { CATS, DIAG, KEY, MEDS, PLAN, WEEKS } from '../src/self/content';
+import { active, actsOf, isLite, mainOf, addLines, advance, analyse, claudeText, dayText, lifeSelf, nextDay, numbers, personal, rowsOf, similar, runOn, scenes, seconds, spentMin, suggest, tasksOf, weekSpan, type Data } from '../src/self/model';
 import { normalize } from '../src/lib/types';
 const run = (id: string, start: string, end = '', x = {}) => ({ id, start, end, fields: {}, me: {}, links: {}, ...x });
 const day = (n: number, fields = {}, doneAt = '') => ({ run: 'r', n, date: '2027-01-0' + Math.min(9, n), doneAt, fields });
@@ -31,6 +31,17 @@ test('талдаушы: тек жазбадан, аз деректен қоры�
   assert.equal(scenes([log('1', '2027-01-08', '21:00', { fields: { auto: 'a бір' } }), log('2', '2027-01-08', '21:00', { fields: { auto: 'мүлде басқа іс' } })] as any).length, 0);
 });
 test('ұқсас әрекет түбірінен танылады', () => { assert.ok(similar('телефонға үңілу', 'Телефонға үңілдім')); assert.ok(!similar('телефонға үңілу', 'телефонды қойдым')); assert.ok(!similar('ұйқыға кеш жату', 'жұмысқа кеш бару')); assert.ok(!similar('', 'x')); });
+test('жеңіл күн: бір сұрақ, аяқталған күн өзгермейді', () => {
+  for (const p of PLAN) assert.ok(KEY[p.n] ? p.qs.some(([k]) => k === KEY[p.n]) : p.blocks?.some((b) => ['patterns', 'swap', 'rows'].includes(b.kind)), String(p.n));
+  const d = base({ run: run('r', '2027-01-01', '', { fields: { lite: '1' } }) as any, days: new Map([[1, day(1, { e: 'x' }, '2027-01-01T20:00:00Z')], [2, day(2, { a: 'x' })], [3, day(3, { lite: '0' })]]) });
+  assert.deepEqual([1, 2, 3, 4].map((n) => isLite(n, d)), [false, true, false, true]); assert.deepEqual(tasksOf(2, d).map((t) => t.done), [true, false, false]); assert.equal(tasksOf(1, d).length, 4);
+});
+test('басты үлгі мен дайын әрекеттер', () => {
+  const pat = (id: string, title: string, action = '') => ({ id, run: 'r', title, order: 1, problemId: '', fields: { action } }) as any, L = (id: string, date: string, auto: string, took = 'old') => log(id, date, '10:00', { took, fields: { auto } }) as any;
+  const logs = [L('1', '2027-01-02', 'телефонға үңілдім'), L('2', '2027-01-06', 'Телефонға үңілу'), L('3', '2027-01-07', 'телефонға үңілдім', 'new'), L('4', '2027-01-07', 'айқайладым'), L('5', '2027-01-08', 'айқайладым')], patterns = [pat('a', 'Кейінге қалдыру'), pat('b', 'Телефон', 'телефонға үңілу')];
+  assert.deepEqual(actsOf(logs, patterns), ['Телефон', 'айқайладым', 'Кейінге қалдыру']); assert.equal(actsOf(logs, patterns, 'a')[0], 'Кейінге қалдыру'); assert.deepEqual(actsOf([], []), []); assert.deepEqual(actsOf([L('9', '2027-01-08', 'x')], [], '', '9'), []);
+  const d = base({ logs, patterns, run: run('r', '2027-01-01', '', { fields: { main: 'b', main_at: '2027-01-05' } }) as any }), m = mainOf(d)!; assert.deepEqual([m.day, m.count, m.fresh], [6, 2, 1]); assert.equal(mainOf(base()), undefined);
+});
 test('жаңа тұлға: өткен жауаптан қайталамай алынады', () => {
   const d = { days: new Map([[10, day(10, { 'drop.0.q': 'Жалқаулық', 'drop.0.new': 'Тәртіп' })], [15, day(15, { c: '1. Тәртіп\n- Сабыр' })]]), patterns: [] } as any; assert.deepEqual(suggest('qualities', d), ['Тәртіп', 'Сабыр']); assert.deepEqual(suggest('stop', d), ['Жалқаулық']); assert.equal(addLines('тәртіп', ['Тәртіп', 'Сабыр']), 'тәртіп\nСабыр');
 });

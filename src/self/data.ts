@@ -17,6 +17,8 @@ export function useData(run: Prog, today: string): Data { const v = store.useVer
 export const saveProg = (run: string, part: 'fields' | 'me' | 'links', k: string, v: string) => store.patch('nprog', run, { [part]: { ...(store.get<'nprog'>(run) as NProg)[part], [k]: v } });
 // күннің жазбасы жазған сәтте сақталады
 export const saveDay = (run: string, n: number, today: string, f: Record<string, string>, part: Partial<NDay> = {}) => { const id = dayId(run, n), old = store.get<'nday'>(id) ?? DEFAULTS.nday; store.put('nday', id, { ...old, run, n, date: old.date || today, ...part, fields: { ...old.fields, ...f } }); };
+export const setLite = (run: string, n: number, on: boolean) => { saveProg(run, 'fields', 'lite', on ? '1' : ''); const r = store.get<'nday'>(dayId(run, n)); if (r) saveDay(run, n, r.date, { lite: on ? '1' : '0' }); };
+export const setMain = (run: string, id: string, date: string) => { const p = store.get<'nprog'>(run)!; store.patch('nprog', run, { fields: { ...p.fields, main: id, main_at: date } }); };
 export const addLog = (run: string, part: Partial<NLog> = {}) => { const t = nowKZ(), id = store.newId('nlog'); store.put('nlog', id, { ...DEFAULTS.nlog, run, date: t.slice(0, 10), time: t.slice(11, 16), ...part }); return id; };
 export const saveCheck = (run: string, date: string, part: Partial<NCheck>) => { const id = 'ncheck:' + date; store.put('ncheck', id, { ...DEFAULTS.ncheck, ...store.get<'ncheck'>(id), run, date, ...part }); };
 

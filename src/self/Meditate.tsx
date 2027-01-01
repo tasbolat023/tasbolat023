@@ -4,8 +4,8 @@ import { Pause, Play, Plus, Volume2, VolumeX } from 'lucide-react';
 import * as store from '../lib/store';
 import { shortDate } from '../lib/dates';
 import { Card, DeleteButton, Empty, Field, useToday } from '../components/ui';
-import { CATS, MEDS, type Med } from './content';
-import { advance, personal, seconds, spentMin, type Data, type Run } from './model';
+import { CATS, LITE_MIN, MEDS, type Med } from './content';
+import { advance, isLite, personal, seconds, spentMin, type Data, type Run } from './model';
 import { loadMed, markHabit, nowKZ, saveSess } from './data';
 
 type Go = (p: string) => void;
@@ -39,7 +39,7 @@ function MedForm({ id, onClose }: { id?: string; onClose: () => void }) {
 export function MedPage({ id, n, d, go }: { id: string; n: number; d: Data; go: Go }) { const m = loadMed(id); return m ? <Player m={m} n={n} d={d} go={go} /> : <Card title="Медитация табылмады"><button className="btn self-start" onClick={() => go('kaizen/self/med')}>Медитациялар</button></Card>; }
 
 function Player({ m, n, d, go }: { m: Med; n: number; d: Data; go: Go }) {
-  const today = useToday(), [min, setMin] = useState(m.min), [sound, setSound] = useState(true), [voice, setVoice] = useState(false), [run, setRun] = useState<Run | null>(null), [pause, setPause] = useState(0), [now, setNow] = useState(() => Date.now()), [end, setEnd] = useState<{ id: string; min: number; habit: string } | null>(null), [parts] = useState(() => personal(m.parts, d));
+  const today = useToday(), [min, setMin] = useState(n && isLite(n, d) ? LITE_MIN : m.min), [sound, setSound] = useState(true), [voice, setVoice] = useState(false), [run, setRun] = useState<Run | null>(null), [pause, setPause] = useState(0), [now, setNow] = useState(() => Date.now()), [end, setEnd] = useState<{ id: string; min: number; habit: string } | null>(null), [parts] = useState(() => personal(m.parts, d));
   const audio = useRef<AudioContext | null>(null), lock = useRef<any>(null), sec = seconds(parts, min), back = () => go(n ? `kaizen/self/d${n}` : 'kaizen/self/med');
   const kk = typeof speechSynthesis === 'undefined' ? undefined : speechSynthesis.getVoices().find((v) => /^kk/i.test(v.lang));
   const chime = (hz = 528) => { const a = audio.current; if (!a || !sound) return; try { void a.resume(); const o = a.createOscillator(), g = a.createGain(); o.frequency.value = hz; g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(0.2, a.currentTime + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 1.8); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 1.9); } catch { /* дыбыссыз да жұмыс істейді */ } };

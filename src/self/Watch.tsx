@@ -5,13 +5,17 @@ import { addMonths, daysInMonth, iso, isDate, longDate, MONTHS, parse, weekday, 
 import { Card, DeleteButton, Empty, Field, Stepper, useToday } from '../components/ui';
 import { addProblem } from '../kaizen/parts';
 import { EMOTIONS } from './content';
-import { LOGF, has, scenes, type Data, type Log } from './model';
+import { LOGF, actsOf, fits, has, mainOf, scenes, type Data, type Log, type Pat } from './model';
 import { addLog } from './data';
 
 export const toKaizen = (title: string, date: string, part: { what?: string; why?: string; effect?: string; solution?: string }) => { const id = addProblem(title, date); store.patch('problem', id, part); return id; };
 
+// бұрынғы әрекетті қайта жазбай, бір басып таңдау: сөзі бірдей болса, санау да дәл шығады
+const Acts = ({ list, on, pick }: { list: string[]; on?: string; pick: (t: string) => void }) => <div className="flex flex-wrap gap-1.5" data-acts role="group" aria-label="Бұрынғы әрекеттер">{list.map((t) => <button key={t} type="button" aria-pressed={on === t} className={`btn !h-auto !min-h-[40px] whitespace-normal !px-3 py-1.5 text-left text-sm ${on === t ? 'primary' : ''}`} onClick={() => pick(on === t ? '' : t)}>{t}</button>)}</div>;
+
 export function LogForm({ id, onDone }: { id: string; onDone: () => void }) {
-  const r = store.useRec<'nlog'>(id); if (!r) return null;
+  const r = store.useRec<'nlog'>(id), logs = store.useList('nlog'), pats = store.useList('npattern'); if (!r) return null;
+  const acts = actsOf(logs.filter((l) => l.run === r.run) as Log[], (pats as Pat[]).filter((p) => p.run === r.run), store.get<'nprog'>(r.run)?.fields.main, id);
   const set = (p: Partial<Log>) => store.patch('nlog', id, p), f = (k: string, v: string) => set({ fields: { ...store.get<'nlog'>(id)!.fields, [k]: v } }), own = r.emotion && !EMOTIONS.includes(r.emotion);
   const text = (k: string) => { const l = LOGF.find((x) => x[0] === k)![1]; return <Field key={k} id={'nl-' + k} label={l} rows={1} value={r.fields[k] ?? ''} onChange={(v) => f(k, v)} />; };
   return <div className="flex flex-col gap-3 rounded-xl bg-soft p-3" data-log-form>
@@ -19,7 +23,7 @@ export function LogForm({ id, onDone }: { id: string; onDone: () => void }) {
     {text('situation')}{text('thought')}
     <div className="flex flex-col gap-1.5"><span className="text-sm text-mute">Эмоция</span><div className="flex flex-wrap gap-1.5">{EMOTIONS.map((e) => <button key={e} type="button" aria-pressed={r.emotion === e} className={`btn !min-h-[36px] !px-3 text-sm ${r.emotion === e ? 'primary' : ''}`} onClick={() => set({ emotion: r.emotion === e ? '' : e })}>{e}</button>)}</div><input className="input" aria-label="Басқа эмоция" placeholder="Басқасын жазу" value={own ? r.emotion : ''} onChange={(e) => set({ emotion: e.target.value })} /></div>
     <div className="flex flex-col gap-1.5"><span className="text-sm text-mute">Күші: {r.power ? `${r.power}/10` : 'белгіленбеген'}</span><div className="grid grid-cols-10 gap-1" role="group" aria-label="Эмоцияның күші">{Array.from({ length: 10 }, (_, i) => <button key={i} type="button" aria-label={`Күші ${i + 1}`} aria-pressed={r.power === i + 1} className={`min-h-[40px] rounded-lg text-sm font-semibold ${i < r.power ? 'bg-accent text-white' : 'bg-card'}`} onClick={() => set({ power: r.power === i + 1 ? 0 : i + 1 })}>{i + 1}</button>)}</div></div>
-    {text('body')}{text('auto')}{text('fresh')}
+    {text('body')}{text('auto')}{acts.length > 0 && (!has(r.fields.auto) || acts.includes(r.fields.auto)) && <Acts list={acts} on={r.fields.auto} pick={(t) => f('auto', t)} />}{text('fresh')}
     <div className="flex flex-col gap-1.5"><span className="text-sm text-mute">Ақыры қалай жасадым?</span><div className="grid grid-cols-2 gap-2">{([['old', 'Ескіше'], ['new', 'Жаңаша']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={r.took === k} className={`btn justify-center ${r.took === k ? 'primary' : ''}`} onClick={() => set({ took: r.took === k ? '' : k })}>{l}</button>)}</div></div>
     {text('result')}
     <p className="text-xs text-mute">Бәрін толтыру міндет емес. Жазғаныңыз өзі сақталады.</p>
@@ -30,11 +34,13 @@ export function LogForm({ id, onDone }: { id: string; onDone: () => void }) {
 // бір басу: «байқадым». Дайын баламасы бірден шығады
 export function ShiftButton({ d }: { d: Data }) {
   const today = useToday(), [id, setId] = useState(''), [full, setFull] = useState(false), r = store.useRec<'nlog'>(id), n = d.logs.filter((l) => l.date === today).length;
-  const plans = [...new Set(d.patterns.filter((p) => has(p.fields.replace)).map((p) => p.fields.replace.trim()))].slice(0, 3);
+  const main = mainOf(d)?.p.id, hit = (p: Pat) => (fits(p, r?.fields.auto) ? 2 : p.id === main ? 1 : 0), acts = actsOf(d.logs, d.patterns, main, id);
+  const plans = [...new Set([...d.patterns].sort((a, b) => hit(b) - hit(a)).filter((p) => has(p.fields.replace)).map((p) => p.fields.replace.trim()))].slice(0, 3);
   if (r && full) return <LogForm id={id} onDone={() => { setFull(false); setId(''); }} />;
   return <div className="flex flex-col gap-2" data-shift>
     <div className="flex flex-wrap items-center gap-3"><button className="btn primary" onClick={() => setId(addLog(d.run.id))}>Меняю!</button><span className="text-sm text-mute">{n ? `Бүгін ${n} жазба` : 'Ескі ой келсе, басыңыз'}</span></div>
     {r && <div className="flex flex-col gap-2 rounded-xl bg-soft p-3" role="status"><b className="text-sm">Байқадыңыз. Бір терең дем алыңыз.</b>
+      {acts.length > 0 && <><span className="text-sm text-mute">Не шықты?</span><Acts list={acts} on={r.fields.auto} pick={(t) => store.patch('nlog', id, { fields: { ...r.fields, auto: t } })} /></>}
       {plans.length ? <><span className="text-sm text-mute">Дайын баламаңыз:</span>{plans.map((p) => <button key={p} className="btn !h-auto whitespace-normal py-2 text-left" onClick={() => { store.patch('nlog', id, { took: 'new', fields: { ...r.fields, fresh: p } }); setId(''); }}>{p}</button>)}</> : <p className="text-sm">Қазір жаңа мен не істер еді? Соны істеңіз.</p>}
       <div className="grid grid-cols-2 gap-2"><button className="btn justify-center" onClick={() => { store.patch('nlog', id, { took: 'new' }); setId(''); }}>Жаңаша жасадым</button><button className="btn justify-center" onClick={() => { store.patch('nlog', id, { took: 'old' }); setId(''); }}>Ескіше кетті</button></div>
       <div className="flex flex-wrap gap-2"><button className="btn" onClick={() => setFull(true)}>Толық жазу</button><button className="btn" onClick={() => { store.remove(id); setId(''); }}>Қате басылды</button></div></div>}

@@ -4,30 +4,47 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight, Play, Plus } from 'lucide
 import * as store from '../lib/store';
 import { DEFAULTS } from '../lib/types';
 import { Card, DeleteButton, Empty, Field, useToday } from '../components/ui';
-import { PATTERN, PLAN, PROFILE, WEEKS, type Block } from './content';
-import { addLines, dayText, has, isDone, lines, numbers, rowCount, scenes, started, suggest, tasksOf, weekOf, weekSpan, medOf, type Data, type Pat } from './model';
-import { saveDay, saveProg } from './data';
+import { KEY, LITE_MIN, PATTERN, PLAN, PROFILE, WEEKS, type Block } from './content';
+import { addLines, dayText, has, isDone, isLite, lines, mainOf, numbers, rowCount, scenes, started, suggest, tasksOf, weekOf, weekSpan, medOf, type Data, type Pat } from './model';
+import { saveDay, saveProg, setLite, setMain } from './data';
 import { LogRow, ShiftButton, toKaizen } from './Watch';
 
 type Go = (p: string) => void;
 const Chip = ({ on, children, onClick }: { on?: boolean; children: React.ReactNode; onClick: () => void }) => <button type="button" aria-pressed={on} className={`btn !h-auto whitespace-normal py-2 text-left text-sm ${on ? 'primary' : ''}`} onClick={onClick}>{children}</button>;
 
+export const Mode = ({ d, n }: { d: Data; n: number }) => { const on = isLite(n, d); return <div className="grid grid-cols-2 gap-1 rounded-xl bg-soft p-1" role="group" aria-label="Күннің көлемі" data-mode={on ? 'lite' : 'full'}>{([[true, 'Жеңіл күн', '1 сұрақ, 5 мин'], [false, 'Толық күн', '20–30 мин']] as const).map(([v, t, s]) => <button key={t} type="button" aria-pressed={on === v} className={`min-h-[48px] rounded-lg px-2 py-1 text-sm ${on === v ? 'bg-card font-semibold text-accent shadow-sm' : 'text-mute'}`} onClick={() => setLite(d.run.id, n, v)}>{t}<span className="block text-xs font-normal text-mute">{s}</span></button>)}</div>; };
+
+// ── аптаның басты үлгісі: бір аптада бір ғана үлгі ──
+export function MainPattern({ d }: { d: Data }) {
+  const [pick, setPick] = useState(false), m = mainOf(d), list = d.patterns.filter((p) => has(p.title)); if (!list.length) return null;
+  const choose = (id: string) => { setMain(d.run.id, id, d.today); setPick(false); };
+  return <Card title="Аптаның басты үлгісі" action={m && !pick && list.length > 1 && <button className="text-sm font-semibold text-accent" onClick={() => setPick(true)}>Ауыстыру</button>}><div className="flex flex-col gap-3" data-main={m?.p.title ?? ''}>
+    {!m || pick ? <><p className="text-sm text-mute">Бір аптада біреуін ғана өзгертіңіз. Қалғаны тізімде күте тұрады.</p><div className="flex flex-wrap gap-1.5">{list.map((p) => <Chip key={p.id} on={p.id === m?.p.id} onClick={() => choose(p.id)}>{p.title}</Chip>)}</div>{pick && <button className="self-start text-sm font-semibold text-accent" onClick={() => setPick(false)}>Бас тарту</button>}</>
+      : <><b className="text-lg [overflow-wrap:anywhere]">{m.p.title}</b><Field key={m.p.id} id="main-replace" label="Орнына не істеймін?" rows={1} value={m.p.fields.replace ?? ''} onChange={(v) => setPat(m.p.id, 'replace', v)} />
+        <p className="text-sm text-mute" data-main-count>{Math.min(m.day, 7)}/7 күн · {m.count ? `${m.count} рет шықты, соның ${m.fresh} рет жаңаша` : 'әлі тіркелген жоқ'}</p>
+        {m.day > 7 && <div className="flex flex-col gap-2 rounded-xl bg-soft p-3"><p className="text-sm font-semibold">Бір апта өтті.</p><div className="flex flex-wrap gap-2"><button className="btn" onClick={() => choose(m.p.id)}>Тағы бір апта</button>{list.length > 1 && <button className="btn" onClick={() => setPick(true)}>Келесі үлгіге өту</button>}</div></div>}</>}
+  </div></Card>;
+}
+
 export function DayPage({ n, d, go }: { n: number; d: Data; go: Go }) {
-  const today = useToday(), p = PLAN[n - 1], w = WEEKS[weekOf(n) - 1], rec = d.days.get(n), f = rec?.fields ?? {}, tasks = tasksOf(n, d), done = isDone(rec), med = medOf(p.med)!;
+  const today = useToday(), p = PLAN[n - 1], w = WEEKS[weekOf(n) - 1], rec = d.days.get(n), f = rec?.fields ?? {}, tasks = tasksOf(n, d), done = isDone(rec), med = medOf(p.med)!, lite = isLite(n, d), key = p.qs.find(([k]) => k === KEY[n]), blocks = p.blocks ?? [];
+  // жеңіл күнде сұрағы жоқ күннің бір ғана кестесі қалады
+  const table = lite && !key ? blocks.find((b) => b.kind === 'patterns' || (b.kind === 'swap' && d.patterns.length > 0) || b.kind === 'rows') : undefined;
   const set = (k: string, v: string) => saveDay(d.run.id, n, today, { [k]: v }), sess = d.sess.filter((s) => s.n === n);
   const check = (k: string, label: string) => <label className="row items-center"><input type="checkbox" className="h-5 w-5 shrink-0" checked={f[k] === '1'} onChange={(e) => set(k, e.target.checked ? '1' : '')} /><span>{label}</span></label>;
   return <div className="flex flex-col gap-3" data-nday={n}>
     <section className={`card !border-l-4 ${w.soft}`}><div className="flex items-center justify-between gap-3"><button className={`text-sm font-semibold ${w.ink}`} onClick={() => go('kaizen/self/w' + w.n)}>{w.n}-апта · {w.name}</button><span className="text-sm text-mute">{n}-күн / 28</span></div>
-      <h2 className="text-xl font-bold [overflow-wrap:anywhere]">{p.title}</h2><p className="font-semibold">{p.aim}</p><p className="leading-relaxed">{p.text}</p><p className="text-sm text-mute">Нәтижесі: {p.result}</p>
-      <div className="flex flex-wrap gap-1.5" data-tasks>{tasks.map((t) => <span key={t.key} data-task={t.key} data-on={t.done} className={`chip ${t.done ? '!bg-ok-soft !text-ok' : ''}`}>{t.done ? '✓ ' : ''}{t.label}{t.part && !t.done ? ` ${t.part}` : ''}</span>)}</div></section>
+      <h2 className="text-xl font-bold [overflow-wrap:anywhere]">{p.title}</h2><p className="font-semibold">{p.aim}</p>{!lite && <><p className="leading-relaxed">{p.text}</p><p className="text-sm text-mute">Нәтижесі: {p.result}</p></>}
+      <div className="flex flex-wrap gap-1.5" data-tasks>{tasks.map((t) => <span key={t.key} data-task={t.key} data-on={t.done} className={`chip ${t.done ? '!bg-ok-soft !text-ok' : ''}`}>{t.done ? '✓ ' : ''}{t.label}{t.part && !t.done ? ` ${t.part}` : ''}</span>)}</div><Mode d={d} n={n} /></section>
+    {lite ? key ? <Card title="Бір сұрақ"><Field key={key[0]} id={`q-${n}-${key[0]}`} label={key[1]} value={f[key[0]] ?? ''} onChange={(v) => set(key[0], v)} /><p className="text-xs text-mute">Жазғаныңыз өзі сақталады.</p></Card> : table && <BlockView b={table.kind === 'rows' ? { ...table, min: 1 } : table} n={n} d={d} f={f} set={set} go={go} /> : <>
     {(p.blocks ?? []).filter((b) => b.kind === 'recall' || b.kind === 'report').map((b, i) => <BlockView key={'r' + i} b={b} n={n} d={d} f={f} set={set} go={go} />)}
     {p.qs.length > 0 && <Card title="Сұрақтар">{p.qs.map(([k, q], i) => <Field key={k} id={`q-${n}-${k}`} label={`${i + 1}. ${q}`} value={f[k] ?? ''} onChange={(v) => set(k, v)} />)}<p className="text-xs text-mute">Жазғаныңыз өзі сақталады.</p></Card>}
     {(p.blocks ?? []).filter((b) => b.kind !== 'recall' && b.kind !== 'report').map((b, i) => <BlockView key={i} b={b} n={n} d={d} f={f} set={set} go={go} />)}
-    <Card title="Практика"><p className="leading-relaxed">{p.practice}</p>{check('done_practice', 'Орындадым')}<Field id={`note-${n}`} label="Не байқадым? (міндетті емес)" value={f.note_practice ?? ''} onChange={(v) => set('note_practice', v)} /></Card>
-    <Card title="Медитация"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><b>{med.title}</b><p className="text-sm text-mute">{med.aim}</p>{sess.length > 0 && <p className="text-sm font-semibold text-ok">Жасалды: {sess.reduce((a, s) => a + s.minutes, 0)} мин</p>}</div><button className="btn primary shrink-0" onClick={() => go(`kaizen/self/m~${med.id}~${n}`)}><Play size={16} />{med.min} мин</button></div></Card>
+    <Card title="Практика"><p className="leading-relaxed">{p.practice}</p>{check('done_practice', 'Орындадым')}<Field id={`note-${n}`} label="Не байқадым? (міндетті емес)" value={f.note_practice ?? ''} onChange={(v) => set('note_practice', v)} /></Card></>}
+    <Card title="Медитация"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><b>{med.title}</b><p className="text-sm text-mute">{med.aim}</p>{sess.length > 0 && <p className="text-sm font-semibold text-ok">Жасалды: {sess.reduce((a, s) => a + s.minutes, 0)} мин</p>}</div><button className="btn primary shrink-0" onClick={() => go(`kaizen/self/m~${med.id}~${n}`)}><Play size={16} />{lite ? LITE_MIN : med.min} мин</button></div></Card>
     <Card title="Бүгінгі бір нақты әрекет"><p className="text-sm text-mute">Ойлау жеткіліксіз, бір іс керек. Дайын нұсқасын алыңыз не өзіңіз жазыңыз.</p>{!has(f.act) && <Chip onClick={() => saveDay(d.run.id, n, today, { act: p.act }, { date: today })}>{p.act}</Chip>}<Field id={`act-${n}`} label="Менің әрекетім" value={f.act ?? ''} onChange={(v) => saveDay(d.run.id, n, today, { act: v }, { date: today })} />{has(f.act) && check('done_act', 'Жасадым')}</Card>
     <div className="flex flex-col gap-2">{done ? <div className="row justify-between"><span className="font-semibold text-ok" data-finished>✓ {n}-күн аяқталды</span><button className="text-sm font-semibold text-accent" onClick={() => saveDay(d.run.id, n, today, {}, { doneAt: '' })}>Қайта ашу</button></div>
-      : <><button className="btn primary justify-center" disabled={!started(n, d)} onClick={() => { saveDay(d.run.id, n, today, {}, { doneAt: new Date().toISOString() }); scrollTo(0, 0); go(n === 28 ? 'kaizen/self/insight' : n % 7 === 0 ? 'kaizen/self/w' + (w.n + 1) : 'kaizen/self'); }}><Check size={16} />{n}-күнді аяқтау</button>{!started(n, d) && <p className="text-center text-sm text-mute">Кемінде бір нәрсе толтырсаңыз, аяқтауға болады.</p>}</>}</div>
+      : <><button className="btn primary justify-center" disabled={!started(n, d)} onClick={() => { saveDay(d.run.id, n, today, { lite: lite ? '1' : '0' }, { doneAt: new Date().toISOString() }); scrollTo(0, 0); go(n === 28 ? 'kaizen/self/insight' : n % 7 === 0 ? 'kaizen/self/w' + (w.n + 1) : 'kaizen/self'); }}><Check size={16} />{n}-күнді аяқтау</button>{!started(n, d) && <p className="text-center text-sm text-mute">Кемінде бір нәрсе толтырсаңыз, аяқтауға болады.</p>}</>}</div>
     <div className="flex justify-between"><button className="btn" disabled={n === 1} onClick={() => go('kaizen/self/d' + (n - 1))}><ChevronLeft size={16} />Алдыңғы күн</button><button className="btn" disabled={n === 28} onClick={() => go('kaizen/self/d' + (n + 1))}>Келесі күн<ChevronRight size={16} /></button></div>
   </div>;
 }

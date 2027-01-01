@@ -2,7 +2,7 @@
 import { addDays, diffDays, shortDate } from '../lib/dates';
 import type { Meal, NCheck, NDay, NLog, NPattern, NProg, NSess } from '../lib/types';
 import { EMOTION } from '../food/model';
-import { DIAG, MEDS, PATTERN, PLAN, PROFILE, type Block, type Med } from './content';
+import { DIAG, KEY, MEDS, PATTERN, PLAN, PROFILE, type Block, type Med } from './content';
 
 type Id<T> = T & { id: string };
 export type Prog = Id<NProg>; export type Pat = Id<NPattern>; export type Log = Id<NLog>; export type Sess = Id<NSess>;
@@ -18,18 +18,22 @@ export const has = (t?: string) => !!t?.trim();
 export const rowCount = (b: Extract<Block, { kind: 'rows' }>, f: Record<string, string>) => Math.min(b.max, Math.max(b.min, ...Object.keys(f).filter((k) => k.startsWith(b.id + '.') && has(f[k])).map((k) => Number(k.split('.')[1]) + 1)));
 export const rowsOf = (id: string, f: Record<string, string> = {}) => { const m = new Map<number, Record<string, string>>(); for (const [k, v] of Object.entries(f)) { const [a, i, c] = k.split('.'); if (a === id && c && has(v)) m.set(+i, { ...m.get(+i), [c]: v.trim() }); } return [...m].sort((a, b) => a[0] - b[0]).map((x) => x[1]); };
 export interface Task { key: 'answers' | 'practice' | 'med' | 'act'; label: string; done: boolean; part?: string }
-export function tasksOf(n: number, d: Pick<Data, 'days' | 'patterns' | 'sess'>): Task[] {
+type Part = Pick<Data, 'days' | 'patterns' | 'sess'> & { run?: NProg };
+// күннің өз белгісі бірінші; белгісіз аяқталған күн толық болып қалады; қалғаны жалпы таңдауға қарайды
+export const isLite = (n: number, d: Pick<Part, 'days' | 'run'>) => { const x = d.days.get(n); return x?.fields.lite ? x.fields.lite === '1' : !x?.doneAt && d.run?.fields.lite === '1'; };
+export function tasksOf(n: number, d: Part): Task[] {
   const p = PLAN[n - 1], f = d.days.get(n)?.fields ?? {}, filled = p.qs.filter(([k]) => has(f[k])).length;
   const extra = (p.blocks ?? []).some((b) => (b.kind === 'rows' && rowsOf(b.id, f).length > 0) || (b.kind === 'patterns' && d.patterns.length > 0) || (b.kind === 'swap' && d.patterns.some((x) => has(x.fields.replace))));
+  const med: Task = { key: 'med', label: 'Медитация', done: d.sess.some((s) => s.n === n) }, act: Task = { key: 'act', label: 'Бір нақты әрекет', done: f.done_act === '1' };
+  if (isLite(n, d)) return [{ key: 'answers', label: KEY[n] ? 'Бір сұрақ' : 'Кестеден бір жол', done: KEY[n] ? has(f[KEY[n]]) : extra }, med, act];
   return [
     { key: 'answers', label: p.qs.length ? 'Сұрақтарға жауап' : 'Кестені толтыру', done: p.qs.length ? filled === p.qs.length : extra, part: p.qs.length ? `${filled}/${p.qs.length}` : undefined },
     { key: 'practice', label: 'Практика', done: f.done_practice === '1' },
-    { key: 'med', label: 'Медитация', done: d.sess.some((s) => s.n === n) },
-    { key: 'act', label: 'Бір нақты әрекет', done: f.done_act === '1' },
+    med, act,
   ];
 }
 export const isDone = (d?: NDay) => !!d?.doneAt;
-export const started = (n: number, d: Pick<Data, 'days' | 'patterns' | 'sess'>) => tasksOf(n, d).some((t) => t.done) || Object.entries(d.days.get(n)?.fields ?? {}).some(([k, v]) => k !== 'act' && has(v));
+export const started = (n: number, d: Part) => tasksOf(n, d).some((t) => t.done) || Object.entries(d.days.get(n)?.fields ?? {}).some(([k, v]) => k !== 'act' && k !== 'lite' && has(v));
 export const nextDay = (days: Map<number, NDay>) => PLAN.find((p) => !isDone(days.get(p.n)))?.n ?? 29;
 export const weekOf = (n: number) => Math.min(4, Math.ceil(n / 7));
 export const doneIn = (days: Map<number, NDay>, w: number) => PLAN.filter((p) => weekOf(p.n) === w && isDone(days.get(p.n))).length;
@@ -63,6 +67,20 @@ export function numbers(d: Data, from = '', to = '9999') {
   const all = PLAN.flatMap((p) => tasksOf(p.n, d));
   return { days: PLAN.filter((p) => isDone(d.days.get(p.n))).length, tasks: all.filter((t) => t.done).length, tasksAll: all.length, meds: sess.length, minutes: sess.reduce((a, s) => a + s.minutes, 0), logs: logs.length, old: logs.filter((l) => l.took === 'old').length, fresh: logs.filter((l) => l.took === 'new').length,
     emo, slots: SLOTS.map((_, i) => logs.filter((l) => slotOf(l.time) === i).length), yes: checks.filter((c) => c.was === 'yes').length, checks: checks.length, patterns: d.patterns.length };
+}
+
+// ── аптаның басты үлгісі және дайын әрекеттер ──
+export const fits = (p: NPattern, t?: string) => has(t) && [p.title, p.fields.action].some((x) => has(x) && (x.trim().toLowerCase() === t!.trim().toLowerCase() || similar(x, t!)));
+export function mainOf(d: Pick<Data, 'run' | 'patterns' | 'logs' | 'today'>) {
+  const p = d.patterns.find((x) => x.id === d.run.fields.main); if (!p) return undefined;
+  const at = d.run.fields.main_at || d.run.start, l = d.logs.filter((x) => x.date >= at && fits(p, x.fields.auto));
+  return { p, at, day: diffDays(at, d.today) + 1, count: l.length, fresh: l.filter((x) => x.took === 'new').length };
+}
+// бұрын жазылған әрекеттер: бірдей мағыналысы бір рет, басты үлгі бірінші, қалғаны жиілігімен
+export function actsOf(logs: Log[], patterns: Pat[], main = '', skip = '') {
+  const g = patterns.filter((p) => has(p.title)).map((p) => ({ text: p.title.trim(), count: 0, top: p.id === main, is: (t: string) => fits(p, t) }));
+  for (const l of [...logs].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))) { const t = l.fields.auto?.trim(); if (!t || l.id === skip) continue; const x = g.find((y) => y.text.toLowerCase() === t.toLowerCase()) ?? g.find((y) => y.is(t)); if (x) x.count++; else g.push({ text: t, count: 1, top: false, is: (y) => similar(t, y) }); }
+  return g.sort((a, b) => Number(b.top) - Number(a.top) || b.count - a.count).slice(0, 6).map((x) => x.text);
 }
 
 // ── талдаушы ── әр сөйлемнің астында нақты саны бар
