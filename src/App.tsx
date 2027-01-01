@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import UpdateBar from './components/UpdateBar';
 import Crash from './components/Crash';
 import SyncChip from './components/SyncChip';
-import { LayoutDashboard, NotebookText, Utensils, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet, Repeat } from 'lucide-react';
+import { LayoutDashboard, Utensils, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet, Repeat } from 'lucide-react';
 import HabitsPage from './habits/Tracker';
 import MoneyPage from './pages/Money';
 import { useVersion, storageError } from './lib/store';
@@ -30,11 +30,11 @@ import Board from './trello/Board';
 import { zoneBoard } from './trello/actions';
 
 const NAV = [
-  ['dashboard', 'Басты бет', LayoutDashboard], ['habits', 'Әдеттер', Repeat], ['money', 'Қаржы', Wallet], ['reflect', 'Рефлексия', PenLine], ['kaizen', 'Kaizen Hour', Target], ['food', 'Тамақтану', Utensils], ['archive', 'Жалпы заметки', NotebookText],
+  ['dashboard', 'Басты бет', LayoutDashboard], ['habits', 'Әдеттер', Repeat], ['money', 'Қаржы', Wallet], ['reflect', 'Рефлексия', PenLine], ['kaizen', 'Kaizen Hour', Target], ['food', 'Тамақтану', Utensils],
   ['goals', 'Мақсаттар', Flag], ['analytics', 'Жеке аналитика', BarChart3], ['settings', 'Баптаулар', Gear],
 ] as const;
 // Мәзірден уақытша алынған бөлімдер: деректері мен коды сақталған, кейін қайта жүйелеп қосамыз
-const HIDDEN = ['strategy', 'constitution', 'boards', 'calendar'];
+const HIDDEN = ['strategy', 'constitution', 'boards', 'calendar', 'archive'];
 const MOBILE: [string, string][] = [['dashboard', 'Басты'], ['habits', 'Әдеттер'], ['reflect', 'Рефлексия'], ['kaizen', 'Kaizen'], ['goals', 'Мақсаттар'], ['money', 'Қаржы']];
 
 export default function App() {

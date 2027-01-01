@@ -9,8 +9,8 @@ import { AddForm } from '../trello/Board';
 import { BoardView, Face } from './BoardView';
 import { CardEditor } from './CardEditor';
 import { MapView } from './MapView';
-import { ASKS, QUESTIONS, askOf, asksIn, moveAsk, topsIn, yearsOf, REVIEW, STATE, YEAR_END, YEARS, childrenOf, clock, faceTitle, inPlace, leftText, merge, placeName, qid, shown, sorted, twins, wrongDates, type S } from './model';
-import { add, all as readAll, apply, removeAll, restoreAll, setUi } from './ops';
+import { ASKS, QUESTIONS, askOf, asksIn, moveAsk, topsIn, yearsOf, REVIEW, STATE, YEAR_END, YEARS, childrenOf, clock, faceTitle, inPlace, leftText, merge, placeName, firstName, seen, setPlan, qid, shown, sorted, twins, wrongDates, type S } from './model';
+import { add, all as readAll, apply, removeAll, restoreAll, setEnd as saveEnd, setUi } from './ops';
 
 type Open = (id: string) => void;
 const LIMIT = 6;
@@ -56,10 +56,10 @@ function Overview({ all, start, ends, today, open, go }: { all: S[]; start: stri
   const goals = all.filter((x) => x.places.some((p) => YEARS.includes(p) || p === 'b') && !x.id.startsWith('sitem:q:'));
   const last = [...all].map((x) => ({ x, at: store.rawRecord(x.id)?.updatedAt ?? 0 })).filter((x) => x.at > 1e12).sort((a, b) => b.at - a.at).slice(0, 5);
   const stage = c.now === 0 ? 'Әлі басталған жоқ' : c.now === 6 ? 'Бес жыл аяқталды' : `Қазір ${c.now}-жыл`;
-  const setEnd = (i: number, v: string) => { if (!isDate(v)) return; const next = YEARS.map((_, k) => (k === i ? v : ends[k] ?? '')), ok = yearsOf(start, next)[i].to === v; setNote(ok ? '' : YEARS[i]); if (ok) store.patch('strat', 'strat:main', { ends: next }); };
+  const setEnd = (i: number, v: string) => { if (!isDate(v)) return; setNote(saveEnd(start, i, v) ? '' : YEARS[i]); };
   return (
     <>
-      <section className="card !border-accent" data-mission><h2 className="text-lg font-bold">Миссиям</h2>{at('mission').length ? <List items={at('mission')} text all={all} today={today} open={open} place="mission" limit={LIMIT} /> : <p className="muted">Барлық мақсат миссиядан шығады. Алдымен миссияңызды жазыңыз.</p>}<Questions place="mission" /></section>
+      {seen(all, 'mission') && <section className="card !border-accent" data-mission><h2 className="text-lg font-bold">{placeName('mission') === firstName('mission') ? 'Миссиям' : placeName('mission')}</h2>{at('mission').length ? <List items={at('mission')} text all={all} today={today} open={open} place="mission" limit={LIMIT} /> : <p className="muted">Барлық мақсат миссиядан шығады. Алдымен миссияңызды жазыңыз.</p>}<Questions place="mission" /></section>}
       <Card title="Миссиядан шығатын мақсаттар" action={<button className="text-sm font-semibold text-accent" onClick={() => setEdit(!edit)}>Басталу күні</button>}>
         <div className="flex justify-between gap-3 text-sm" data-dates><span>{shortDate(c.start)}</span><b>{leftText(c.left)} қалды</b><span>{shortDate(c.end)}</span></div>
         <Bar pct={c.pct} label="5 жылдың өткені" /><p className="text-sm text-mute">{stage}</p>
@@ -67,11 +67,12 @@ function Overview({ all, start, ends, today, open, go }: { all: S[]; start: stri
         <div className="grid grid-cols-2 gap-2"><button className="btn primary" onClick={() => go('strategy/board')}><LayoutGrid size={16} />Доска</button><button className="btn primary" onClick={() => go('strategy/map')}><Network size={16} />Карта</button></div>
       </Card>
       {c.years.map((y, i) => {
+        if (!seen(all, y.id)) return null;
         const l = all.filter((x) => inPlace(x, y.id) && x.id !== qid(y.id, 'end')), isOn = on.includes(y.id), done = l.filter((x) => x.status === 'done').length;
         return (
           <section key={y.id} className="card" data-year={y.id}>
             <button className="flex items-center justify-between gap-3 text-left" aria-expanded={isOn} onClick={() => setOn(isOn ? on.filter((k) => k !== y.id) : [...on, y.id])}>
-              <span><b className="text-lg">{y.n}-жыл{c.now === y.n && <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">қазір</span>}</b><span className="block text-sm text-mute">Мерзімі: {shortDate(y.to)} дейін</span></span>
+              <span><b className="text-lg">{placeName(y.id)}{c.now === y.n && <span className="ml-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">қазір</span>}</b><span className="block text-sm text-mute">Мерзімі: {shortDate(y.to)} дейін</span></span>
               <span className="shrink-0 text-sm text-mute">{done}/{l.length} {isOn ? '▾' : '▸'}</span>
             </button>
             {isOn && <>
@@ -83,8 +84,8 @@ function Overview({ all, start, ends, today, open, go }: { all: S[]; start: stri
         );
       })}
       <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
-        <div data-point="a"><Card title="А нүктесі: қазіргі жағдай">{at('a').length ? <List items={at('a')} text all={all} today={today} open={open} place="a" limit={LIMIT} /> : <p className="muted">Қазіргі жағдайыңызды жазыңыз. Болашақтағы қалауларды мұнда қоспаңыз.</p>}<Questions place="a" /></Card></div>
-        <div data-point="b"><Card title={`Б нүктесі: ${shortDate(c.end)}`}><Asks all={all} today={today} open={open} place="b" /></Card></div>
+        {seen(all, 'a') && <div data-point="a"><Card title={placeName('a') === firstName('a') ? 'А нүктесі: қазіргі жағдай' : placeName('a')}>{at('a').length ? <List items={at('a')} text all={all} today={today} open={open} place="a" limit={LIMIT} /> : <p className="muted">Қазіргі жағдайыңызды жазыңыз. Болашақтағы қалауларды мұнда қоспаңыз.</p>}<Questions place="a" /></Card></div>}
+        {seen(all, 'b') && <div data-point="b"><Card title={`${placeName('b')}: ${shortDate(c.end)}`}><Asks all={all} today={today} open={open} place="b" /></Card></div>}
       </div>
       <Card title="Мақсаттардың күйі"><div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-states>{STATE.filter((s) => s[0] !== 'stopped').map(([v, l]) => <Stat key={v} label={l} value={goals.filter((x) => x.status === v).length} good={v === 'done' && goals.some((x) => x.status === 'done')} />)}</div></Card>
       {last.length > 0 && <Card title="Соңғы өзгерістер">{last.map(({ x, at }) => <button key={x.id} className="flex justify-between gap-3 text-left text-sm" onClick={() => open(x.id)}><span className="min-w-0 truncate">{faceTitle(x)}</span><span className="shrink-0 text-mute">{shortDate(todayKZ(at))}</span></button>)}</Card>}
@@ -146,9 +147,10 @@ function oldItems(): [string, SItem][] {
 const TABS: [string, string][] = [['', 'Шолу'], ['board', 'Доска'], ['map', 'Карта'], ['review', 'Талдау']];
 export default function PlanPage({ arg = '', go }: { arg?: string; go: (p: string) => void }) {
   const tab = TABS.some((t) => t[0] === arg) ? arg : '', today = useToday(), raw = store.useList('sitem') as S[], all = useMemo(() => shown(raw), [raw]);
-  const rec = store.useRec<'strat'>('strat:main'), start = rec && isDate(rec.start) ? rec.start : today, ends = rec?.ends ?? DEFAULTS.strat.ends, areas = rec?.areas ?? DEFAULTS.strat.areas;
+  const rec = store.useRec<'strat'>('strat:main'); setPlan(rec);
+  const start = rec && isDate(rec.start) ? rec.start : today, ends = rec?.ends ?? DEFAULTS.strat.ends, areas = rec?.areas ?? DEFAULTS.strat.areas;
   const due = useMemo(() => Object.fromEntries([...yearsOf(start, ends).map((y) => [y.id, `${shortDate(y.to)} дейін`]), ['b', shortDate(yearsOf(start, ends)[4].to)]]), [start, ends]);
-  const [card, setCard] = useState(''), [undo, setUndo] = useState<{ ids: string[]; title: string } | null>(null), old = oldItems();
+  const [card, setCard] = useState(''), [undo, setUndo] = useState<{ ids: string[]; title: string; back?: () => void } | null>(null), old = oldItems();
   // бастапқы күн бірінші ашқанда бүгінмен белгіленеді; updatedAt=1, сондықтан басқа құрылғыдағы нақты күнді баспайды
   useEffect(() => { if (!store.rawRecord('strat:main')) store.writeRaw([{ id: 'strat:main', kind: 'strat', data: { ...DEFAULTS.strat, start: todayKZ() }, deleted: false, updatedAt: 1, dirty: true }]); }, []);
   useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 12000); return () => clearTimeout(t); }, [undo]);
@@ -161,11 +163,11 @@ export default function PlanPage({ arg = '', go }: { arg?: string; go: (p: strin
       {!all.length && tab === '' && <Card title="Бастау"><p>Trello-дағы стратегияңыз бөлек файлда. Баптаулар → Импорттау → «Біріктіру» арқылы енгізіңіз, немесе төменнен өзіңіз жаза беріңіз.</p><button className="btn self-start" onClick={() => go('settings')}>Баптауларға өту</button></Card>}
       {tab === '' && <Overview {...{ all, start, ends, today, open, go }} />}
       {tab === 'board' && <BoardView {...{ all, ends: due, areas, today, open }} />}
-      {tab === 'map' && <MapView all={all} ends={due} openCard={open} onRemove={remove} />}
+      {tab === 'map' && <MapView all={all} ends={due} start={start} years={yearsOf(start, ends)} names={rec?.names ?? {}} hide={rec?.hide ?? []} openCard={open} onRemove={remove} onRemovePlace={(title, back) => setUndo({ ids: [], title, back })} />}
       {tab === 'review' && <Review {...{ all, start, ends, areas, today, open }} />}
       {tab === '' && <div className="flex flex-wrap gap-2">{old.length > 0 && <button className="btn" onClick={() => store.putMany('sitem', old)}>Ескі беттегі {old.length} жазбаны көшіру</button>}<button className="btn" onClick={() => go('strategy/old')}>Ескі стратегия беті</button></div>}
       {card && <CardEditor key={card} id={card} areas={areas} onClose={() => setCard('')} onOpen={open} onRemove={remove} show={(v, id) => { setUi({ focus: id }); setCard(''); if (tab === v) go('strategy'); setTimeout(() => go('strategy/' + v), tab === v ? 50 : 0); }} />}
-      {undo && <div role="status" data-undo className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+76px)] z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border border-line bg-card p-3 shadow-xl"><span className="min-w-0 truncate text-sm">Жойылды: {undo.ids.length > 1 ? `${undo.ids.length} карточка` : undo.title}</span><button className="btn primary shrink-0" onClick={() => { restoreAll(undo.ids); setUndo(null); }}><RotateCcw size={15} />Қайтару</button></div>}
+      {undo && <div role="status" data-undo className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+76px)] z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border border-line bg-card p-3 shadow-xl"><span className="min-w-0 truncate text-sm">Жойылды: {undo.ids.length > 1 ? `${undo.ids.length} карточка` : undo.title}</span><button className="btn primary shrink-0" onClick={() => { if (undo.back) undo.back(); else restoreAll(undo.ids); setUndo(null); }}><RotateCcw size={15} />Қайтару</button></div>}
     </>
   );
 }

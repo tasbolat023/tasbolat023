@@ -5,11 +5,6 @@ import { periodOf } from './period';
 export type Amounts = Map<string, number>; // орындалған күн -> саны; 0 = саны жазылмаған
 export const AMOUNT_UNITS = ['мин', 'рет', 'бет', 'км'];
 type H = { title: string; negative?: boolean; unit?: string; base?: number };
-// турник: резинкамен бе, резинкасыз ба — күн сайын алдымен таңдалады
-export type Band = '' | 'band' | 'free';
-export const BANDS: [Exclude<Band, ''>, string][] = [['band', 'Резинкамен'], ['free', 'Резинкасыз']];
-export const bandName = (b?: string) => BANDS.find((x) => x[0] === b)?.[1] ?? '';
-export const hasBand = (h: H) => !h.negative && !!unitOf(h) && /турник|подтяг|тартыл/i.test(h.title);
 const REPS = /турник|подтяг|тартыл|присед|отжим/i, TIME = /дорожк|(^|[^а-яё])бег|пробеж|жүгір|ағылшын|английск|english|мысленн\S*\s+проработк|ментал\S*\s+проработк/i, READ = /кітап|книг|чтени|читат/i, MIN = /(\d{1,3})\s*(?:мин|min)/i;
 export const autoUnit = (h: H) => (h.negative ? '' : REPS.test(h.title) ? 'рет' : TIME.test(h.title) ? 'мин' : READ.test(h.title) ? (MIN.test(h.title) ? 'мин' : 'бет') : '');
 export const unitOf = (h: H) => (h.unit === 'off' ? '' : h.unit || autoUnit(h));

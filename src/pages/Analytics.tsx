@@ -38,7 +38,7 @@ export default function Analytics() {
     <>
       <Head title="Архив және экспорт" sub={`${shortDate(from)} – ${shortDate(to)} · тек сақталған деректерден`} />
       <div className="flex flex-wrap gap-2">
-        {[['analytics', '← Жеке аналитика'], ['archive', 'Заметкалар архиві'], ['goals', 'Мақсаттар тарихы']].map(([to, l]) => <button key={to} className="btn" onClick={() => (location.hash = '/' + to)}>{l}</button>)}
+        {[['analytics', '← Жеке аналитика'], ['archive', 'Ескі заметкалар'], ['goals', 'Мақсаттар тарихы']].map(([to, l]) => <button key={to} className="btn" onClick={() => (location.hash = '/' + to)}>{l}</button>)}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Tabs value={p} onChange={setP} items={[['week', 'Апта'], ['month', 'Ай'], ['quarter', 'Тоқсан'], ['year', 'Жыл']]} />

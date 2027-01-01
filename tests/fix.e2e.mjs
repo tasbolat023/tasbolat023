@@ -23,6 +23,9 @@ assert.match(await p.locator('[data-panel]').innerText(), /Жоқ/);
 await p.goto(URL_ + '#/reflect/d/2026-12-29'); await p.fill('#fix', 'жұмыста болдым'); await p.goto(URL_ + '#/reflect/fix'); await p.waitForSelector('[data-fix="2026-12-29"] >> text=жұмыста болдым');
 assert.equal(await p.locator('[data-fix]').count(), 2); assert.deepEqual(await p.locator('[data-fix]').evaluateAll((l) => l.map((x) => x.dataset.fix)), ['2026-12-30', '2026-12-29'], 'соңғысы бірінші');
 for (const t of ['Апталық', 'Жылдық', 'Айлық']) { await p.click(`main button:text-is("${t}")`); await p.waitForSelector('[data-fix="2026-12-30"]'); }
+// іздеу барлық уақыттан; «Барлығы» жаңа айда да бос болмайды; мәзірде екінші «заметки» жоқ
+await p.fill('[aria-label="Фиксациядан іздеу"]', 'ЖҰМЫСТА'); assert.deepEqual(await p.locator('[data-fix]').evaluateAll((l) => l.map((x) => x.dataset.fix)), ['2026-12-29']); await p.fill('[aria-label="Фиксациядан іздеу"]', 'жоқсөз'); await p.waitForSelector('text=Ештеңе табылмады.'); await p.fill('[aria-label="Фиксациядан іздеу"]', '');
+await p.clock.setFixedTime(new Date('2027-01-01T08:00:00Z')); await p.reload(); await p.waitForSelector('[data-fix="2026-12-30"]'); assert.equal(await p.locator('[data-fix]').count(), 2); await p.screenshot({ path: SHOTS + '/fix-all.png' }); await p.click('main button:text-is("Айлық")'); await p.waitForSelector('text=Бұл кезеңде фиксация жоқ'); await p.clock.setFixedTime(new Date('2026-12-30T08:00:00Z')); await p.reload(); assert.equal(await p.locator('text=Жалпы заметки').count(), 0);
 // өшірілген фиксация қайта шықпайды, ал заметканың өзі сақталады
 await p.goto(URL_ + '#/reflect'); await p.fill('#fix', 'өзгертілген'); await p.waitForTimeout(200); await p.fill('#fix', ''); await p.waitForTimeout(300); assert.equal(await p.inputValue('#fix'), '');
 await p.goto(URL_ + '#/reflect/fix'); await p.waitForSelector('[data-fix="2026-12-29"]'); assert.equal(await p.locator('[data-fix="2026-12-30"]').count(), 0);

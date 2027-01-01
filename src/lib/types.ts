@@ -44,7 +44,7 @@ export interface Node { text: string; x: number; y: number }
 export interface Edge { from: string; to: string }
 export interface Summary { period: string; text: string }
 export interface Track { title: string; negative: boolean; order: number; archived: boolean; unit?: string; base?: number }
-export interface Mark { habit: string; date: string; status: string; amount?: number; band?: '' | 'band' | 'free' }
+export interface Mark { habit: string; date: string; status: string; amount?: number }
 export interface DayNote { habit: string; date: string; text: string }
 export interface Category { name: string; type: string; icon: string; color: string }
 export interface Asset { name: string; group: string }
@@ -91,7 +91,7 @@ export interface HMark { studyId: string; date: string; fields: Record<string, s
 // Стратегия: доска мен карта дәл осы бір жазбаны көрсетеді (бөлек көшірме жоқ).
 // places: қай жерде тұрғаны (mission, a, b, y1..y5, road, base); бос болса «Жылсыз». Бір карточка бірнеше жерде тұра алады.
 export interface SItem { title: string; desc: string; result: string; note: string; places: string[]; ask: string; areas: string[]; status: string; due: string; type: string; parentId: string | null; links: string[]; order: number; dx: number; dy: number; source: string }
-export interface Strat { start: string; ends: string[]; areas: string[] }
+export interface Strat { start: string; ends: string[]; areas: string[]; hide?: string[]; names?: Record<string, string> }
 export interface SReview { date: string; answers: Record<string, string>; json: string }
 // Тамақтану күнделігі: бағасы қойылмаған өріс '' болып қалады, 0 болып саналмайды
 export interface Meal { date: string; time: string; kind: string; food: string; size: string; note: string; hunger: string; why: string[]; full: string; slow: string; phone: string; taste: string; more: string; feel: string; energy: string; again: string; own: string }
@@ -118,7 +118,7 @@ export const DEFAULTS: DataMap = {
   lifeitem: { age: 0, text: '', done: false, order: 0 },
   lifephoto: { age: 0, data: '', caption: '', created: 0 },
   sitem: { title: '', desc: '', result: '', note: '', places: [], ask: '', areas: [], status: '', due: '', type: '', parentId: null, links: [], order: 0, dx: 0, dy: 0, source: '' },
-  strat: { start: '', ends: [], areas: ['Қаржы', 'Денсаулық', 'Кәсіп', 'Жеке даму', 'Отбасы', 'Дағдылар', 'Жобалар', 'Руханият'] },
+  strat: { start: '', ends: [], areas: ['Қаржы', 'Денсаулық', 'Кәсіп', 'Жеке даму', 'Отбасы', 'Дағдылар', 'Жобалар', 'Руханият'], hide: [], names: {} },
   sreview: { date: '', answers: {}, json: '' },
   daynote: { habit: '', date: '', text: '' },
   track: { title: '', negative: false, order: 0, archived: false, unit: '', base: 0 },

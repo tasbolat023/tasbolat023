@@ -27,7 +27,7 @@ export default function CalendarPage({ arg, go }: { arg?: string; go: (p: string
           : <Stepper name="жыл" label={y} onPrev={() => setCur(iso(y - 1, 1, 1))} onNext={() => setCur(iso(y + 1, 1, 1))} />}
         <button className="btn" onClick={() => { setCur(today); setView('month'); }}>Бүгін</button>
         <button className="btn" onClick={() => { setCur('2027-01-01'); setView('year'); }}>2027 жыл</button>
-        <button className="btn" onClick={() => go('archive')}>Жалпы заметки</button>
+        <button className="btn" onClick={() => go('reflect/fix')}>Барлық жазба</button>
         <button className="btn primary" onClick={() => open(today)}>Бүгінді жазу</button>
       </div>
       {view === 'year' && (() => {

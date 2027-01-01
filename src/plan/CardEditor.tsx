@@ -4,7 +4,7 @@ import * as store from '../lib/store';
 import type { SItem } from '../lib/types';
 import { Drawer } from '../components/ui';
 import { AddForm } from '../trello/Board';
-import { ASKS, ITYPES, PLACES, STATE, canParent, childrenOf, descendants, faceTitle, moveAsk, placeName, setParent, shown, sorted, type S } from './model';
+import { ASKS, ITYPES, PLACES, placesSeen, STATE, canParent, childrenOf, descendants, faceTitle, moveAsk, placeName, setParent, shown, sorted, type S } from './model';
 import { add, all as readAll, apply } from './ops';
 
 const Chips = ({ items, on, toggle, label }: { items: [string, string][]; on: string[]; toggle: (v: string) => void; label: string }) => (
@@ -36,7 +36,7 @@ export function CardEditor({ id, onClose, onOpen, onRemove, show, areas }: { id:
     <Drawer title="Карточка" sub={x.places.map(placeName).join(', ') || 'Жылсыз'} onClose={onClose}>
       <label className="lbl">Атауы<textarea id="si-title" className="input grow-area font-semibold" rows={2} value={x.title} onChange={(e) => set({ title: e.target.value })} /></label>
       <div className="flex flex-wrap gap-2"><button className="btn" onClick={() => show('board', id)}>Доскада көрсету</button><button className="btn" onClick={() => show('map', id)}>Картада көрсету</button></div>
-      <Chips label="Қай жерде тұр (бірнешеуін таңдауға болады)" items={PLACES.filter((p) => p[0] !== 'none')} on={x.places} toggle={place} />
+      <Chips label="Қай жерде тұр (бірнешеуін таңдауға болады)" items={placesSeen(all).filter((p) => p[0] !== 'none')} on={x.places} toggle={place} />
       <Chips label="Қай сұраққа жауап" items={ASKS} on={[x.ask]} toggle={(v) => apply(moveAsk(readAll(), id, x.ask === v ? 'none' : v))} />
       <div className="grid grid-cols-2 gap-2">
         <label className="lbl min-w-0">Күйі<select id="si-status" className="input" value={x.status} onChange={(e) => set({ status: e.target.value })}>{STATE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>

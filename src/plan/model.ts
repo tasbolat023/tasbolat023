@@ -8,6 +8,17 @@ export const YEARS = ['y1', 'y2', 'y3', 'y4', 'y5'];
 export const PLACES: [string, string][] = [['mission', 'Миссия'], ['a', 'А нүктесі'], ['b', 'Б нүктесі'], ['y1', '1-жыл'], ['y2', '2-жыл'], ['y3', '3-жыл'], ['y4', '4-жыл'], ['y5', '5-жыл'], ['road', 'Жол карталары'], ['base', 'Қағидалар'], ['none', 'Жылсыз']];
 export const placeName = (p: string) => PLACES.find((x) => x[0] === p)?.[1] ?? p;
 export const ASKS: [string, string][] = [['be', 'Кем я хочу стать?'], ['have', 'Что я хочу иметь?'], ['do', 'Чем я хочу заниматься?']];
+// Тармақ пен сұрақтың өзі қойған атауы және жойылған тармақтар. Атаулар PLACES мен ASKS ішінде жаңарады, сондықтан доска, карта, редактор бәрі бірдей көреді.
+const FIRST = Object.fromEntries([...PLACES, ...ASKS]) as Record<string, string>;
+let hidden: string[] = [];
+export const firstName = (k: string) => FIRST[k] ?? k;
+export function setPlan(s?: { names?: Record<string, string>; hide?: string[] } | null) {
+  hidden = s?.hide ?? [];
+  for (const l of [PLACES, ASKS]) for (const x of l) { const n = s?.names?.[x[0]]; x[1] = (typeof n === 'string' && n.trim()) || FIRST[x[0]]; }
+}
+// жойылған тармаққа карточка қайта түссе (импорт, басқа құрылғы), ол жасырын қалмайды
+export const seen = (all: S[], p: string) => !hidden.includes(p) || all.some((x) => inPlace(x, p));
+export const placesSeen = (all: S[]) => PLACES.filter(([p]) => seen(all, p));
 export const STATE: [string, string][] = [['', 'Белгіленбеген'], ['todo', 'Басталмаған'], ['progress', 'Орындалуда'], ['done', 'Орындалды'], ['stopped', 'Тоқтатылды']];
 export const STATE_COLOR: Record<string, string> = { '': 'var(--line)', todo: 'var(--mute)', progress: 'var(--accent)', done: 'var(--ok)', stopped: 'var(--bad)' };
 export const ITYPES: [string, string][] = [['', 'Белгіленбеген'], ['goal', 'Мақсат'], ['result', 'Нәтиже'], ['metric', 'Көрсеткіш'], ['project', 'Жоба'], ['skill', 'Дағды'], ['step', 'Әрекет'], ['dream', 'Арман']];
@@ -88,8 +99,8 @@ export function orderAt(list: S[], index: number) {
 // ── доска бағандары ──
 export type Group = 'place' | 'ask' | 'area' | 'status';
 export const GROUPS: [Group, string][] = [['place', 'Жылдар'], ['ask', '3 сұрақ'], ['area', 'Бағыттар'], ['status', 'Күйі']];
-export function columnsOf(group: Group, areas: string[]): [string, string][] {
-  if (group === 'place') return PLACES;
+export function columnsOf(group: Group, areas: string[], all?: S[]): [string, string][] {
+  if (group === 'place') return all ? placesSeen(all) : PLACES;
   if (group === 'ask') return [...ASKS, ['none', 'Сұрақсыз']];
   if (group === 'status') return STATE.map(([k, l]) => [k || 'none', l]);
   return [...areas.map((a) => [a, a] as [string, string]), ['none', 'Бағытсыз']];
@@ -168,15 +179,15 @@ export function layout(all: S[], open: Set<string>, ends: Record<string, string>
     for (const k of t.kids) { place(k, x + t.n.side * (t.n.w / 2 + (t.n.kind === 'item' ? GAPX : 40) + k.n.w / 2), y, dx, dy); y += k.size + GAPY; }
   };
   for (const side of [-1, 1] as const) {
-    const branches = PLACES.map((p) => p[0]).filter((p) => (side === -1 ? LEFT.includes(p) : YEARS.includes(p))).flatMap((p) => {
+    const branches = placesSeen(all).map((p) => p[0]).filter((p) => (side === -1 ? LEFT.includes(p) : YEARS.includes(p))).flatMap((p) => {
       const top = topsIn(all, p), total = all.filter((x) => inPlace(x, p)).length; if (p === 'none' && !total) return [];
       const key = 'p:' + p, isOpen = open.has(key), split = SPLIT.includes(p);
       const asks = () => asksIn(top).map(([a, label]) => {
         const l = top.filter((x) => askOf(x) === a), k = `${p}?${a}`, on = !open.has(k);
         return size({ n: { ...blank, key: k, id: k, place: p, kind: 'ask', ask: a, text: wrap(label, 18), w: 146, h: wrap(label, 18).length * 17 + 14, side, parent: key, count: l.length, open: on, fold: l.length > 0 }, kids: on ? l.map((x) => item(x, p, side, k, new Set())) : [], size: 0, dx: 0, dy: 0 });
       });
-      const text = [placeName(p), ...(ends[p] ? [ends[p]] : [])];
-      return [size({ n: { ...blank, key, id: key, place: p, kind: 'place', text, w: 128, h: text.length * 17 + 20, side, parent: 'root', count: total, open: isOpen, fold: total > 0 || split }, kids: !isOpen ? [] : split ? asks() : top.map((x) => item(x, p, side, key, new Set())), size: 0, dx: 0, dy: 0 })];
+      const text = [...wrap(placeName(p), 14, 3), ...(ends[p] ? [ends[p]] : [])];
+      return [size({ n: { ...blank, key, id: key, place: p, kind: 'place', text, w: 146, h: text.length * 17 + 20, side, parent: 'root', count: total, open: isOpen, fold: total > 0 || split }, kids: !isOpen ? [] : split ? asks() : top.map((x) => item(x, p, side, key, new Set())), size: 0, dx: 0, dy: 0 })];
     });
     let y = -branches.reduce((s, b) => s + b.size + 26, -26) / 2;
     for (const b of branches) { place(b, side * 180, y, 0, 0); y += b.size + 26; }

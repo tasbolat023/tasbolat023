@@ -36,7 +36,7 @@ export default function Archive({ go }: { go: (p: string) => void }) {
   const reset = () => { setQ(''); setFrom(''); setTo(''); setYear(''); setMonth(''); setQuarter(''); setType(''); };
   return (
     <>
-      <Head title="Жалпы заметки" sub={`${list.length} / ${entries.length} жазба · жаңасынан ескісіне`}>
+      <Head title="Ескі заметкалар" sub={`${list.length} / ${entries.length} жазба · жаңасынан ескісіне`}>
         <button className="btn primary" onClick={() => setOpen({ date: today, id: newId('entry') })}><Plus size={16} />Жаңа заметка</button>
       </Head>
       <Card>

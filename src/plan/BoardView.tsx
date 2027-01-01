@@ -3,7 +3,7 @@ import { AlignLeft, ChevronDown, ChevronRight, Clock, Filter, GitBranch, Link2 }
 import { useDrag } from '../trello/useDrag';
 import { AddForm, useNarrow } from '../trello/Board';
 import { shortDate } from '../lib/dates';
-import { ASKS, GROUPS, SPLIT, askOf, asksIn, join, moveAsk, NOFILTER, PLACES, STATE, STATE_COLOR, childrenOf, columnsOf, faceTitle, inColumn, moveColumn, orderAt, passes, placeName, sorted, type Group, type Patch, type S } from './model';
+import { ASKS, GROUPS, SPLIT, askOf, asksIn, join, moveAsk, NOFILTER, placesSeen, STATE, STATE_COLOR, childrenOf, columnsOf, faceTitle, inColumn, moveColumn, orderAt, passes, placeName, sorted, type Group, type Patch, type S } from './model';
 import { add, all as readAll, apply, getUi, setUi, useUi } from './ops';
 
 export function Face({ x, kids, parent, today, hidePlace, hideAsk }: { x: S; kids: number; parent?: S; today: string; hidePlace?: string; hideAsk?: boolean }) {
@@ -42,12 +42,12 @@ export function BoardView({ all, ends, areas, today, open }: { all: S[]; ends: R
   useLayoutEffect(() => { const el = root.current; if (el && !narrow) el.scrollLeft = getUi().scroll; return () => { if (el && !narrow) setUi({ scroll: el.scrollLeft }); }; }, [narrow]);
   useEffect(() => {
     const id = getUi().focus, x = byId.get(id); if (!x) return;
-    const col = columnsOf(g, areas).find(([c]) => inColumn(x, g, c))?.[0] ?? '';
+    const col = columnsOf(g, areas, all).find(([c]) => inColumn(x, g, c))?.[0] ?? '';
     if (narrow && col && !cols.includes(col)) setCols([...cols, col]);
     setTimeout(() => root.current?.querySelector(`[data-card="${id}@${col}"]`)?.scrollIntoView({ block: 'center', inline: 'center' }), 60);
   }, []);
   const show = (id: string) => { if (clicked()) { setUi({ focus: id }); open(id); } };
-  const columns = columnsOf(g, areas).map(([col, name]) => {
+  const columns = columnsOf(g, areas, all).map(([col, name]) => {
     const items = list(col); if (searching && !items.length) return null;
     const isOpen = !narrow || searching || cols.includes(col) || drag?.listId.split('?')[0] === col, split = g === 'place' && SPLIT.includes(col);
     const cards = (items: S[], at: string, name: string) => {
@@ -84,7 +84,7 @@ export function BoardView({ all, ends, areas, today, open }: { all: S[]; ends: R
         <select className="input !w-auto" aria-label="Топтау" value={g} onChange={(e) => setGroup(e.target.value)}>{GROUPS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         <button className={`btn ${active ? 'primary' : ''}`} aria-expanded={filtering} onClick={() => setFiltering(!filtering)}><Filter size={16} />Сүзгі{active ? ` (${active})` : ''}</button>
       </div>
-      {filtering && <div className="card grid !gap-2 !p-3 sm:grid-cols-4">{pick('place', 'Орны', PLACES)}{pick('ask', 'Сұрақ', ASKS)}{pick('area', 'Бағыты', areas.map((a) => [a, a]))}{pick('status', 'Күйі', STATE)}{active > 0 && <button className="btn self-end" onClick={() => setF({ ...NOFILTER, q: f.q })}>Тазалау</button>}</div>}
+      {filtering && <div className="card grid !gap-2 !p-3 sm:grid-cols-4">{pick('place', 'Орны', placesSeen(all))}{pick('ask', 'Сұрақ', ASKS)}{pick('area', 'Бағыты', areas.map((a) => [a, a]))}{pick('status', 'Күйі', STATE)}{active > 0 && <button className="btn self-end" onClick={() => setF({ ...NOFILTER, q: f.q })}>Тазалау</button>}</div>}
       {searching && !columns.some(Boolean) && <p className="muted">Ештеңе табылмады.</p>}
       <div ref={root} className="tboard" data-vertical={narrow ? '' : undefined}>{columns}</div>
       {drag && held && <div className="tcard pointer-events-none fixed z-50 rotate-1 shadow-xl" style={{ left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.w }}><Face x={held} kids={0} today={today} /></div>}
