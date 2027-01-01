@@ -7,6 +7,7 @@ import { Card, DeleteButton, Drawer, Empty, Tabs } from '../components/ui';
 import * as store from '../lib/store';
 import { SIDES, byDate, datesBy, kg, presets, readFit, sideName, signed, type B, type Fit, type P, type Range } from './model';
 import { saveFit, useHide, useSet } from './data';
+import { Guard, Unlock } from './Guard';
 
 export const HideButton = ({ hide, flip }: { hide: boolean; flip: () => void }) => <button className="icon-btn" aria-label={hide ? 'Фотоларды көрсету' : 'Фотоларды жасыру'} aria-pressed={hide} onClick={flip}>{hide ? <EyeOff size={18} /> : <Eye size={18} />}</button>;
 export const Thumb = ({ p, hide, className = '' }: { p: P; hide: boolean; className?: string }) => <img src={p.thumb || p.data} alt={`${sideName(p.side)}, ${longDate(p.date)}`} loading="lazy" decoding="async" className={`aspect-[3/4] w-full object-cover ${hide ? 'blur-xl' : ''} ${className}`} />;
@@ -14,9 +15,10 @@ const UNITS: [Range, string][] = [['all', 'Барлығы'], ['w', 'Апта'], 
 
 export function Photos({ all, photos, today, edit }: { all: B[]; photos: P[]; today: string; edit: (date: string) => void }) {
   const [unit, setUnit] = useState<Range>('all'), [side, setSide] = useState(''), [count, setCount] = useState(12), [open, setOpen] = useState(''), [hide, flip] = useHide(), list = photos.filter((p) => !side || p.side === side), days = byDate(list), shown = datesBy([...days.keys()], unit).reverse(), weight = new Map(all.map((b) => [b.date, b.weight])), cur = photos.find((p) => p.id === open);
-  if (!photos.length) return <Card title="Фотолар"><Empty>Әзірге фото жоқ. Өлшеу қосқанда алдынан, бүйірінен, артынан түсірсеңіз, осында күнімен жиналады.</Empty></Card>;
+  if (!photos.length) return <><Unlock /><Card title="Фотолар"><Empty>Әзірге фото жоқ. Өлшеу қосқанда алдынан, бүйірінен, артынан түсірсеңіз, осында күнімен жиналады.</Empty></Card><Guard /></>;
   return (
     <>
+      <Unlock />
       <Compare photos={photos} all={all} today={today} hide={hide} flip={flip} />
       <Card title={`Галерея · ${photos.length} фото`}>
         <Tabs value={unit} onChange={(u) => { setUnit(u); setCount(12); }} items={UNITS} />
@@ -25,6 +27,7 @@ export function Photos({ all, photos, today, edit }: { all: B[]; photos: P[]; to
         <div className="flex flex-col gap-4" data-gallery>{shown.slice(0, count).map((d) => <div key={d} className="flex flex-col gap-2" data-photo-day={d}><div className="flex items-center justify-between gap-3 text-sm"><span><b>{unit === 'all' ? longDate(d) : periodLabel(periodOf(unit, d))}</b>{unit !== 'all' && <span className="text-mute"> · {shortDate(d)}</span>}{!!weight.get(d) && <span className="text-mute"> · {kg(weight.get(d)!)} кг</span>}</span></div><div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">{days.get(d)!.map((p) => <button key={p.id} className="overflow-hidden rounded-xl bg-soft" data-body-photo={p.side} onClick={() => setOpen(p.id)}><Thumb p={p} hide={hide} /></button>)}</div></div>)}{!shown.length && <Empty>Бұл жағынан фото жоқ.</Empty>}</div>
         {shown.length > count && <button className="btn self-start" onClick={() => setCount(count + 12)}>Тағы көрсету ({shown.length - count})</button>}
       </Card>
+      <Guard />
       {cur && <Drawer title={sideName(cur.side)} sub={`${longDate(cur.date)}${weight.get(cur.date) ? ` · ${kg(weight.get(cur.date)!)} кг` : ''}`} onClose={() => setOpen('')}><img src={cur.data} alt={`${sideName(cur.side)}, ${longDate(cur.date)}`} className="max-h-[68vh] w-full rounded-xl object-contain" data-full /><div className="flex flex-wrap gap-2"><button className="btn" onClick={() => { setOpen(''); edit(cur.date); }}>Осы күнді өзгерту</button><DeleteButton label="Фотоны жою" onDelete={() => { store.remove(cur.id); setOpen(''); }} /></div></Drawer>}
     </>
   );

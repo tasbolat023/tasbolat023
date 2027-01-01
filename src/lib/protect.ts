@@ -3,6 +3,7 @@ import * as store from './store';
 import { BULK, PHOTOS, exportJSON, parseBackup, snapJSON } from './backup';
 import { todayKZ, addDays, weekday } from './dates';
 import { log } from './log';
+import { b64, raw } from './bytes';
 
 export const EVERY = 5 * 60_000;
 const KEY = 'tos:backup';
@@ -52,8 +53,6 @@ export function startBackups() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void backupNow(); });
 }
 
-const b64 = (b: ArrayBuffer | Uint8Array) => { const a = new Uint8Array(b as ArrayBuffer); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode(...a.subarray(i, i + 0x8000)); return btoa(s); };
-const raw = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 async function keyOf(password: string, salt: Uint8Array) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations: 310000 }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);

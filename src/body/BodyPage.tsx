@@ -10,6 +10,7 @@ import { EACH, NEED, RATED, byDate, kg, overdue, parseKg, signed, sum, versus, w
 import { dropEntry, saveSet, syncGoal, useAim, useBody, useHide, usePhotos } from './data';
 import { BodyForm } from './Form';
 import { WeightChart } from './Chart';
+import { Unlock, useGuard } from './Guard';
 import { HideButton, Photos, Thumb } from './Photos';
 
 type Go = (p: string) => void;
@@ -21,7 +22,7 @@ export function BodyPage({ sub = '', today, go }: { sub?: string; today: string;
     <div className="flex flex-col gap-3" data-body={tab || 'home'}>
       {!empty && <Tabs value={tab} onChange={(t) => go('food/body' + (t ? '/' + t : ''))} items={TABS} />}
       {msg && <p role="status" className="text-sm font-semibold text-ok">{msg}</p>}
-      {empty ? <Card title="Дене динамикасы"><p>Аптасына бір рет салмағыңызды жазып, фото түсіресіз. Өзгеріс графиктен де, суреттен де көрінеді.</p><p className="text-sm text-mute">Өлшеу дәл шығуы үшін: аптаның бір күні, таңертең, тамақтан бұрын.</p><button className="btn primary min-h-[48px] justify-center" onClick={() => edit(today)}><Plus size={18} />Бірінші өлшеу</button></Card>
+      {empty && <Unlock />}{empty ? <Card title="Дене динамикасы"><p>Аптасына бір рет салмағыңызды жазып, фото түсіресіз. Өзгеріс графиктен де, суреттен де көрінеді.</p><p className="text-sm text-mute">Өлшеу дәл шығуы үшін: аптаның бір күні, таңертең, тамақтан бұрын.</p><button className="btn primary min-h-[48px] justify-center" onClick={() => edit(today)}><Plus size={18} />Бірінші өлшеу</button></Card>
         : tab === 'stats' ? <Stats all={all} today={today} /> : tab === 'photos' ? <Photos all={all} photos={photos} today={today} edit={edit} /> : tab === 'log' ? <Log all={all} photos={photos} today={today} edit={edit} /> : <Home all={all} photos={photos} today={today} edit={edit} has={has} go={go} />}
       {form !== null && <BodyForm key={form} date={form} onClose={() => { setForm(null); if (sub === 'new') go('food/body'); }} onSaved={setMsg} open={setForm} />}
     </div>
@@ -30,8 +31,11 @@ export function BodyPage({ sub = '', today, go }: { sub?: string; today: string;
 
 function Home({ all, photos, today, edit, has, go }: { all: B[]; photos: P[]; today: string; edit: (d: string) => void; has: boolean; go: Go }) {
   const l = weights(all), a = useAim(all), last = l[l.length - 1], prev = l[l.length - 2], days = byDate(photos), pd = [...days.keys()].sort().pop(), pic = pd ? days.get(pd)![0] : undefined, [hide, flip] = useHide(), late = overdue(all, today), change = last && l.length > 1 ? last.weight - l[0].weight : null, down = a.target ? a.target < a.start : true;
+  const { state } = useGuard();
   return (
     <>
+      <Unlock />
+      {state === 'off' && photos.length > 0 && <button className="row justify-between gap-3 text-left text-sm" data-guard-hint onClick={() => go('food/body/photos')}><span><b className="block">Фотоларды шифрлауды қосыңыз</b><span className="text-mute">Әзірге олар тек осы құрылғыда тұр</span></span><ChevronRight size={16} className="shrink-0 text-accent" /></button>}
       <section className="card !gap-3" data-body-hero>
         <div className="flex items-stretch gap-3"><div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5"><span className="text-sm text-mute">Қазіргі салмақ</span><span className="text-4xl font-bold tabular-nums" data-now>{last ? kg(last.weight) : '—'}<small className="ml-1 text-base font-semibold text-mute">кг</small></span>{last && <span className="text-sm text-mute">{last.date === today ? 'Бүгін' : longDate(last.date)}</span>}{prev && <span className="text-sm">Алдыңғысынан <b className={last.weight === prev.weight ? '' : last.weight < prev.weight === down ? 'text-ok' : 'text-warn'}>{signed(last.weight - prev.weight)} кг</b></span>}</div>
           {pic && <div className="flex w-24 shrink-0 flex-col gap-1"><button aria-label="Соңғы фото, галереяны ашу" className="overflow-hidden rounded-xl bg-soft" onClick={() => go('food/body/photos')}><Thumb p={pic} hide={hide} /></button><span className="flex items-center justify-between text-[11px] text-mute">{shortDate(pd!).slice(0, 5)}<HideButton hide={hide} flip={flip} /></span></div>}</div>

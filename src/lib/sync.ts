@@ -6,16 +6,17 @@ import { todayKZ } from './dates';
 import { snapJSON } from './backup';
 import { versions, keepVersions, clearVersions } from './versions';
 import { log } from './log';
+import * as vault from '../body/vault';
 
 const CFG = 'tos:supabase', META = 'tos:sync';
 const read = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || '') as T; } catch { return d; } };
 const keep = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 export interface Config { url: string; key: string }
-export interface SyncState { configured: boolean; email: string | null; busy: boolean; error: string; last: number; blockedOwner: boolean }
+export interface SyncState { configured: boolean; email: string | null; busy: boolean; error: string; last: number; blockedOwner: boolean; locked: number }
 let client: SupabaseClient | null = null;
 let userId: string | null = null;
-let state: SyncState = { configured: false, email: null, busy: false, error: '', last: read(META, { last: 0 } as any).last || 0, blockedOwner: false };
+let state: SyncState = { configured: false, email: null, busy: false, error: '', last: read(META, { last: 0 } as any).last || 0, blockedOwner: false, locked: 0 };
 const subs = new Set<() => void>();
 const set = (p: Partial<SyncState>) => { state = { ...state, ...p }; subs.forEach((s) => s()); };
 export const syncState = () => state;
@@ -26,7 +27,9 @@ export const builtIn = !!(ENV_URL && ENV_KEY);
 export const getConfig = (): Config | null => (ENV_URL && ENV_KEY ? { url: ENV_URL, key: ENV_KEY } : read<Config | null>(CFG, null));
 export const conflicts = versions;
 export const clearConflicts = () => { clearVersions(); set({}); };
-export const pendingCount = () => store.allRecords().filter((r) => r.dirty).length;
+export const pendingCount = () => store.allRecords().filter((r) => r.dirty && sendable(r)).length;
+// дене фотосы шифрланбай ешқашан жіберілмейді: кілт жоқ болса, құрылғыда қалады
+const sendable = (r: Rec) => r.kind !== 'bodyphoto' || vault.ready();
 
 export function checkConfig(url: string, key: string): string {
   if (!/^https:\/\/[^\s/]+$/.test(url)) return 'URL https://xxxx.supabase.co түрінде болуы керек.';
@@ -73,7 +76,7 @@ export async function adoptLocal(mode: 'upload' | 'discard') {
   if (mode === 'discard') {
     // өшірер алдында толық көшірме
     await store.saveSnapshot({ name: `${todayKZ()} аккаунт ауыстыру алдында`, json: snapJSON(), count: store.allRecords().length }, true);
-    store.wipeLocal();
+    store.wipeLocal(); await vault.forget();
   }
   else store.writeRaw(store.allRecords().map((r) => ({ ...r, dirty: true })));
   keep(META, { owner: userId, cursor: 0, last: 0 });
@@ -90,6 +93,7 @@ export async function syncNow(): Promise<void> {
   running = true; set({ busy: true });
   const uid = userId;
   try {
+    await vault.loadKey();
     let meta = read(META, { owner: '', cursor: 0, last: 0 });
     if (meta.owner && meta.owner !== uid) { set({ blockedOwner: true }); return; }
     if (meta.owner !== uid) meta = { owner: uid, cursor: 0, last: 0 };
@@ -115,26 +119,36 @@ export async function syncNow(): Promise<void> {
       if (data.length < 500) break;
     }
     // дене фотолары ауыр: алдымен тізімі ғана оқылады, сосын жетіспейтіні аздап алынады
-    let pics = (meta as any).kinds !== kinds ? 0 : Math.max(0, (Number((meta as any).pics) || 0) - 50);
+    const from = (meta as any).kinds !== kinds ? 0 : Math.max(0, (Number((meta as any).pics) || 0) - 50); let pics = from, locked = 0;
     for (;;) {
       const { data, error } = await client.from('records').select('id,kind,updated_at,seq').eq('kind', 'bodyphoto').gt('seq', pics).order('seq').limit(500);
       if (error) throw error;
       const mine = (data as any[]).filter((r) => r.kind === 'bodyphoto'), need = mine.filter((r) => (store.rawRecord(r.id)?.updatedAt ?? -1) < Number(r.updated_at)).map((r) => r.id as string);
       for (let i = 0; i < need.length; i += 5) {
         const got = await client.from('records').select('id,kind,data,deleted,updated_at').in('id', need.slice(i, i + 5)); if (got.error) throw got.error;
-        store.writeRaw((got.data as any[]).filter((r) => need.includes(r.id)).map((r) => normalize({ id: r.id, kind: r.kind, data: r.data, deleted: r.deleted, updatedAt: Number(r.updated_at), dirty: false })).filter((r): r is Rec => !!r && (store.rawRecord(r.id)?.updatedAt ?? -1) < r.updatedAt));
+        for (const row of got.data as any[]) {
+          if (!need.includes(row.id)) continue;
+          let body = row.data, open = false;
+          if (vault.sealed(body)) { if (!vault.canOpen(body)) { if (!row.deleted) locked++; continue; } try { body = await vault.openBox(row.id, body); } catch { log('Бір фотоның шифры ашылмады'); continue; } } else open = !!body;
+          const r = normalize({ id: row.id, kind: row.kind, data: body, deleted: row.deleted, updatedAt: Number(row.updated_at), dirty: false });
+          // серверде ашық жатқан ескі фото кілт болса бірден шифрланып, орнына жіберіледі
+          if (r && (store.rawRecord(r.id)?.updatedAt ?? -1) < r.updatedAt) store.writeRaw([open && vault.ready() ? { ...r, dirty: true, updatedAt: Math.max(Date.now(), r.updatedAt + 1) } : r]);
+        }
       }
       for (const r of mine) pics = Math.max(pics, Number(r.seq));
       if (data.length < 500) break;
     }
+    // құлыптаулы фото қалса, құпиясөз жазылғаннан кейін қайта оқылады
+    if (locked) pics = from;
     // 2) жіберу
-    const dirty = store.allRecords().filter((r) => r.dirty);
+    const dirty = store.allRecords().filter((r) => r.dirty && sendable(r));
     for (let i = 0; i < dirty.length;) {
       // бір жіберілім 200 жазбадан да, шамамен 1,5 МБ-тан да аспайды
       let n = 0, size = 0; while (i + n < dirty.length && n < 200 && (!n || size < 1_500_000)) size += dirty[i + n++].kind === 'bodyphoto' ? JSON.stringify(dirty[i + n - 1].data ?? '').length : 500;
       const batch = dirty.slice(i, i + n); i += n;
+      const rows = await Promise.all(batch.map(async (r) => ({ r, data: r.kind === 'bodyphoto' ? await vault.seal(r) : r.data })));
       const { error } = await client.from('records').upsert(
-        batch.map((r) => ({ user_id: uid, id: r.id, kind: r.kind, data: r.data, deleted: r.deleted, updated_at: r.updatedAt })),
+        rows.map(({ r, data }) => ({ user_id: uid, id: r.id, kind: r.kind, data, deleted: r.deleted, updated_at: r.updatedAt })),
         { onConflict: 'user_id,id' });
       if (error) throw error;
       // жіберу кезінде қайта өзгерген жазба "жіберілмеген" болып қалады
@@ -142,7 +156,7 @@ export async function syncNow(): Promise<void> {
     }
     const last = Date.now();
     keep(META, { owner: uid, cursor, last, kinds, pics });
-    set({ last, error: '' });
+    set({ last, error: '', locked });
   } catch (e: any) {
     set({ error: e?.message || 'Синхрондау қатесі' });
     if (navigator.onLine) log('Синхрондау қатесі');
@@ -155,7 +169,24 @@ export async function syncNow(): Promise<void> {
 export interface HistoryRow { n: number; id: string; kind: string; data: any; updated_at: number; saved_at: string }
 export async function history(): Promise<HistoryRow[]> {
   if (!client || !userId) throw new Error('Алдымен синхрондауға кіріңіз.');
-  const { data, error } = await client.from('records_history').select('n,id,kind,data,updated_at,saved_at').order('n', { ascending: false }).limit(100);
+  const { data, error } = await client.from('records_history').select('n,id,kind,data,updated_at,saved_at').neq('kind', 'bodyphoto').order('n', { ascending: false }).limit(100);
   if (error) throw new Error('Серверден тарих алынбады. Интернетті тексеріңіз.');
-  return data as HistoryRow[];
+  return (data as HistoryRow[]).filter((r) => r.kind !== 'bodyphoto' && r.kind !== 'bodykey');
+}
+
+// ── дене фотоларының қорғанысы ──
+export const photosAgain = () => { const m = read(META, {} as any); keep(META, { ...m, pics: 0 }); set({ locked: 0 }); void syncNow(); };
+export async function protectPhotos(pass: string, change: boolean): Promise<string> {
+  if (!client || !userId) return 'Алдымен аккаунтқа кіріңіз.'; if (!navigator.onLine) return 'Интернет керек: алдымен серверде кілт бар-жоғы тексеріледі.';
+  // басқа құрылғыда қосылған кілттің үстіне жазылмайды
+  const { data, error } = await client.from('records').select('id,kind,data,deleted,updated_at').eq('id', vault.KEY_ID); if (error) return 'Серверге қосылмады. Кейін қайталап көріңіз.';
+  const row = (data as any[]).find((r) => r.id === vault.KEY_ID && !r.deleted), r = row && normalize({ id: row.id, kind: row.kind, data: row.data, deleted: false, updatedAt: Number(row.updated_at), dirty: false }), local = vault.lock();
+  if (r && (r.data as any).kid !== local?.kid) { store.writeRaw([r]); return change ? 'Құпиясөз басқа құрылғыда ауысқан. Жаңасын жазып ашыңыз.' : 'Шифрлау басқа құрылғыда қосылған. Сол құпиясөзді жазыңыз.'; }
+  if (change && state.locked) return 'Алдымен барлық фото осы құрылғыға жүктелуі керек.';
+  await vault.create(pass); log(change ? 'Фото құпиясөзі ауысты' : 'Фотоларды шифрлау қосылды'); void syncNow(); return '';
+}
+// сервер тарихында шифрланбай қалған нұсқа саны
+export async function plainPhotos(): Promise<number> {
+  if (!client || !userId || !navigator.onLine) return 0;
+  const { count, error } = await client.from('records_history').select('n', { count: 'exact', head: true }).eq('kind', 'bodyphoto').is('data->>enc', null).not('data', 'is', null); return error ? 0 : count ?? 0;
 }
