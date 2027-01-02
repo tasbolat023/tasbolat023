@@ -27,7 +27,7 @@ export default function Kaizen({ arg, sub, go }: { arg?: string; sub?: string; g
   const tab = TABS.some((t) => t[0] === arg) ? arg! : 'home';
   if (arg === 'choose') return <Choose date={sub && isDate(sub) ? sub : today} go={go} />;
   if (arg === 'improve' && sub && isDate(sub)) return <ImproveSession key={sub} date={sub} go={go} />;
-  if (arg === 'self') return <><Head title="Жаңа мен 2.0" sub="28 күн, бір өзгеріс" /><SelfPage sub={sub} go={go} /></>;
+  if (arg === 'self') return <><Head title="Жаңа мен 2.0" sub="Өзім қалаған қасиетті бойыма сіңіру" /><SelfPage sub={sub} go={go} /></>;
   return (
     <>
       <Head title="Kaizen Hour" sub="Оқиға → талдау → шешім → алгоритм → тұрақты ресурс" />

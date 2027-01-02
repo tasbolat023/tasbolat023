@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Plus, Zap } from 'lucide-react';
 import * as store from '../lib/store';
+import { secretStudy, useHide } from '../lib/secret';
 import { DEFAULTS, ALG_FIELDS, type HStudy } from '../lib/types';
 import { todayKZ, addDays, shortDate } from '../lib/dates';
 import { Card, Stat, Bar, Tabs, Empty, DeleteButton, Field } from '../components/ui';
@@ -37,9 +38,14 @@ const Chips = ({ items, value, onPick }: { items: readonly string[]; value: stri
   <div className="flex flex-wrap gap-1.5">{items.map((m) => <button type="button" key={m} aria-pressed={value === m} className={'btn !min-h-0 !py-1' + (value === m ? ' primary' : '')} onClick={() => onPick(value === m ? '' : m)}>{m}</button>)}</div>
 );
 
+// «Жасыру» басулы тұрса, жеке зерттеулер тізімге кірмейді
+function useStudies() {
+  const all = store.useList('hstudy'), quits = store.useList('quit'), hide = useHide();
+  return hide ? all.filter((s) => !secretStudy(s, quits)) : all;
+}
 // ---------- тізім ----------
 export function HabitList({ go }: { go: Go }) {
-  const studies = store.useList('hstudy'), d = useData();
+  const studies = useStudies(), d = useData();
   const [filter, setFilter] = useState('all'), [form, setForm] = useState(false);
   const [pick, setPick] = useState<string[] | null>(null); // null: белгілеу режимі өшірулі
   const last = (s: S) => [s.date, ...of(d.obs, s.id).map((o) => o.at.slice(0, 10)), ...of(d.exps, s.id).map((o) => o.date), ...of(d.marks, s.id).map((o) => o.date)].sort().at(-1)!;
@@ -402,7 +408,7 @@ function Stats({ obs }: { obs: import('../lib/types').HObs[] }) {
 
 // жалпы аналитикадағы бөлек блок: өнімділік көрсеткіштерімен араластырылмайды
 export function HabitSummary() {
-  const studies = store.useList('hstudy'), d = useData();
+  const studies = useStudies(), d = useData();
   if (!studies.length) return null;
   const r = results(d.marks);
   return (

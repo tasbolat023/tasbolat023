@@ -1,4 +1,5 @@
 // 28 күннің бірі: түсіндірме, сұрақтар, жаттығу кестелері, практика, медитация, нақты әрекет
+import { isSecret, useHide } from '../lib/secret';
 import React, { useState } from 'react';
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Play, Plus } from 'lucide-react';
 import * as store from '../lib/store';
@@ -97,7 +98,7 @@ function PatternRow({ p, open, toggle, today }: { p: Pat; open: boolean; toggle:
 
 // ── жаңа тұлға құжаты ──
 export function ProfileEdit({ d, go }: { d: Data; go: Go }) {
-  const q = lines(d.run.me.qualities), tracks = store.useList('track').filter((t) => !t.archived).sort((a, b) => a.order - b.order), sid = `sitem:self:${d.run.id.replace(/^nprog:/, '')}`, sent = store.useRec<'sitem'>(sid);
+  const q = lines(d.run.me.qualities), hide = useHide(), tracks = store.useList('track').filter((t) => !t.archived && !(hide && isSecret(t))).sort((a, b) => a.order - b.order), sid = `sitem:self:${d.run.id.replace(/^nprog:/, '')}`, sent = store.useRec<'sitem'>(sid);
   const text = PROFILE.filter(([k]) => has(d.run.me[k])).map(([k, l]) => `${l}:\n${d.run.me[k].trim()}`).join('\n\n');
   const send = () => store.put('sitem', sid, { ...DEFAULTS.sitem, ...store.get<'sitem'>(sid), title: 'Менің жаңа тұлғам', desc: text, places: sent?.places.length ? sent.places : ['b'], ask: 'be' });
   return <><Card title="Менің жаңа тұлғам"><div className="flex flex-col gap-3" data-profile>

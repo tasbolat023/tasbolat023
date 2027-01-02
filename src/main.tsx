@@ -8,6 +8,8 @@ import { watchUpdates } from './lib/update';
 import { startSync } from './lib/sync';
 import { parseBackup, snapJSON } from './lib/backup';
 import { startBackups } from './lib/protect';
+import { movePairs } from './self/pairmodel';
+import { renameZero } from './lib/sweet';
 import { todayKZ } from './lib/dates';
 import * as store from './lib/store';
 import './index.css';
@@ -28,6 +30,8 @@ initStore().then(
     await beforeUpdate();
     // Жеке нұсқаға салынған бастапқы тізім: бар немесе өшірілген жазбаларға тиіспейді
     try { const seed = document.getElementById('seed'); if (seed) store.writeRaw(parseBackup(seed.textContent!).filter((r) => !store.rawRecord(r.id)).map((r) => ({ ...r, dirty: true }))); } catch {}
+    try { renameZero(); } catch {}
+    try { movePairs(); } catch {}
     startSync(); root.render(<Lock><Crash><App /></Crash></Lock>); startBackups(); },
   () => root.render(<p style={{ padding: 24 }}>Дерекқор ашылмады. Жеке (private) режимнен шығып, бетті жаңартыңыз.</p>),
 );
