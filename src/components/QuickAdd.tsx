@@ -11,7 +11,7 @@ import { BodyForm } from '../body/Form';
 import { QuickCard } from '../library/Cards';
 import { addProblem } from '../kaizen/parts';
 
-const ITEMS = [['money', 'Шығын', Wallet], ['food', 'Тамақ', Utensils], ['body', 'Салмақ', Weight], ['task', 'Іс', CheckSquare], ['problem', 'Проблема', HelpCircle], ['book', 'Кітаптан ой', BookOpen]] as const;
+const ITEMS = [['money', 'Шығын', Wallet], ['food', 'Тамақ', Utensils], ['body', 'Салмақ', Weight], ['task', 'Іс', CheckSquare], ['problem', 'Проблема', HelpCircle], ['book', 'Ой, идея', BookOpen]] as const;
 type Kind = (typeof ITEMS)[number][0];
 
 function Line({ kind, onSave }: { kind: 'task' | 'problem'; onSave: () => void }) {

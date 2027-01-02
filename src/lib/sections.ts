@@ -63,7 +63,7 @@ function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
   }
   if (key === 'library') {
     const books = new Map(list('book').map((b) => [b.id, b])), ends = list('bookthink').filter((t) => t.done && t.text.trim()).sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created);
-    return { head: ['Ой', 'Түрі', 'Кітап', 'Автор', 'Беті', 'Мәртебесі', 'Күні', 'Әрекет', 'Мәселе', 'Күтілетін нәтиже', 'Нақты нәтиже', 'Неге белгіледім', 'Сұрақ', 'Өз ойым', 'Қорытындылар'], rows: list('bookcard').sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created).map((c) => [c.text, c.type === 'c' ? 'Көмірсу' : 'Ақуыз', books.get(c.book)?.title ?? '', books.get(c.book)?.author ?? '', c.page, statusName(c), c.date, c.action, c.solves, c.expected, c.actual, c.why, c.question, c.thought, ends.filter((t) => t.card === c.id).map((t) => `${t.date}: ${t.text}`).join('\n')]) };
+    return { head: ['Ой', 'Түрі', 'Кітап', 'Автор', 'Беті', 'Мәртебесі', 'Күні', 'Әрекет', 'Мәселе', 'Күтілетін нәтиже', 'Нақты нәтиже', 'Неге белгіледім', 'Сұрақ', 'Өз ойым', 'Қорытындылар'], rows: list('bookcard').sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created).map((c) => [c.text, c.type === 'c' ? 'Көмірсу' : 'Ақуыз', books.get(c.book)?.title ?? (c.book ? '' : 'Еркін идея'), books.get(c.book)?.author ?? '', c.page, statusName(c), c.date, c.action, c.solves, c.expected, c.actual, c.why, c.question, c.thought, ends.filter((t) => t.card === c.id).map((t) => `${t.date}: ${t.text}`).join('\n')]) };
   }
   if (key === 'effect') {
     const goals = list('goal'), name = new Map(goals.map((g) => [g.id, g.title]));

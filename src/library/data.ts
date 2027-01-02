@@ -34,7 +34,7 @@ export function setMinutes(id: string, date: string, n: number) {
 export function removeBook(id: string) {
   // ой басқа кітапқа ауыстырылған болса, қорытындылары да сол кітапқа ілеседі: әйтпесе ескі кітаппен бірге өшер еді
   const at = new Map(store.list('bookcard').map((c) => [c.id, c.book]));
-  store.list('bookthink').forEach((t) => { const b = at.get(t.card); if (b && b !== t.book) store.patch('bookthink', t.id, { book: b }); });
+  store.list('bookthink').forEach((t) => { const b = at.get(t.card); if (b !== undefined && b !== t.book) store.patch('bookthink', t.id, { book: b }); });
   store.list('bookthink').filter((x) => x.book === id).forEach((x) => store.remove(x.id));
   store.list('bookcard').filter((x) => x.book === id).forEach((x) => store.remove(x.id));
   store.list('bookread').filter((x) => x.book === id).forEach((x) => store.remove(x.id));
@@ -80,7 +80,7 @@ export function send(cardId: string, to: string, o: SendOpts): boolean {
   const c = store.get<'bookcard'>(cardId), title = o.title.trim(); if (!c || !title) return false;
   if (sentOf(c).some((s) => s.to === to && s.alive)) return false;
   const today = todayKZ(), b = store.get<'book'>(c.book), key = `bk-${cardId.split(':')[1]}-${to}`, area = SPHERES.find((x) => x[0] === c.area)?.[1] ?? '';
-  const from = `Кітап: «${b?.title ?? ''}»${b?.author ? ', ' + b.author : ''}${c.page ? `, ${c.page}-бет` : ''}`, idea = [c.text.trim() !== title && c.text.trim(), from].filter(Boolean).join('\n');
+  const from = !c.book ? sourceLine(undefined, c) : `Кітап: «${b?.title ?? ''}»${b?.author ? ', ' + b.author : ''}${c.page ? `, ${c.page}-бет` : ''}`, idea = [c.text.trim() !== title && c.text.trim(), from].filter(Boolean).join('\n');
   let id = '', status = 'planned', planned = c.planned;
   const put = <K extends Kind>(kind: K, data: Parameters<typeof store.put<K>>[2]) => { id = `${kind}:${key}`; store.put(kind, id, data); };
   if (to === 'task') { planned = o.due || today; put('task', { ...DEFAULTS.task, title, due: planned, note: idea }); }
@@ -104,5 +104,6 @@ export function send(cardId: string, to: string, o: SendOpts): boolean {
   store.patch('bookcard', cardId, { status: next.status, log, planned, links: [...now.links.filter((l) => !l.startsWith(to + '>')), `${to}>${id}`] });
   return true;
 }
-export const sourceLine = (b?: B, c?: BookCard) => [b ? `«${b.title}»` : 'Кітабы жойылған', b?.author, c?.page && (b?.format === 'audio' ? c.page : `${c.page}-бет`)].filter(Boolean).join(' · ');
+// кітапсыз (book бос) ой — еркін идея; оның page өрісінде қайдан естігені тұрады
+export const sourceLine = (b?: B, c?: BookCard) => (c && !c.book ? ['Еркін идея', c.page] : [b ? `«${b.title}»` : 'Кітабы жойылған', b?.author, c?.page && (b?.format === 'audio' ? c.page : `${c.page}-бет`)]).filter(Boolean).join(' · ');
 export const dayText = (d: string) => (d ? shortDate(d) : 'күні белгісіз');

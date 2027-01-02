@@ -75,13 +75,13 @@ export function CardDrawer({ id: given, type = 'p', book, onClose, go }: { id?: 
   return (
     <Drawer title={p ? 'Ақуыз: өмірге енгіземін' : 'Көмірсу: ойланамын'} sub={sourceLine(b, c)} onClose={close}>
       {fresh && <div className="grid grid-cols-2 gap-2">{([['p', 'Мұны жасаймын'], ['c', 'Бұл туралы ойланамын']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={c.type === k} onClick={() => c.type !== k && update({ type: k, status: k === 'p' ? 'todo' : 'wait', log: { [k === 'p' ? 'todo' : 'wait']: today } })} className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-2 text-sm font-semibold ${c.type === k ? 'border-accent bg-accent-soft' : 'border-line text-mute'}`}><Dot type={k} />{l}</button>)}</div>}
-      {fresh && same >= 10 && <p className="rounded-lg bg-soft px-3 py-2 text-sm" data-many>Осы кітаптан {same} жазба жиналды. Бәрі керек пе, әлде ең құндысы ғана ма?</p>}
+      {fresh && !!c.book && same >= 10 && <p className="rounded-lg bg-soft px-3 py-2 text-sm" data-many>Осы кітаптан {same} жазба жиналды. Бәрі керек пе, әлде ең құндысы ғана ма?</p>}
       <Field strong id="card-text" label={p ? 'Негізгі идея' : 'Цитата немесе негізгі ой'} rows={3} value={c.text} onChange={set('text')} />
       {p && <Field id="card-action" label="Нақты қандай әрекет жасауым керек?" value={c.action} onChange={set('action')} />}
       {!p && <Field id="card-why" label="Неліктен белгіледім?" value={c.why} onChange={set('why')} />}
-      <div className="grid grid-cols-[1fr_7rem] gap-2">
-        <BookPick books={books} value={c.book} onChange={(book) => update({ book })} />
-        <label className="lbl">{b?.format === 'audio' ? 'Бөлім, уақыт' : 'Бет'}<input id="card-page" className="input" inputMode={b?.format === 'audio' ? 'text' : 'numeric'} value={c.page} onChange={(e) => update({ page: e.target.value })} /></label>
+      <div className={`grid gap-2 ${c.book ? 'grid-cols-[1fr_7rem]' : 'grid-cols-2'}`}>
+        <BookPick books={books} value={c.book} onChange={(book) => update({ book, ...(!book !== !c.book && { page: '' }) })} />
+        <label className="lbl">{!c.book ? 'Қайдан? (міндетті емес)' : b?.format === 'audio' ? 'Бөлім, уақыт' : 'Бет'}<input id="card-page" className="input" placeholder={c.book ? '' : 'Подкаст, дос, видео'} inputMode={!c.book || b?.format === 'audio' ? 'text' : 'numeric'} value={c.page} onChange={(e) => update({ page: e.target.value })} /></label>
       </div>
       {!p && !fresh && <button className="btn primary min-h-[46px] justify-center" onClick={() => { flush(); go('library/think/' + id); }}><Brain size={17} />Ойлану сессиясын ашу</button>}
       {!fresh && <label className="lbl">Мәртебесі<select id="card-status" className="input" value={c.status} onChange={(e) => update((d) => (p ? setStatus(d, e.target.value, today) : setStatusC(d, e.target.value, today)))}>{(p ? PSTATUS : CSTATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>}
@@ -121,18 +121,16 @@ export function CardDrawer({ id: given, type = 'p', book, onClose, go }: { id?: 
 
 // әдепкі кітап: соңғы оқып жатқаны
 const currentBook = (books: B[], reads: R[]) => { const last = [...books].sort((a, b) => b.created - a.created); return last.find((b) => reads.some((r) => r.book === b.id && !r.done)) ?? last[0]; };
-// «+» мәзіріндегі «Кітаптан ой»
+// «+» мәзіріндегі «Ой, идея»
 export function QuickCard({ onClose, go }: { onClose: () => void; go: Go }) {
   const { books, reads } = useLib(), [now] = useState(() => currentBook(books, reads));
-  if (now) return <CardDrawer type="p" book={now.id} go={go} onClose={onClose} />;
-  return <Drawer title="Кітаптан ой" onClose={onClose}><Empty>Алдымен кітабыңызды қосыңыз, сосын ойды осы жерден бірден жазасыз.</Empty><button className="btn primary min-h-[46px] justify-center" onClick={() => { onClose(); go('library'); }}>Кітапханаға өту</button></Drawer>;
+  return <CardDrawer type="p" book={now?.id ?? ''} go={go} onClose={onClose} />;
 }
-// Орталық тізімнен қосу: кітап міндетті
+// Орталық тізімнен қосу: кітап болмаса, еркін идея болып ашылады
 export function AddButton({ type, go, label }: { type: string; go: Go; label: string }) {
   const { books, reads } = useLib(), [open, setOpen] = useState(false);
-  if (!books.length) return null;
-  const now = currentBook(books, reads)!;
-  return <><button className="btn primary" onClick={() => setOpen(true)}><Plus size={16} />{label}</button>{open && <CardDrawer type={type} book={now.id} go={go} onClose={() => setOpen(false)} />}</>;
+  const now = currentBook(books, reads);
+  return <><button className="btn primary" onClick={() => setOpen(true)}><Plus size={16} />{label}</button>{open && <CardDrawer type={type} book={now?.id ?? ''} go={go} onClose={() => setOpen(false)} />}</>;
 }
 
 export function Proteins({ open, go }: { open?: string; go: Go }) {
