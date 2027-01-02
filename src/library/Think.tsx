@@ -6,8 +6,8 @@ import { useDraft } from '../lib/useDraft';
 import { WD, addDays, shortDate } from '../lib/dates';
 import type { BookThink } from '../lib/types';
 import { Card, Empty, Field, Head, Tabs, useToday } from '../components/ui';
-import { ASK, GAPS, PSTATUS, afterRecall, afterThink, clockText, conclusionsOf, dueBooks, dueCards, lastRead, nextDate, nextThinkDay, queue, readGaps, runsOf, setStatus, setStatusC, thinkDay, todayCard, type B, type C } from './model';
-import { addRead, saveSet, sourceLine, useLib, useSet } from './data';
+import { ASK, GAPS, PSTATUS, afterRecall, afterThink, clockText, conclusionsOf, daily, dueBooks, dueCards, lastRead, nextDate, nextThinkDay, queue, readGaps, runsOf, setStatus, setStatusC, thinkDay, todayCard, type B, type C, type Daily } from './model';
+import { addRead, confirmUsed, later, refuse, saveSet, sourceLine, startUsing, toProtein, useLib, useSet } from './data';
 import { CardDrawer, CardRow, Dot } from './Cards';
 
 type Go = (p: string) => void;
@@ -47,7 +47,7 @@ const Top = ({ title, secs, back }: { title: string; secs?: number; back: () => 
 export function Session({ c, go }: { c: C; go: Go }) {
   const { books } = useLib(), gaps = readGaps(useSet()), s = useSession(c, 'think'), f = s.value.fields, [open, setOpen] = useState('q1'), [back, setBack] = useState('');
   const write = (part: Partial<BookThink>) => { if (c.status === 'wait') store.patch('bookcard', c.id, setStatusC(c, 'started', s.today)); s.update(part); };
-  const done = () => { const now = store.get<'bookcard'>(c.id)!; s.finish(afterThink(now, gaps, s.today, s.value.text, back)); go('library/review'); };
+  const done = () => { const now = store.get<'bookcard'>(c.id)!; s.finish(afterThink(now, gaps, s.today, s.value.text, back)); };
   return (
     <>
       <Top title="Ойлану сессиясы" secs={s.time.secs} back={() => { s.flush(); go('library/review'); }} />
@@ -65,7 +65,8 @@ export function Session({ c, go }: { c: C; go: Go }) {
         <Field strong id="think-text" label="Қорытындым" rows={3} value={s.value.text} onChange={(text) => write({ text })} />
         <label className="flex min-h-[36px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!back} onChange={(e) => setBack(e.target.checked ? addDays(s.today, 7) : '')} />Бұл ойға қайта оралу керек</label>
         {back && <label className="lbl">Қай күні<input id="think-back" type="date" className="input" min={addDays(s.today, 1)} value={back} onChange={(e) => e.target.value && setBack(e.target.value)} /></label>}
-        <button className="btn primary min-h-[48px] justify-center" onClick={done}><Check size={17} />Сессияны аяқтау</button>
+        <button className="btn primary min-h-[48px] justify-center" onClick={() => { done(); go('library/review'); }}><Check size={17} />Сессияны аяқтау</button>
+        {s.value.text.trim() && <button className="btn min-h-[46px] justify-center" data-to-protein onClick={() => { const text = s.value.text; done(); go('library/p/' + toProtein(c, text)); }}><Dot type="p" />Аяқтап, ақуызға айналдыру</button>}
         <p className="muted">Күні мен ұзақтығы өзі жазылады. Бұрынғы қорытындылар өзгермейді.</p>
       </Card>
     </>
@@ -144,10 +145,26 @@ export function Review({ go }: { go: Go }) {
   );
 }
 
-// Басты беттегі бір жол: тек қайталау уақыты келген күні шығады
+// Күніне бір ғана сұрақ: қолдандым ба, қолданамын ба, не ойланамын ба
+function DailyCard({ d, go }: { d: Daily; go: Go }) {
+  const { books } = useLib(), { c, kind } = d, [text, setText] = useState(''), name = c.action.trim() || c.text.trim() || 'Мәтіні жазылмаған';
+  return (
+    <section className="card" data-daily={kind}>
+      <b>{kind === 'check' ? 'Қолдандыңыз ба, не өзгерді?' : kind === 'decide' ? 'Кітаптан алған бір ой: бүгін қолданасыз ба?' : 'Кітаптан алған бір ой: бүгін ойланасыз ба?'}</b>
+      <button className="flex items-start gap-3 rounded-xl bg-soft p-3 text-left" onClick={() => go(`library/${c.type}/${c.id}`)}><span className="pt-1.5"><Dot type={c.type} /></span><span className="min-w-0"><span className="line-clamp-3 font-medium [overflow-wrap:anywhere]">{name}</span><span className="block text-xs text-mute [overflow-wrap:anywhere]">{sourceLine(books.find((b) => b.id === c.book), c)}</span></span></button>
+      {kind === 'check' && <textarea id="daily-text" aria-label="Не өзгерді?" placeholder="Не өзгерді? (міндетті емес)" rows={1} className="input grow-area" value={text} onChange={(e) => setText(e.target.value)} />}
+      <div className="flex flex-wrap gap-2">
+        {kind === 'check' ? <button className="btn primary" onClick={() => confirmUsed(c.id, text)}>Иә, қолдандым</button> : kind === 'decide' ? <button className="btn primary" onClick={() => startUsing(c.id)}>Бүгін қолданамын</button> : <button className="btn primary" onClick={() => go('library/think/' + c.id)}>Ойлану</button>}
+        <button className="btn" onClick={() => later(c.id)}>{kind === 'check' ? 'Әлі жоқ' : 'Кейін'}</button>
+        {kind !== 'think' && <button className="btn" onClick={() => refuse(c.id)}>Бас тартамын</button>}
+      </div>
+    </section>
+  );
+}
+// Басты беттегі бір жол: қайталау уақыты келсе, сол; келмесе, күндік бір карточка
 export function DashLibrary({ go }: { go: Go }) {
-  const today = useToday(), { books, reads, cards } = useLib(), n = dueCards(cards, readGaps(useSet()), today).length, b = dueBooks(books, reads, today).length;
-  if (!n && !b) return null;
+  const today = useToday(), { books, reads, cards, thinks } = useLib(), set = useSet(), n = dueCards(cards, readGaps(useSet()), today).length, b = dueBooks(books, reads, today).length;
+  if (!n && !b) { const d = daily(cards, thinks, set, today); return d && <DailyCard key={d.c.id + d.kind} d={d} go={go} />; }
   return <button className="card w-full !flex-row items-center justify-between !gap-3 text-left font-semibold" data-dash-library onClick={() => go(n === 1 && !b ? 'library/recall/' + dueCards(cards, readGaps(store.get<'bookset'>('bookset:main')), today)[0].id : 'library/review')}><span className="flex min-w-0 items-center gap-2"><Brain size={18} className="shrink-0 text-accent" />Бүгін {[n && `қайталайтын ${n} ой`, b && `қайта оралатын ${b} кітап`].filter(Boolean).join(', ')} бар</span><span className="shrink-0 text-accent">Ашу →</span></button>;
 }
 

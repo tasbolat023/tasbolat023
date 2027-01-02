@@ -1,10 +1,10 @@
 // Кітапхананың жазу әрекеттері. Ақуызды басқа бөлімге енгізу тек пайдаланушы растағанда осы файл арқылы өтеді.
 import * as store from '../lib/store';
 import { DEFAULTS, type BookCard, type BookRead, type BookSet, type Goal, type Kind } from '../lib/types';
-import { calQuarter, cycles, parse, shortDate, todayKZ } from '../lib/dates';
+import { addDays, calQuarter, cycles, parse, shortDate, todayKZ } from '../lib/dates';
 import { SPHERES } from '../lib/constitution';
 import { deadlineFor } from '../pages/Goals';
-import { openRun, runsOf, setStatus, type B, type C, type R, type T } from './model';
+import { newCard, openRun, runsOf, setStatus, type B, type C, type R, type T } from './model';
 
 export const SET = 'bookset:main';
 export const useSet = (): BookSet => store.useRec<'bookset'>(SET) ?? DEFAULTS.bookset;
@@ -32,12 +32,30 @@ export function setMinutes(id: string, date: string, n: number) {
 }
 // кітаппен бірге оның кезеңдері, ойлары мен сессиялары да себетке түседі және бірге қайтады
 export function removeBook(id: string) {
+  // ой басқа кітапқа ауыстырылған болса, қорытындылары да сол кітапқа ілеседі: әйтпесе ескі кітаппен бірге өшер еді
+  const at = new Map(store.list('bookcard').map((c) => [c.id, c.book]));
+  store.list('bookthink').forEach((t) => { const b = at.get(t.card); if (b && b !== t.book) store.patch('bookthink', t.id, { book: b }); });
   store.list('bookthink').filter((x) => x.book === id).forEach((x) => store.remove(x.id));
   store.list('bookcard').filter((x) => x.book === id).forEach((x) => store.remove(x.id));
   store.list('bookread').filter((x) => x.book === id).forEach((x) => store.remove(x.id));
   store.remove(photoId(id)); store.remove(id);
 }
 export function removeCard(id: string) { store.list('bookthink').filter((x) => x.card === id).forEach((x) => store.remove(x.id)); store.remove(id); }
+
+// ── басты беттегі жауаптар ──
+const answered = () => saveSet({ dash: todayKZ() });
+export function startUsing(id: string) { const c = store.get<'bookcard'>(id); if (!c) return; store.patch('bookcard', id, { ...setStatus(c, 'using', todayKZ()), again: '' }); answered(); }
+export function later(id: string) { if (store.get<'bookcard'>(id)) store.patch('bookcard', id, { again: addDays(todayKZ(), 7) }); answered(); }
+export function refuse(id: string) { const c = store.get<'bookcard'>(id); if (!c) return; store.patch('bookcard', id, { ...setStatus(c, 'refused', todayKZ()), again: '' }); answered(); }
+export function confirmUsed(id: string, text: string) {
+  const c = store.get<'bookcard'>(id), today = todayKZ(); if (!c) return;
+  store.patch('bookcard', id, { ...(c.status === 'using' ? {} : setStatus(c, 'using', today)), seen: today, again: '', actual: [c.actual.trim(), text.trim()].filter(Boolean).join('\n') }); answered();
+}
+// ойлану қорытындысы ақуыз болады: бастапқы көмірсу орнында қалады
+export function toProtein(c: C, text: string): string {
+  const id = store.newId('bookcard'), today = todayKZ();
+  store.put('bookcard', id, { ...DEFAULTS.bookcard, ...newCard('p', c.book, today), text: text.trim(), page: c.page }); return id;
+}
 
 // ── жүйеге енгізу ──
 export const TARGETS: [string, string, string][] = [

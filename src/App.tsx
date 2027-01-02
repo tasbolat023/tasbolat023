@@ -131,7 +131,7 @@ export default function App() {
         ) : <button key="add" data-quick-open aria-label="Жазу" onClick={() => { setMenu(false); setQuick(true); }} className="flex flex-1 items-center justify-center"><span className="grid h-12 w-12 place-items-center rounded-full bg-accent text-white"><Plus size={26} /></span></button>)}
         <button onClick={() => setMenu(!menu)} aria-expanded={menu} className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${menu || !MAIN.some((m) => m[0] === here) ? 'text-accent' : 'text-mute'}`}><Menu size={22} />Тағы</button>
       </nav>
-      {quick && <QuickAdd onClose={() => setQuick(false)} onSaved={setToast} />}
+      {quick && <QuickAdd onClose={() => setQuick(false)} onSaved={setToast} go={go} />}
       {toast && <div role="status" data-toast className="toast fixed inset-x-4 z-40 mx-auto max-w-sm rounded-xl bg-ok px-4 py-3 text-center text-sm font-semibold text-white shadow-lg">{toast}</div>}
     </div>
     <Reminders key="rem" />
