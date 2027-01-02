@@ -26,7 +26,7 @@ export function SelfPage({ sub = '', go }: { sub?: string; go: Go }) {
 function Intro({ go, sub }: { go: Go; sub: string }) {
   const past = (store.useList('nprog') as Prog[]).filter((p) => p.end).sort((a, b) => b.start.localeCompare(a.start)), old = past.find((p) => 'past~' + p.id === sub);
   if (old) return <PastRun run={old} go={go} />;
-  return <div className="flex flex-col gap-3" data-self-intro><Setup go={go} />
+  return <div className="flex flex-col gap-3" data-self-intro><Setup />
     {past.length > 0 && <Card title="Өткен айналымдар">{past.map((p) => <button key={p.id} className="row justify-between text-left" onClick={() => go('kaizen/self/past~' + p.id)}><span className="min-w-0 [overflow-wrap:anywhere]">{shortDate(p.start)} – {shortDate(p.end)}{p.fields.one && `: ${p.fields.one}`}</span><ArrowRight size={16} className="shrink-0" /></button>)}</Card>}
   </div>;
 }
@@ -39,7 +39,7 @@ function Inside({ run, sub, go }: { run: Prog; sub: string; go: Go }) {
   const today = useToday(), d = useData(run, today), n = Number(sub.slice(1)), [kind, id, at] = sub.split('~');
   const page = sub === 'diag' ? <Diag d={d} go={go} /> : sub === 'med' ? <MedCentre d={d} go={go} /> : kind === 'm' && id ? <MedPage key={sub} id={id} n={Number(at) || 0} d={d} go={go} /> : sub === 'watch' ? <Watch d={d} /> : sub === 'me' ? <><ProfileEdit d={d} go={go} /><MainPattern d={d} /><Patterns d={d} /></> : sub === 'insight' ? <Insight d={d} go={go} />
     : /^w[1-4]$/.test(sub) ? <WeekPage w={n} d={d} go={go} /> : /^d\d+$/.test(sub) && n >= 1 && n <= 28 ? <DayPage key={n} n={n} d={d} go={go} /> : null;
-  if (sub !== 'more' && !page) return oneOf(run) ? <OneHome run={run} go={go} /> : <Setup run={run} go={go} />;
+  if (sub !== 'more' && !page) return oneOf(run) ? <OneHome run={run} go={go} /> : <Setup run={run} />;
   if (!page) return <div className="flex flex-col gap-3"><button className="self-start text-sm font-semibold text-accent" onClick={() => go('kaizen/self')}>← Жаңа мен 2.0</button><HomePage d={d} go={go} /></div>;
   return <div className="flex flex-col gap-3">{kind !== 'm' && <button className="self-start text-sm font-semibold text-accent" onClick={() => go('kaizen/self/more')}>← Қосымша</button>}{page}</div>;
 }
