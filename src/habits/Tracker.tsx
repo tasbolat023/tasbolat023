@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, X, Upload, ArrowLeft } from 'lucide-react';
+import { Check, X, Upload, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import * as store from '../lib/store';
 import { MONTHS, addDays, addMonths, daysInMonth, shortDate, todayKZ } from '../lib/dates';
 import { snapJSON } from '../lib/backup';
@@ -13,13 +13,14 @@ import { SPHERES } from '../lib/life';
 import { partsOn } from './Parts';
 import { Analysis } from './Analysis';
 import { HabitList, Study, HabitSummary } from './Habits';
+import { isSecret, secretStudy, setHide, useHide } from '../lib/secret';
 import QuitPage from '../pages/Quit';
 
 const DAYS = ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'];
 const weekday = (d: string) => (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7;
 
 export function useTracker() {
-  const items = store.useList('track') as Item[], marks = store.useList('mark');
+  const items = store.useList('track') as Item[], marks = store.useList('mark'), hide = useHide();
   return useMemo(() => {
     const by = new Map<string, Marks>(), amt = new Map<string, Amounts>();
     for (const m of marks) {
@@ -27,8 +28,8 @@ export function useTracker() {
       by.get(m.habit)!.set(m.date, m.status as Status);
       if (m.status === 'done') { if (!amt.has(m.habit)) amt.set(m.habit, new Map()); amt.get(m.habit)!.set(m.date, clean(m.amount)); }
     }
-    return { items: [...items].sort((a, b) => a.order - b.order || a.title.localeCompare(b.title)), by, amt };
-  }, [items, marks]);
+    return { items: items.filter((x) => !(hide && isSecret(x))).sort((a, b) => a.order - b.order || a.title.localeCompare(b.title)), by, amt };
+  }, [items, marks, hide]);
 }
 
 function cycle(habit: string, date: string, now: string, base = 0) {
@@ -274,14 +275,17 @@ const TABS: [string, string][] = [['day', 'Күнделікті'], ['analysis', 
 
 export default function HabitsPage({ arg, sub, go }: { arg?: string; sub?: string; go: (p: string) => void }) {
   const { items, by, amt } = useTracker();
+  const hide = useHide(), quits = store.useList('quit'), study = store.useRec<'hstudy'>(arg === 'research' && sub ? sub : ''), closed = hide && !!study && secretStudy(study, quits);
   const tab = TABS.some((t) => t[0] === arg) ? arg! : 'day';
   return (
     <>
-      <Head title="Әдеттер" />
+      <Head title="Әдеттер">
+        <button className="btn" data-hide aria-pressed={hide} aria-label={hide ? 'Бәрін көрсету' : 'Жеке әдеттерді жасыру'} onClick={() => setHide(!hide)}>{hide ? <Eye size={18} /> : <><EyeOff size={18} />Жасыру</>}</button>
+      </Head>
       <Tabs value={tab} onChange={(t) => go(t === 'day' ? 'habits' : 'habits/' + t)} items={TABS} />
       {tab === 'day' && <Tracker />}
       {tab === 'analysis' && <><Analysis items={items.filter((x) => !x.archived)} by={by} amt={amt} /><HabitSummary /></>}
-      {tab === 'research' && (sub ? <Study key={sub} id={sub} go={go} /> : <HabitList go={go} />)}
+      {tab === 'research' && (sub && !closed ? <Study key={sub} id={sub} go={go} /> : <HabitList go={go} />)}
       {tab === 'quit' && <QuitPage key={sub ?? ''} id={sub} go={go} />}
     </>
   );

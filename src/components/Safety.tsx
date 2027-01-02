@@ -1,3 +1,4 @@
+import { secretRec, useHide } from '../lib/secret';
 import React, { useEffect, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import * as store from '../lib/store';
@@ -15,12 +16,13 @@ const label = (r: Rec) => {
 
 export function Safety() {
   store.useVersion();
+  const hide = useHide();
   const [snaps, setSnaps] = useState<store.SnapshotInfo[]>([]);
   const [, refresh] = useState(0);
   const [msg, setMsg] = useState('');
   const load = () => store.snapshotList().then((l) => setSnaps(l.sort((a, b) => (b.at ?? 0) - (a.at ?? 0))), () => {});
   useEffect(() => { void load(); seenClash(); }, []);
-  const trash = store.allRecords().filter((r) => r.deleted && r.data && r.kind !== 'check' && r.kind !== 'edge' && r.kind !== 'qcost' && r.kind !== 'mver').sort((a, b) => b.updatedAt - a.updatedAt);
+  const trash = store.allRecords().filter((r) => r.deleted && r.data && !(hide && secretRec(r)) && r.kind !== 'check' && r.kind !== 'edge' && r.kind !== 'qcost' && r.kind !== 'mver').sort((a, b) => b.updatedAt - a.updatedAt);
   const old = versions();
   return (
     <>
@@ -49,7 +51,7 @@ export function Safety() {
       {old.length > 0 && (
         <Card title={`Сақталған нұсқалар (${old.length})`}>
           <p className="muted">Бір жолды екі құрылғыда әртүрлі жазғанда не себеттегі жазбаны ауыстырғанда қалған бұрынғы нұсқалар.</p>
-          {old.map((v, i) => (
+          {old.map((v, i) => hide && secretRec(v.rec) ? null : (
             <div key={i} className="row justify-between bg-soft">
               <span className="min-w-0 truncate text-sm">{label(v.rec)}</span>
               <DeleteButton label="Осы нұсқаны алу" confirm="Растау" onDelete={() => { if (v.rec.data) store.put(v.rec.kind, v.rec.id, v.rec.data); refresh((n) => n + 1); }} />

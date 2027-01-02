@@ -5,6 +5,8 @@ import * as store from '../lib/store';
 import { DEFAULTS, type Quit, type QuitCost, type QuitRelapse, type QuitNote } from '../lib/types';
 import { MONTHS, shortDate, isDate } from '../lib/dates';
 import { DAY, localDate, localTime, toMs, periods, length, fullDays, split, costOn, savings, sum, span, inSpan, type Span } from '../lib/quit';
+import { isSecret, useHide } from '../lib/secret';
+import { renameZero } from '../lib/sweet';
 import { Slips } from '../components/Slips';
 import { ResearchButton } from '../habits/ResearchButton';
 import { useLang, type T } from '../lib/lang';
@@ -47,6 +49,7 @@ function QuitForm({ quit, row, t, onDone }: { quit?: Full; row?: Row; t: T; onDo
   const base = quit ?? DEFAULTS.quit;
   const startMs = quit ? Date.parse(quit.start) : Date.now();
   const [f, setF] = useState({ title: base.title, icon: base.icon, color: base.color, description: base.description, note: base.note, currency: base.currency });
+  const [secret, setSecret] = useState(base.secret), hidden = isSecret({ ...f, secret });
   const [date, setDate] = useState(localDate(startMs)), [time, setTime] = useState(localTime(startMs));
   const today = localDate(Date.now());
   const oldCost = row ? costOn(row.costs, today) : 0;
@@ -65,7 +68,7 @@ function QuitForm({ quit, row, t, onDone }: { quit?: Full; row?: Row; t: T; onDo
     if (!(amount >= 0) || !Number.isFinite(amount)) return setErr(t('Шығын 0 немесе одан үлкен сан болуы керек.', 'Расход должен быть числом не меньше 0.'));
     const id = quit?.id ?? store.newId('quit');
     const all = store.allRecords().filter((r) => r.kind === 'quit');
-    store.put('quit', id, { ...base, ...f, title: f.title.trim() || t('Атаусыз әдет', 'Без названия'), icon: f.icon.trim() || '🚫', start: new Date(ms).toISOString(), order: quit ? quit.order : all.length });
+    store.put('quit', id, { ...base, ...f, secret, title: f.title.trim() || t('Атаусыз әдет', 'Без названия'), icon: f.icon.trim() || '🚫', start: new Date(ms).toISOString(), order: quit ? quit.order : all.length });
     // Жаңа әдетте шығын басынан бастап, кейінгі өзгеріс таңдалған күннен бастап қана саналады
     if (!quit) { if (amount > 0) store.put('qcost', `qcost:${id}:1970-01-01`, { quitId: id, from: '1970-01-01', amount }); }
     else if (amount !== oldCost) store.put('qcost', `qcost:${id}:${isDate(from) ? from : today}`, { quitId: id, from: isDate(from) ? from : today, amount });
@@ -97,6 +100,7 @@ function QuitForm({ quit, row, t, onDone }: { quit?: Full; row?: Row; t: T; onDo
           {quit && Number(cost.replace(',', '.') || 0) !== oldCost && <label className="lbl">{t('Жаңа мөлшер қай күннен', 'Новая сумма с даты')}<input id="q-from" type="date" max={today} className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></label>}
         </div>
         <label className="lbl">{t('Жеке заметка', 'Личная заметка')}<textarea id="q-note" className="input grow-area" rows={2} value={f.note} onChange={set('note')} /></label>
+        <label className="flex items-center gap-2 text-sm"><input id="q-secret" type="checkbox" className="h-5 w-5 shrink-0" checked={hidden} onChange={(e) => setSecret(e.target.checked ? 'yes' : 'no')} />{t('«Жасыру» басылғанда көрінбесін', 'Не показывать при нажатии «Скрыть»')}</label>
         {err && <p role="alert" className="text-sm font-semibold text-bad">{err}</p>}
         <div className="flex flex-wrap gap-2"><button className="btn primary">{t('Сақтау', 'Сохранить')}</button><button type="button" className="btn" onClick={() => onDone()}>{t('Бас тарту', 'Отмена')}</button></div>
       </form>
@@ -235,7 +239,7 @@ function Detail({ row, t, go }: { row: Row; t: T; go: (p: string) => void }) {
         <p className="muted">{t('Қазіргі кезең басталды', 'Текущий период с')}: {dt(row.current.from)}</p>
         {q.note && <p className="whitespace-pre-wrap break-words text-sm">{q.note}</p>}
       </section>
-      <Slips quitId={q.id} title={q.title} icon={q.icon} t={t} />
+      <Slips quitId={q.id} title={q.title} icon={q.icon} sweet={q.sweet} t={t} />
       <ResearchButton source={'quit:' + q.id} title={q.title} behavior={q.description} />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label={t('Үздік нәтиже', 'Лучший результат')} value={dur(row.best, t)} />
@@ -266,14 +270,16 @@ function Detail({ row, t, go }: { row: Row; t: T; go: (p: string) => void }) {
   );
 }
 
-export default function QuitPage({ id, go }: { id?: string; go: (p: string) => void }) {
+export default function QuitPage({ id: want, go }: { id?: string; go: (p: string) => void }) {
   const { lang, setLang, t } = useLang();
   const now = useNow();
-  const rows = useData(now);
+  const hide = useHide(), all = useData(now), rows = hide ? all.filter((r) => !isSecret(r.q)) : all;
+  useEffect(() => { renameZero(); }, [all.length]); // басқа құрылғыдан кейін келген жазба үшін
   const [adding, setAdding] = useState(false);
   const active = rows.filter((r) => !r.q.archived), archived = rows.filter((r) => r.q.archived);
+  const id = hide && all.some((r) => r.q.id === want && isSecret(r.q)) ? undefined : want; // жасырылғанда ашық тұрған бет тізімге қайтады
   const row = rows.find((r) => r.q.id === id);
-  const trash = store.allRecords().filter((r) => r.kind === 'quit' && r.deleted && r.data);
+  const trash = store.allRecords().filter((r) => r.kind === 'quit' && r.deleted && r.data && !(hide && isSecret(r.data as Quit)));
   const move = (i: number, by: number) => {
     const next = [...active];
     [next[i], next[i + by]] = [next[i + by], next[i]];
@@ -290,7 +296,7 @@ export default function QuitPage({ id, go }: { id?: string; go: (p: string) => v
         </div>
         {r.costs.length > 0 && <div className="text-sm font-semibold text-ok">{t('Үнемделген (болжам)', 'Сэкономлено (расчёт)')}: {money(r.saved, r.q.currency)}</div>}
       </button>
-      {!r.q.archived && active.length > 1 && (
+      {!hide && !r.q.archived && active.length > 1 && (
         <div className="flex justify-end gap-1">
           <button className="icon-btn" disabled={i === 0} aria-label={t('Жоғары жылжыту', 'Выше')} onClick={() => move(i, -1)}><ChevronUp size={16} /></button>
           <button className="icon-btn" disabled={i === active.length - 1} aria-label={t('Төмен жылжыту', 'Ниже')} onClick={() => move(i, 1)}><ChevronDown size={16} /></button>
