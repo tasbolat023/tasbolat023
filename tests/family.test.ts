@@ -69,3 +69,5 @@ test('алғаш ашқанда алыс тармақ жиналады, ізде
   for (const p of g.list) if (p.id !== 'alone') assert.ok(treeLayout(g, reveal(g, c, p.id)).nodes.some((n) => n.id === p.id), p.id);
 });
 test('нағашы атауы маған қарап айтылады', () => { const g = build([p(ME, 'm', { mother: 'm', born: '2000' }), p('m', 'f', { father: 'mf', born: '1958' }), p('mf', 'm'), p('a', 'f', { father: 'mf', born: '1959' }), p('b', 'm', { father: 'mf', born: '2003' }), p('c', 'm', { father: 'mf' })]); assert.deepEqual(['a', 'b', 'c'].map((x) => g.rel.get(x)!.label), ['Нағашы әпкем', 'Нағашы інім', 'Нағашы ағам']); });
+
+test('атамның ер бауыры: інісі не ағасы емес, «бауыры»', () => { const g = build([p(ME, 'm', { father: 'f' }), p('f', 'm', { father: 'ff' }), p('ff', 'm', { father: 'fff', born: '1923' }), p('fff', 'm'), p('b', 'm', { father: 'fff', than: { id: 'ff', older: false } }), p('c', 'm', { father: 'fff', born: '1920' }), p('bs', 'm', { father: 'b' })]); assert.deepEqual(['b', 'c', 'bs'].map((x) => g.rel.get(x)!.label), ['Атамның бауыры', 'Атамның бауыры', 'Атамның бауырының ұлы']); });

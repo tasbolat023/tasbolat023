@@ -79,7 +79,7 @@ export interface Resource { date: string; type: string; title: string; text: str
 export interface QuitSlip { quitId: string; at: string; litres: number; money: number; place: string; note: string }
 export interface Pin { cardId: string }
 // күнделікті рефлексия: бір күнге бір жазба (id = reflect:күні); add/drop — қолмен түзетілген тақырыптар
-export interface Reflect { date: string; fields: Record<string, string>; done: boolean; doneAt: string; add: string[]; drop: string[] }
+export interface Reflect { date: string; fields: Record<string, string>; done: boolean; doneAt: string; add: string[]; drop: string[]; goal?: string }
 export interface Settings { start: string; end: string }
 export interface Improve { date: string; status: 'progress' | 'done'; answers: Record<string, string>; more: Record<string, string>; title: string; current: string; weak: string; options: string; chosen: string; expected: string; stage: string; evaluation: string; score: number; minutes: number; digest: Record<string, string> }
 export interface Idea { date: string; title: string; category: string; current: string; better: string; change: string; how: string; tool: string; saving: string; result: string; firstStep: string; done: boolean }

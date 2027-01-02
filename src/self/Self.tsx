@@ -8,10 +8,11 @@ import { addDays, diffDays, longDate, shortDate } from '../lib/dates';
 import { Card, DeleteButton, Empty, Field, Stat, useToday } from '../components/ui';
 import { CopyButton } from '../kaizen/parts';
 import { DIAG, LITE_MIN, PLAN, WEEKS } from './content';
-import { analyse, claudeText, dayText, doneIn, doneToday, has, isDone, isLite, nextDay, numbers, profileText, medOf, runOn, tasksOf, weekOf, SLOTS, WAS, type Data, type Prog } from './model';
+import { analyse, claudeText, dayText, doneIn, doneToday, has, isDone, isLite, nextDay, numbers, profileText, medOf, runOn, tasksOf, weekOf, oneOf, SLOTS, WAS, type Data, type Prog } from './model';
 import { dataOf, saveCheck, saveDay, saveProg, useData, useProg, wipe } from './data';
 import { MedCentre, MedPage } from './Meditate';
 import { ShiftButton, Watch } from './Watch';
+import { AskDay, DashOne, OneHome, Setup } from './One';
 import { DayPage, MainPattern, Mode, Patterns, ProfileEdit, Report } from './Day';
 
 type Go = (p: string) => void;
@@ -23,14 +24,10 @@ export function SelfPage({ sub = '', go }: { sub?: string; go: Go }) {
 }
 
 function Intro({ go, sub }: { go: Go; sub: string }) {
-  const today = useToday(), past = (store.useList('nprog') as Prog[]).filter((p) => p.end).sort((a, b) => b.start.localeCompare(a.start)), old = past.find((p) => 'past~' + p.id === sub);
+  const past = (store.useList('nprog') as Prog[]).filter((p) => p.end).sort((a, b) => b.start.localeCompare(a.start)), old = past.find((p) => 'past~' + p.id === sub);
   if (old) return <PastRun run={old} go={go} />;
-  return <div className="flex flex-col gap-3" data-self-intro>
-    <section className="card !gap-3 !border-accent"><p className="text-sm font-semibold text-accent">Жаңа мен 2.0</p><h2 className="text-2xl font-bold">Тұлғаны қайта қалыптастыру</h2><p className="leading-relaxed">28 күнде қазіргі өзіңізді зерттеп, керек емес үлгілерді тауып, жаңа тұлғаңызды нақты әрекетпен жаттықтырасыз. Күніне 20–30 минут, уақыт аз болса, жеңіл күн: бір сұрақ және 5 минут.</p>
-      <button className="btn primary self-start" onClick={() => { store.put('nprog', store.newId('nprog'), { ...DEFAULTS.nprog, start: today }); go('kaizen/self/diag'); }}>Бастау</button></section>
-    {WEEKS.map((w) => <div key={w.n} className={`card !border-l-4 !gap-1 ${w.soft}`}><span className={`text-sm font-semibold ${w.ink}`}>{w.n}-апта</span><b>{w.name}</b><p className="text-sm text-mute">{w.goal}</p></div>)}
-    <p className="text-sm text-mute">Бұл медициналық ем емес. Медитация, ойша жаттығу және өзін бақылау назарды басқаруға, мінез-құлықты жаттықтыруға көмектесетін құралдар ретінде қолданылады.</p>
-    {past.length > 0 && <Card title="Өткен айналымдар">{past.map((p) => <button key={p.id} className="row justify-between text-left" onClick={() => go('kaizen/self/past~' + p.id)}><span>{shortDate(p.start)} – {shortDate(p.end)}</span><ArrowRight size={16} /></button>)}</Card>}
+  return <div className="flex flex-col gap-3" data-self-intro><Setup go={go} />
+    {past.length > 0 && <Card title="Өткен айналымдар">{past.map((p) => <button key={p.id} className="row justify-between text-left" onClick={() => go('kaizen/self/past~' + p.id)}><span className="min-w-0 [overflow-wrap:anywhere]">{shortDate(p.start)} – {shortDate(p.end)}{p.fields.one && `: ${p.fields.one}`}</span><ArrowRight size={16} className="shrink-0" /></button>)}</Card>}
   </div>;
 }
 function PastRun({ run, go }: { run: Prog; go: Go }) {
@@ -42,8 +39,9 @@ function Inside({ run, sub, go }: { run: Prog; sub: string; go: Go }) {
   const today = useToday(), d = useData(run, today), n = Number(sub.slice(1)), [kind, id, at] = sub.split('~');
   const page = sub === 'diag' ? <Diag d={d} go={go} /> : sub === 'med' ? <MedCentre d={d} go={go} /> : kind === 'm' && id ? <MedPage key={sub} id={id} n={Number(at) || 0} d={d} go={go} /> : sub === 'watch' ? <Watch d={d} /> : sub === 'me' ? <><ProfileEdit d={d} go={go} /><MainPattern d={d} /><Patterns d={d} /></> : sub === 'insight' ? <Insight d={d} go={go} />
     : /^w[1-4]$/.test(sub) ? <WeekPage w={n} d={d} go={go} /> : /^d\d+$/.test(sub) && n >= 1 && n <= 28 ? <DayPage key={n} n={n} d={d} go={go} /> : null;
-  if (!page) return <HomePage d={d} go={go} />;
-  return <div className="flex flex-col gap-3">{kind !== 'm' && <button className="self-start text-sm font-semibold text-accent" onClick={() => go('kaizen/self')}>← Жаңа мен 2.0</button>}{page}</div>;
+  if (sub !== 'more' && !page) return oneOf(run) ? <OneHome run={run} go={go} /> : <Setup run={run} go={go} />;
+  if (!page) return <div className="flex flex-col gap-3"><button className="self-start text-sm font-semibold text-accent" onClick={() => go('kaizen/self')}>← Жаңа мен 2.0</button><HomePage d={d} go={go} /></div>;
+  return <div className="flex flex-col gap-3">{kind !== 'm' && <button className="self-start text-sm font-semibold text-accent" onClick={() => go('kaizen/self/more')}>← Қосымша</button>}{page}</div>;
 }
 
 const Dots = ({ w, d }: { w: number; d: Data }) => <span className="flex gap-1" aria-hidden>{PLAN.filter((p) => weekOf(p.n) === w).map((p) => <i key={p.n} className={`h-1.5 flex-1 rounded-full ${isDone(d.days.get(p.n)) ? WEEKS[w - 1].bar : 'bg-line'}`} />)}</span>;
@@ -60,7 +58,7 @@ function HomePage({ d, go }: { d: Data; go: Go }) {
     <MainPattern d={d} />
     <Card title="Өзіңді бақыла" action={<button className="text-sm font-semibold text-accent" onClick={() => go('kaizen/self/watch')}>Барлығы</button>}><ShiftButton d={d} /></Card>
     <div className="grid grid-cols-2 gap-2">{tile('med', <Sparkles size={20} />, 'Медитация', `${num.meds} рет, ${num.minutes} мин`)}{tile('watch', <Eye size={20} />, 'Бақылау', `${num.logs} жазба`)}{tile('me', <FileText size={20} />, 'Жаңа тұлғам', has(d.run.me.qualities) ? 'құжат толтырылуда' : 'әлі бос')}{tile('insight', <BarChart3 size={20} />, 'Аналитика', `${num.tasks} тапсырма орындалды`)}</div>
-    <Evening run={d.run} date={d.today} />
+    {!oneOf(d.run) && <Evening run={d.run} date={d.today} />}
     {last && last.date !== d.today && <Card title="Соңғы рефлексия"><p className="text-sm text-mute">{longDate(last.date)}{last.was && `: ${WAS[last.was]}`}</p>{has(last.evening) && <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{last.evening}</p>}</Card>}
     <button className="btn self-start" aria-expanded={more} onClick={() => setMore(!more)}>Басқару</button>
     {more && <Card title="Басқару"><div className="flex flex-col items-start gap-2" data-manage><p className="text-sm text-mute">Айналымды аяқтасаңыз, барлық жауап «Өткен айналымдарда» сақталады және жаңасын бастауға болады.</p><DeleteButton label="Айналымды аяқтау" confirm="Растау: аяқтау" onDelete={() => store.patch('nprog', d.run.id, { end: d.today })} /><button className="btn" onClick={() => go('kaizen/self/diag')}>Диагностиканы ашу</button><DeleteButton label="Модульдің барлық дерегін өшіру" confirm="Растау: бәрін өшіру" onDelete={wipe} /><p className="text-xs text-mute">Өшірілгені себетке түседі, Баптаулардан қайтаруға болады. Экспорт: Баптаулар → Экспорт → «Жаңа мен».</p></div></Card>}
@@ -97,7 +95,9 @@ function Insight({ d, go }: { d: Data; go: Go }) {
 
 // ── басқа бөлімдерге ──
 function Evening({ run, date }: { run: Prog; date: string }) {
-  const r = store.useRec<'ncheck'>('ncheck:' + date), p = r?.run === run.id ? r : undefined;
+  const r = store.useRec<'ncheck'>('ncheck:' + date), p = r?.run === run.id ? r : undefined, o = oneOf(run);
+  if (o && date >= o.from && date <= addDays(o.from, 27)) return <Card title="Жаңа мен"><div data-evening><AskDay run={run} date={date} /></div></Card>;
+  if (o && !p?.was && !p?.evening) return null;
   return <Card title="Кешкі рефлексия"><div className="flex flex-col gap-3" data-evening><p className="text-sm">Бүгін жаңа мен болып әрекет еттім бе?</p><div className="flex flex-wrap gap-2" role="group" aria-label="Жаңа мен болып әрекет еттім бе">{([['yes', 'Иә'], ['part', 'Жартылай'], ['no', 'Жоқ']] as const).map(([k, l]) => <button key={k} className={`btn ${p?.was === k ? 'primary' : ''}`} aria-pressed={p?.was === k} onClick={() => saveCheck(run.id, date, { was: p?.was === k ? '' : k })}>{l}</button>)}</div><Field id="self-evening" label="Ескі мен қай сәтте шықты? (міндетті емес)" value={p?.evening ?? ''} onChange={(v) => saveCheck(run.id, date, { evening: v })} /></div></Card>;
 }
 function Act({ d, date }: { d: Data; date: string }) {
@@ -112,11 +112,5 @@ export function DaySelf({ date }: { date: string }) {
 }
 export function DayCheck({ date }: { date: string }) { store.useVersion(); const run = runOn(store.list('nprog') as Prog[], date); return run ? <Evening run={run} date={date} /> : null; }
 export function DashSelf({ go }: { go: Go }) {
-  const run = useProg(); return run ? <Dash run={run} go={go} /> : null;
-}
-function Dash({ run, go }: { run: Prog; go: Go }) {
-  const today = useToday(), d = useData(run, today), next = nextDay(d.days), rest = doneToday(d.days, today), p = PLAN[Math.min(28, next) - 1];
-  return <Card title="Жаңа мен 2.0" action={<button className="text-sm font-semibold text-accent" aria-label="Жаңа мен бетін ашу" onClick={() => go('kaizen/self')}><ArrowRight size={18} /></button>}><div className="flex flex-col gap-3" data-dash-self>
-    {next > 28 ? <p className="text-sm text-mute">28 күн аяқталды</p> : rest ? <p className="text-sm font-semibold text-ok">Бүгінгі күн аяқталды</p> : <button className="btn !h-auto self-start whitespace-normal py-2 text-left" onClick={() => go('kaizen/self/d' + next)}><Play size={16} className="shrink-0" />{next}-күн: {p.title}</button>}
-    <Act d={d} date={today} /><ShiftButton d={d} /></div></Card>;
+  const run = useProg(); return run ? <DashOne run={run} go={go} /> : null;
 }
