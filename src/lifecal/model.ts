@@ -1,5 +1,5 @@
 // Өмір күнтізбесінің есебі. Барлығы туған күннен шығады, ойдан қосылған дерек жоқ.
-import { addDays, addMonths, diffDays, isDate, parse, ymd } from '../lib/dates';
+import { KZ_OFFSET, addDays, addMonths, diffDays, isDate, parse, todayKZ, weekday, ymd } from '../lib/dates';
 
 export type Who = 'me' | 'dad' | 'mom';
 export const PEOPLE: [Who, string][] = [['me', 'Менің өмірім'], ['dad', 'Әкем'], ['mom', 'Анам']];
@@ -9,7 +9,7 @@ export const QUESTIONS = (n: number): [string, string][] => [['who', `${n} жа�
 export const STATS: [string, string][] = [['age', 'Қазіргі жасы'], ['lived', 'Өмір сүрген күндері'], ['left', 'Болжамды жасқа дейінгі күндер'], ['pct', 'Өткен пайызы'], ['next', 'Келесі туған күн']];
 export type Design = 'weeks' | 'months' | 'years';
 export const DESIGNS: [Design, string][] = [['weeks', 'Апталар'], ['months', 'Айлар'], ['years', 'Жылдар']];
-export const COLORS: ['past' | 'left' | 'today' | 'event', string, string][] = [['past', 'Өткен күндер', 'var(--ok)'], ['left', 'Алдағы күндер', 'var(--line)'], ['today', 'Бүгін', 'var(--accent)'], ['event', 'Маңызды оқиға', 'var(--warn)']];
+export const COLORS: ['past' | 'left' | 'today' | 'event', string, string][] = [['past', 'Өткен күндер', 'var(--past)'], ['left', 'Алдағы күндер', 'var(--line)'], ['today', 'Бүгін', 'var(--accent)'], ['event', 'Маңызды оқиға', 'var(--ink)']];
 export const hex = (v: string) => /^#[0-9a-f]{6}$/i.test(v);
 export const okSpan = (n: number) => Number.isInteger(n) && n >= 1 && n <= 130;
 export const okBirth = (s: string, today: string) => isDate(s) && s >= '1900-01-01' && s <= today;
@@ -40,3 +40,16 @@ export function grid(birth: string, span: number, today: string, design: Design,
   return { cells, cols: design === 'months' ? 12 : 53, rows };
 }
 export const dateAt = (birth: string, n: number) => addDays(birth, n);
+
+// «Әлі қанша рет?»: қазіргі жиілік сақталса, болжамды жасқа дейін неше рет болады
+export const PERS: [string, string, number][] = [['week', 'Аптасына', 7], ['month', 'Айына', 30.436875], ['year', 'Жылына', 365.2425]];
+export const perOf = (v: string) => PERS.find((p) => p[0] === v) ?? PERS[1];
+export const okTimes = (n: number) => Number.isFinite(n) && n > 0 && n <= 1000;
+export const timesLeft = (n: number, per: string, days: number) => (okTimes(n) && days > 0 ? Math.floor((days / perOf(per)[2]) * n + 1e-9) : 0);
+
+// ── апта бағасы ── тор шаршысы туған күннен, апта дүйсенбіден басталады: шаршының ортаңғы күні қай аптада болса, сол аптаныкі
+export type Rate = 'good' | 'mid' | 'bad';
+export const mondayOf = (d: string) => addDays(d, -weekday(d));
+export const weekOf = (from: string, to: string) => mondayOf(addDays(from, Math.floor(diffDays(from, to) / 2)));
+// жексенбі түн ортасына дейінгі толық сағат (Қазақстан уақыты)
+export const hoursLeft = (now: number) => { const d = todayKZ(now), end = Date.parse(addDays(mondayOf(d), 7) + 'T00:00:00Z') - KZ_OFFSET; return Math.floor((end - now) / 3600000); };

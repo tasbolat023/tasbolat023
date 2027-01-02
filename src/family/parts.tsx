@@ -2,10 +2,11 @@ import React, { useMemo, useRef, useState } from 'react';
 import { FileText, ImagePlus, Plus, User } from 'lucide-react';
 import * as store from '../lib/store';
 import { SAFE, shrink } from '../lib/photo';
-import type { FamEvent, PersonPhoto } from '../lib/types';
+import { DEFAULTS, type FamEvent, type Person, type PersonPhoto } from '../lib/types';
+import { todayKZ } from '../lib/dates';
 import { DeleteButton, Drawer } from '../components/ui';
 import { give } from './export';
-import { ME, addRelative, build, ensureParent, lifeSpan, nameOf, people, readDate, sameName, sexFor, showDate, type Graph, type Link, type P } from './model';
+import { ME, addRelative, ageText, build, ensureParent, isDead, lifeSpan, nameOf, people, readDate, sameName, sexFor, showDate, type Graph, type Link, type P } from './model';
 
 export type Go = (p: string) => void;
 export type Photo = PersonPhoto & { id: string };
@@ -18,15 +19,16 @@ export function useFamily() {
 }
 export const Face = ({ src, size = 44, dead }: { src?: string; size?: number; dead?: boolean }) => <span className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-line text-mute ${dead ? 'grayscale' : ''}`} style={{ width: size, height: size }}>{src ? <img src={src} alt="" draggable={false} className="h-full w-full object-cover" /> : <User size={size * 0.5} />}</span>;
 export function PersonCard({ g, p, face, onClick, small, mark }: { g: Graph; p: P; face?: string; onClick?: () => void; small?: boolean; mark?: boolean }) {
-  const span = lifeSpan(p), edge = p.sex === 'm' ? 'var(--accent)' : p.sex === 'f' ? '#d977a8' : 'var(--line)';
+  const span = [lifeSpan(p), ageText(p, todayKZ())].filter(Boolean).join(' · '), edge = p.sex === 'm' ? 'var(--accent)' : p.sex === 'f' ? '#d977a8' : 'var(--line)';
   return <button type="button" data-person={p.id} onClick={onClick} className={`flex w-full min-w-0 items-center gap-2 rounded-xl bg-card text-left ${small ? 'h-full px-2' : 'p-3'}`} style={{ border: `${mark || p.id === ME ? 2.5 : 1.5}px solid ${edge}`, boxShadow: mark ? '0 0 0 4px var(--accent-soft)' : undefined }}>
     <Face src={face} size={small ? 40 : 48} dead={p.dead || !!p.died} />
     <span className="min-w-0 flex-1"><b className={`block ${small ? 'truncate text-[13px] leading-tight' : '[overflow-wrap:anywhere]'} ${p.name.trim() || p.id === ME ? '' : 'font-medium text-mute'}`}>{nameOf(g, p.id)}</b>{g.rel.get(p.id)!.label !== nameOf(g, p.id) && <span className={`block text-accent ${small ? 'truncate text-[11px] leading-tight' : 'text-sm'}`}>{g.rel.get(p.id)!.label}</span>}{span && <span className="block truncate text-[11px] leading-tight text-mute">{span}</span>}</span>
   </button>;
 }
-export function DateField({ label, value, onChange, id }: { label: string; value: string; onChange: (v: string) => void; id: string }) {
+export const ageHint = (p: Person) => { const a = ageText(p, todayKZ()); return a && (isDead(p) ? `${a}ында қайтыс болған` : `${a}та`); };
+export function DateField({ label, value, onChange, id, hint }: { hint?: string; label: string; value: string; onChange: (v: string) => void; id: string }) {
   const [text, setText] = useState(showDate(value)), bad = readDate(text) === null;
-  return <label className="lbl">{label}<input id={id} className={`input ${bad ? '!border-bad' : ''}`} inputMode="text" placeholder="1950 немесе 12.05.1950" value={text} onChange={(e) => { setText(e.target.value); const d = readDate(e.target.value); if (d !== null) onChange(d); }} />{bad && <span className="text-xs text-bad">Жыл (1950) не толық күн (12.05.1950). Осылай болмаса сақталмайды.</span>}</label>;
+  return <label className="lbl">{label}<input id={id} className={`input ${bad ? '!border-bad' : ''}`} inputMode="text" placeholder="1950 немесе 12.05.1950" value={text} onChange={(e) => { setText(e.target.value); const d = readDate(e.target.value); if (d !== null) onChange(d); }} />{bad && <span className="text-xs text-bad">Жыл (1950) не толық күн (12.05.1950). Осылай болмаса сақталмайды.</span>}{!bad && hint && <b className="text-sm text-accent" data-age>{hint}</b>}</label>;
 }
 
 // ---------- адам қосу
@@ -65,7 +67,7 @@ export function AddPerson({ base = ME, first = '', onClose, go }: { base?: strin
         {(key === 'spouse' ? !sexFor(b, 'spouse') : key === 'other') && <label className="lbl">Жынысы<select className="input" value={sex} onChange={(e) => setSex(e.target.value as any)}><option value="">Белгісіз</option><option value="m">Ер</option><option value="f">Әйел</option></select></label>}
         {key === 'other' && <label className="lbl">Туыстығы (өз сөзіңізбен)<input id="p-call" className="input" placeholder="Мысалы: құда, өкіл әке" value={call} onChange={(e) => setCall(e.target.value)} /></label>}
         {(key === 'son' || key === 'daughter') && mates.length > 0 && <label className="lbl">{b.sex === 'f' ? 'Әкесі' : 'Анасы'}<select className="input" value={other} onChange={(e) => setOther(e.target.value)}><option value="">Белгісіз</option>{mates.map((s) => <option key={s.id} value={s.id}>{nameOf(g, s.id)}</option>)}</select></label>}
-        <DateField id="p-born" label="Туған жылы не күні (білсеңіз)" value={born} onChange={setBorn} />
+        <DateField id="p-born" label="Туған жылы не күні (білсеңіз)" value={born} onChange={setBorn} hint={ageHint({ ...DEFAULTS.person, born, dead })} />
         <label className="flex min-h-[40px] items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={dead} onChange={(e) => setDead(e.target.checked)} />Қайтыс болған</label>
         {err && <p role="alert" className="text-sm font-semibold text-bad">{err}</p>}
         <button className="btn primary min-h-[46px] justify-center">Сақтау</button>{(key === 'father' || key === 'mother') && !name.trim() && !g.byId.has(b[key]) && <button type="button" className="btn min-h-[44px] justify-center" onClick={() => save(undefined, true)}>Атын білмеймін, орнын аша беру</button>}<p className="text-xs text-mute">Қалған мәліметі мен фотосын кейін профилінен толтырасыз.</p>

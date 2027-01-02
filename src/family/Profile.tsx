@@ -3,13 +3,13 @@ import { ArrowLeft, Pencil, Plus } from 'lucide-react';
 import * as store from '../lib/store';
 import { DEFAULTS, type Person } from '../lib/types';
 import { Card, DeleteButton, Empty, Head, useToday } from '../components/ui';
-import { AddPerson, Album, DateField, Face, PersonCard, useFamily, type Ev, type Go } from './parts';
-import { ME, ageOf, isDead, lifeSpan, lostWithout, nameOf, showDate, unlink, type Link, type P } from './model';
+import { AddPerson, Album, DateField, ageHint, Face, PersonCard, useFamily, type Ev, type Go } from './parts';
+import { ME, ageText, isDead, lifeSpan, lostWithout, nameOf, showDate, unlink, type Link, type P } from './model';
 
 export default function Profile({ id, go }: { id: string; go: Go }) {
   const { g, faces } = useFamily(), p = g.byId.get(id), today = useToday(), [edit, setEdit] = useState(false), [add, setAdd] = useState<string | null>(null), events = (store.useList('famevent') as Ev[]).filter((e) => e.people.includes(id)).sort((a, b) => a.date.localeCompare(b.date));
   if (!p) return <><button className="btn self-start" onClick={() => go('family')}><ArrowLeft size={16} />Шежіре</button><Empty>Бұл адам шежіреде жоқ. Өшірілген болса, Баптаулардағы себеттен қайтаруға болады.</Empty></>;
-  const r = g.rel.get(id)!, set = (x: Partial<Person>) => store.put('person', id, { ...(store.get<'person'>(id) ?? { ...DEFAULTS.person, sex: id === ME ? 'm' : '' }), ...x }), age = ageOf(p, today), lost = edit && id !== ME ? lostWithout(g, id) : 0;
+  const r = g.rel.get(id)!, set = (x: Partial<Person>) => store.put('person', id, { ...(store.get<'person'>(id) ?? { ...DEFAULTS.person, sex: id === ME ? 'm' : '' }), ...x }), age = ageText(p, today), lost = edit && id !== ME ? lostWithout(g, id) : 0;
   const row = (title: string, l: P[], link: Link | '', one = false) => <div className="flex flex-col gap-2" data-kin-row={title}><div className="flex items-center justify-between gap-2"><b className="text-sm text-mute">{title}{!one && l.length > 1 ? ` · ${l.length}` : ''}</b>{(!one || !l.length) && <button type="button" className="btn" aria-label={`Қосу: ${title}`} onClick={() => setAdd(link)}><Plus size={15} />Қосу</button>}</div>
     {l.map((q) => <div key={q.id} className="flex items-center gap-2"><div className="min-w-0 flex-1"><PersonCard g={g} p={q} face={faces.get(q.id)} onClick={() => go('family/p/' + q.id)} /></div>{edit && (title !== 'Бауырлары') && <DeleteButton label="Ажырату" confirm="Растау" onDelete={() => unlink(id, q.id)} />}</div>)}</div>;
   const text = (k: 'bio' | 'history' | 'note', title: string) => p[k].trim() && <div><b className="text-sm text-mute">{title}</b><p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{p[k]}</p></div>;
@@ -17,10 +17,10 @@ export default function Profile({ id, go }: { id: string; go: Go }) {
   const parents = [g.byId.get(p.father), g.byId.get(p.mother)];
   return <>
     <div className="flex flex-wrap items-center justify-between gap-2"><button className="btn" onClick={() => go('family')}><ArrowLeft size={16} />Шежіре</button><button className={`btn ${edit ? 'primary' : ''}`} onClick={() => setEdit(!edit)}><Pencil size={15} />{edit ? 'Дайын' : 'Өңдеу'}</button></div>
-    <Card><div className="flex items-center gap-4" data-profile={id}><Face src={faces.get(id)} size={84} dead={isDead(p)} /><div className="min-w-0"><Head title={nameOf(g, id)} /><p className="font-semibold text-accent" data-kin-label>{r.label}</p>{lifeSpan(p) && <p className="text-sm text-mute">{lifeSpan(p)}{age !== null ? ` · ${age} жас` : ''}</p>}</div></div>
+    <Card><div className="flex items-center gap-4" data-profile={id}><Face src={faces.get(id)} size={84} dead={isDead(p)} /><div className="min-w-0"><Head title={nameOf(g, id)} /><p className="font-semibold text-accent" data-kin-label>{r.label}</p>{lifeSpan(p) && <p className="text-sm text-mute">{lifeSpan(p)}{age && ` · ${age}`}</p>}</div></div>
       {edit ? <div className="flex flex-col gap-3" data-edit>
         <label className="lbl">Аты-жөні<input id="p-name" className="input" value={p.name} onChange={(e) => set({ name: e.target.value })} /></label>
-        <div className="grid gap-3 sm:grid-cols-2"><DateField id="p-born" label="Туған күні" value={p.born} onChange={(born) => set({ born })} />{(isDead(p)) && <DateField id="p-died" label="Қайтыс болған күні" value={p.died} onChange={(died) => set({ died, dead: true })} />}</div>
+        <div className="grid gap-3 sm:grid-cols-2"><DateField id="p-born" label="Туған күні" value={p.born} onChange={(born) => set({ born })} hint={ageHint(p)} />{(isDead(p)) && <DateField id="p-died" label="Қайтыс болған күні" value={p.died} onChange={(died) => set({ died, dead: true })} />}</div>
         {id !== ME && <label className="flex min-h-[40px] items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={isDead(p)} onChange={(e) => set({ dead: e.target.checked, ...(!e.target.checked && { died: '' }) })} />Қайтыс болған</label>}
         <div className="grid gap-3 sm:grid-cols-2"><label className="lbl">Өмір сүрген жері<input id="p-place" className="input" value={p.place} onChange={(e) => set({ place: e.target.value })} /></label><label className="lbl">Жынысы<select className="input" value={p.sex} disabled={g.kids(id).length > 0} onChange={(e) => set({ sex: e.target.value as Person['sex'] })}><option value="">Белгісіз</option><option value="m">Ер</option><option value="f">Әйел</option></select></label></div>
         {id !== ME && <label className="lbl">Өзім қалай атаймын (бос болса, қосымша өзі анықтайды)<input id="p-call" className="input" placeholder={r.label} value={p.call} onChange={(e) => set({ call: e.target.value })} /></label>}

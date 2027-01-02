@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS, normalize, type Person } from '../src/lib/types';
-import { ME, build, isAncestor, older, readDate, ataName, lostWithout, type P } from '../src/family/model';
+import { ME, ageText, build, isAncestor, older, readDate, ataName, lostWithout, type P } from '../src/family/model';
 import { mindLayout, treeLayout, W, H, type Layout } from '../src/family/layout';
 import { pdfOf } from '../src/family/export';
 let n = 0;
@@ -43,4 +43,9 @@ test('сақталған адам мен оқиға қайта оқылғанд�
   const person = { name: 'А', sex: 'm', born: '1990-01-02', died: '2020', dead: true, place: 'ж', father: 'f', mother: 'm', spouses: ['a', 'b'], call: 'к', than: { id: ME, older: true }, bio: 'б', history: 'т', note: 'е', face: 'p', created: 5 };
   const ev = { date: '1999', title: 'т', text: 'м', people: ['a', 'b'], created: 7 }, ph = { person: 'a', data: 'data:image/jpeg;base64,AA', caption: 'с', date: '2001', doc: '', created: 9 };
   for (const [kind, data] of [['person', person], ['famevent', ev], ['personphoto', ph]] as const) { assert.deepEqual(Object.keys(data).sort(), Object.keys(DEFAULTS[kind]).sort()); assert.deepEqual(normalize({ id: 'x', kind, data, updatedAt: 1 })!.data, data); }
+});
+
+test('жасы: толық күнмен дәл, тек жылмен аралық, марқұмда қайтқан жасы', () => {
+  const a = (born: string, o: object = {}) => ageText({ ...DEFAULTS.person, born, ...o }, '2027-01-02');
+  assert.deepEqual([a('1970-01-03'), a('1970-01-02'), a('1970'), a('2027'), a('2027-05-01'), a(''), a('1940', { dead: true }), a('1940', { died: '2012' }), a('1940-05-01', { died: '2012-04-30' })], ['56 жас', '57 жас', '56–57 жас', '0 жас', '', '', '', '71–72 жас', '71 жас']);
 });

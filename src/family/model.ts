@@ -30,6 +30,11 @@ export function ageOf(p: Person, today: string): number | null {
   const n = +end.slice(0, 4) - +p.born.slice(0, 4); if (p.born.length < 10 || end.length < 10) return p.born.length === 10 || end.length === 10 || n >= 0 ? n : null;
   return n - (end.slice(5) < p.born.slice(5) ? 1 : 0);
 }
+// тек жылы белгілі болса, туған күні өтті ме белгісіз: «56–57 жас»
+export function ageText(p: Person, today: string): string {
+  const n = ageOf(p, today), end = p.died || today; if (n === null || n < 0) return '';
+  return `${n > 0 && (p.born.length < 10 || end.length < 10) ? `${n - 1}–${n}` : n} жас`;
+}
 
 // ---------- кім үлкен: туған күні, ол болмаса қосқан кездегі белгі
 export function older(a: P, b: P): boolean | null {
