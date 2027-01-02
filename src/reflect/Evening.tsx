@@ -9,6 +9,7 @@ import { EveningHabits } from '../habits/Tracker';
 import { DayCheck } from '../self/Self';
 import { QUESTIONS, written } from './stats';
 import { useFixes } from './fix';
+import { GoalStep, goalOf } from './GoalStep';
 
 type Go = (p: string) => void;
 export const MAIN_Q = ['q1', 'q5', 'q8'];
@@ -17,8 +18,8 @@ export const eveningDate = (now: number, today: string) => { const h = new Date(
 
 export function EveningPage({ date, go }: { date: string; go: Go }) {
   const id = `reflect:${date}`, rec = store.useRec<'reflect'>(id) ?? { ...DEFAULTS.reflect, date }, fix = useFixes().get(date) ?? '', [more, setMore] = useState(false);
-  const save = (k: string, v: string) => { const r = store.get<'reflect'>(id); store.put('reflect', id, { ...DEFAULTS.reflect, ...r, date, fields: { ...(r?.fields ?? {}), [k]: v } }); };
-  const ask = ([q, title, hint]: [string, string, string]) => <div key={q} className="flex flex-col gap-1.5"><label htmlFor={q} className="font-semibold">{title}</label>{more && <p className="text-sm text-mute">{hint}</p>}<textarea id={q} className="input grow-area" rows={2} value={rec.fields[q] || ''} onChange={(e) => save(q, e.target.value)} /></div>;
+  const save = (k: string, v: string) => { const r = store.get<'reflect'>(id); store.put('reflect', id, { ...DEFAULTS.reflect, ...r, date, fields: { ...(r?.fields ?? {}), [k]: v }, ...(k === 'q8' && goalOf(date) && { goal: goalOf(date) }) }); };
+  const ask = ([q, title, hint]: [string, string, string]) => <div key={q} className="flex flex-col gap-1.5"><label htmlFor={q} className="font-semibold">{title}</label>{more && <p className="text-sm text-mute">{hint}</p>}{q === 'q8' && <GoalStep date={date} text={rec.fields.q8 || ''} onText={(v) => save('q8', v)} go={go} />}<textarea id={q} className="input grow-area" rows={2} value={rec.fields[q] || ''} onChange={(e) => save(q, e.target.value)} /></div>;
   const finish = () => { const r = store.get<'reflect'>(id); if (r && written(r) && !r.done) store.patch('reflect', id, { done: true, doneAt: new Date().toISOString() }); go('dashboard'); };
   return <div className="flex flex-col gap-3" data-evening-page={date}>
     <Head title="Кешкі 3 минут" sub={`${longDate(date)}. Бір жерде жазасыз, жауаптар өз бөліміне өзі түседі`} />

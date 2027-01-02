@@ -13,6 +13,7 @@ import { periodOf, periodLabel, shiftPeriod, type Period as CalPeriod } from '..
 import ReflectCalendar from './ReflectCalendar';
 import ReflectFix from './ReflectFix';
 import { useFixes } from '../reflect/fix';
+import { GoalStep, goalOf } from '../reflect/GoalStep';
 import { CATEGORIES } from '../reflect/themes';
 import { QUESTIONS, PROBLEMS, written, topicsOf, prepare, between, rank, streak, longest, periodStats, overall, range, spanLabel, goalStep, answers, compare, summarize, claudePrompt, type Day, type Span } from '../reflect/stats';
 
@@ -65,6 +66,7 @@ function Form({ date, today, days, go }: { date: string; today: string; days: Da
   const [saved, setSaved] = useState('');
   const fix = useFixes().get(date) ?? '';
   const save = (part: Partial<Reflect>) => store.put('reflect', id, { ...DEFAULTS.reflect, ...store.get<'reflect'>(id), date, ...part });
+  const answer = (q: string, v: string) => { setSaved(''); save({ fields: { ...(store.get<'reflect'>(id)?.fields ?? {}), [q]: v }, ...(q === 'q8' && goalOf(date) && { goal: goalOf(date) }) }); };
   const now = new Date(Date.now() + 5 * 3600000), late = now.getUTCHours() * 60 + now.getUTCMinutes() > 22 * 60 + 30;
   const has = written(rec);
   const status = rec.done ? 'Аяқталды' : has ? 'Жазылып жатыр' : 'Басталмаған';
@@ -97,7 +99,8 @@ function Form({ date, today, days, go }: { date: string; today: string; days: Da
         <Card key={q}>
           <label htmlFor={q} className="font-semibold">{i + 1}. {title}</label>
           <p className="muted">{hint}</p>
-          <textarea id={q} className="input grow-area" rows={3} value={rec.fields[q] || ''} onChange={(e) => { setSaved(''); save({ fields: { ...(store.get<'reflect'>(id)?.fields ?? {}), [q]: e.target.value } }); }} />
+          {q === 'q8' && <GoalStep date={date} text={rec.fields.q8 || ''} onText={(v) => answer('q8', v)} go={go} />}
+          <textarea id={q} className="input grow-area" rows={3} value={rec.fields[q] || ''} onChange={(e) => answer(q, e.target.value)} />
         </Card>
       ))}
       <div className="flex flex-wrap items-center gap-2">
@@ -245,6 +248,8 @@ function Period({ span, days, today, go }: { span: Span; days: Day[]; today: str
     const [, p, kind, start] = s.id.split(':');
     return p === 'ref' && s.text.trim() && ((span !== 'week' && kind === 'week') || (span === 'quarter' && kind === 'month')) && start >= from && start <= to;
   }).sort((a, b) => a.id.localeCompare(b.id));
+  const goals = store.useList('goal');
+  const byGoal = goals.map((g): [string, number] => [g.title, mine.filter((d) => d.goal === g.id && goalStep(d)).length]).filter((r) => r[1]).sort((a, b) => b[1] - a[1]);
   const probs = (t: string, rows: { topic: string; now: number; before: number }[]) => (
     <Card title={t}>
       {!rows.length && <Empty>Жоқ.</Empty>}
@@ -282,6 +287,7 @@ function Period({ span, days, today, go }: { span: Span; days: Day[]; today: str
           {before.length > 0 && probs('Көбейген мәселелер', c.more)}
           <Lines title="Маңызды сабақтар" rows={answers(mine, 'q6')} />
           <Lines title={`Мақсатқа қадамдар (${mine.filter(goalStep).length} күн)`} rows={answers(mine, 'q8')} />
+          {byGoal.length > 0 && <Ranking title="Мақсат бойынша қадам жасалған күн" rows={byGoal} />}
           {inner.length > 0 && <Card title="Сақталған қорытындылар">{inner.map((s) => <details key={s.id}><summary className="cursor-pointer text-sm font-semibold">{spanLabel(s.id.split(':')[2] as Span, s.id.split(':')[3])}</summary><p className="whitespace-pre-wrap break-words text-sm">{s.text}</p></details>)}</Card>}
           <h2 className="font-semibold">Күнделікті жазбалар</h2>
           {[...mine].reverse().map((d) => <Entry key={d.date} d={d} go={go} />)}
