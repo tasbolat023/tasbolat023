@@ -9,6 +9,7 @@ import { setUi } from '../plan/ops';
 import { SPHERES } from '../lib/constitution';
 import { Card, DeleteButton, Drawer, Empty, Field, Head, usePage, useToday } from '../components/ui';
 import { CSTATUS, FRESH, PFILTERS, PSTATUS, cardEmpty, conclusionsOf, newCard, nextDate, passP, readGaps, setStatus, setStatusC, statusName, type B, type C, type R } from './model';
+import { BookPick } from './BookPick';
 import { TARGETS, dayText, removeCard, send, sentOf, sourceLine, targetName, useLib, useSet } from './data';
 
 type Go = (p: string) => void;
@@ -79,7 +80,7 @@ export function CardDrawer({ id: given, type = 'p', book, onClose, go }: { id?: 
       {p && <Field id="card-action" label="Нақты қандай әрекет жасауым керек?" value={c.action} onChange={set('action')} />}
       {!p && <Field id="card-why" label="Неліктен белгіледім?" value={c.why} onChange={set('why')} />}
       <div className="grid grid-cols-[1fr_7rem] gap-2">
-        <label className="lbl min-w-0">Кітап<select id="card-book" className="input" value={c.book} onChange={(e) => update({ book: e.target.value })}>{!b && <option value={c.book}>Таңдаңыз</option>}{books.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></label>
+        <BookPick books={books} value={c.book} onChange={(book) => update({ book })} />
         <label className="lbl">{b?.format === 'audio' ? 'Бөлім, уақыт' : 'Бет'}<input id="card-page" className="input" inputMode={b?.format === 'audio' ? 'text' : 'numeric'} value={c.page} onChange={(e) => update({ page: e.target.value })} /></label>
       </div>
       {!p && !fresh && <button className="btn primary min-h-[46px] justify-center" onClick={() => { flush(); go('library/think/' + id); }}><Brain size={17} />Ойлану сессиясын ашу</button>}

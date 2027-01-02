@@ -21,7 +21,7 @@ export const timesRead = (runs: R[]) => runs.filter((r) => r.done).length;
 export const lastRead = (runs: R[]) => runs.filter((r) => r.done && r.end).map((r) => r.end).sort().pop() ?? '';
 export const minutesOf = (r: BookRead, from = '', to = '9999-12-31') => Object.entries(r.mins).reduce((n, [d, m]) => (d >= from && d <= to ? n + (Number(m) || 0) : n), 0);
 export const pctRead = (b: Book, r?: BookRead) => (r && b.pages > 0 ? Math.min(100, Math.round(((r.done ? b.pages : r.page) / b.pages) * 100)) : null);
-const norm = (s: string) => s.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export const norm = (s: string) => s.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export const sameBook = (all: B[], title: string, author: string, self = '') => all.find((b) => b.id !== self && !!norm(title) && norm(b.title) === norm(title) && (!norm(author) || !norm(b.author) || norm(b.author) === norm(author)));
 
 // ── ақуыз ──
