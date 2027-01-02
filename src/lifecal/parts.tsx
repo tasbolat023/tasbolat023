@@ -7,7 +7,8 @@ import { Bar, Card, DeleteButton, Drawer, Stat, Stepper } from '../components/ui
 import { Month, Months } from '../components/Calendar';
 import { CellCard } from './CellCard';
 import { Counts } from './Counts';
-import { COLORS, PEOPLE, ageAt, birthday, dateAt, grid, hex, okBirth, okSpan, profId, stats, type Design, type Who } from './model';
+import { RATES, WeekSum, useRates } from './Week';
+import { COLORS, PEOPLE, ageAt, birthday, dateAt, grid, hex, okBirth, okSpan, profId, stats, weekOf, type Design, type Rate, type Who } from './model';
 
 export type Ev = LifeEvent & { id: string };
 export const useSet = (): LifeSet => store.useRec<'lifeset'>('life:set') ?? DEFAULTS.lifeset;
@@ -57,12 +58,14 @@ export function EventList({ items, onOpen, names }: { items: Ev[]; onOpen?: (d: 
     </div>))}</div>;
 }
 
-function Grid({ birth, span, today, design, events, set, sel, pick }: { birth: string; span: number; today: string; design: Design; events: Ev[]; set: LifeSet; sel: [string, string] | null; pick: (d: string, end: string) => void }) {
+function Grid({ birth, span, today, design, events, rates, set, sel, pick }: { birth: string; span: number; today: string; design: Design; events: Ev[]; rates: Map<string, Rate> | null; set: LifeSet; sel: [string, string] | null; pick: (d: string, end: string) => void }) {
   const g = useMemo(() => grid(birth, span, today, design, events.map((e) => e.date)), [birth, span, today, design, events.map((e) => e.date).join()]);
   // бір өлшемдегі шаршылар: апта 1×1, ай мен жыл жазық; әр 10 жылдан кейін саңылау
   const cw = design === 'weeks' ? 1 : design === 'months' ? 4.4 : 5.2, ch = design === 'weeks' ? 1 : design === 'months' ? 1.7 : 4, L = 3.6, gap = design === 'years' ? 0 : 0.6;
   const X = (c: number) => L + c * cw, Y = (r: number) => 1.6 + r * ch + Math.floor(r / 10) * gap, W = X(g.cols), H = Y(g.rows - 1) + ch;
-  const path = (f: (c: (typeof g.cells)[number]) => boolean) => g.cells.filter(f).map((c) => `M${X(c.col).toFixed(2)} ${Y(c.row).toFixed(2)}h${(cw - 0.2).toFixed(2)}v${(ch - 0.2).toFixed(2)}h-${(cw - 0.2).toFixed(2)}z`).join('');
+  type C = (typeof g.cells)[number];
+  const path = (f: (c: C) => unknown, p = 0) => g.cells.filter(f).map((c) => `M${(X(c.col) + p).toFixed(2)} ${(Y(c.row) + p).toFixed(2)}h${(cw - 0.2 - 2 * p).toFixed(2)}v${(ch - 0.2 - 2 * p).toFixed(2)}h-${(cw - 0.2 - 2 * p).toFixed(2)}z`).join('');
+  const rate = (c: C) => (rates?.size && c.state !== 'left' ? rates.get(weekOf(dateAt(birth, c.from), dateAt(birth, c.to))) : undefined), outline = !hex(set.left);
   const click = (e: React.MouseEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H;
     let best = g.cells[0], d = Infinity; for (const c of g.cells) { const v = Math.hypot(X(c.col) + cw / 2 - x, Y(c.row) + ch / 2 - y); if (v < d) { d = v; best = c; } }
@@ -92,8 +95,10 @@ function Grid({ birth, span, today, design, events, set, sel, pick }: { birth: s
     <div className="flex items-center gap-2"><button type="button" className="btn" aria-label="Жақындату" disabled={zoom >= 6} onClick={() => to(Math.floor(zoom) + 1)}><ZoomIn size={17} />Жақындату</button><button type="button" className="icon-btn" aria-label="Алыстату" disabled={zoom <= 1} onClick={() => to(Math.ceil(zoom) - 1)}><ZoomOut size={17} /></button>{zoom > 1 && <button type="button" className="text-sm font-semibold text-accent" onClick={() => to(1)}>Толық көрсету</button>}</div>
     <div ref={box} data-zoom={zoom} className={`overflow-auto rounded-lg ${zoom > 1 ? 'max-h-[62vh]' : ''}`} style={{ touchAction: 'pan-x pan-y' }}>
     <svg data-lifegrid={design} data-cells={g.cells.length} viewBox={`0 0 ${W} ${H}`} className="block cursor-pointer select-none" style={{ width: `${zoom * 100}%`, maxWidth: 'none' }} role="img" aria-label="Өмір торы. Бөлігін басыңыз, көк болып белгіленеді." onClick={click}>
-      <path d={path((c) => c.state === 'past' && !c.event)} fill={color(set, 'past')} /><path d={path((c) => c.state === 'left' && !c.event)} fill={color(set, 'left')} />
-      <path data-events d={path((c) => c.event)} fill={color(set, 'event')} /><path data-now d={path((c) => c.state === 'today')} fill={color(set, 'today')} />
+      <path d={path((c) => c.state === 'past' && !rate(c))} fill={color(set, 'past')} /><path d={path((c) => c.state === 'left', outline ? 0.06 : 0)} {...(outline ? { fill: 'none', stroke: 'color-mix(in srgb, var(--mute) 45%, transparent)', strokeWidth: 0.1 } : { fill: set.left })} />
+      {RATES.map(([v, , , c]) => <path key={v} data-rate={v} d={path((x) => rate(x) === v)} fill={c} />)}
+      <path data-now d={path((c) => c.state === 'today' && !rate(c))} fill={color(set, 'today')} /><path d={path((c) => c.state === 'today' && rate(c))} fill="none" stroke={color(set, 'today')} strokeWidth={0.25} />
+      <g data-events={g.cells.filter((c) => c.event).length} fill={color(set, 'event')} stroke="var(--card)" strokeWidth={0.1}>{g.cells.filter((c) => c.event).map((c) => <circle key={c.from} cx={X(c.col) + (cw - 0.2) / 2} cy={Y(c.row) + (ch - 0.2) / 2} r={design === 'weeks' ? 0.27 : 0.45} />)}</g>
       {cell && <rect data-picked x={X(cell.col) - 0.18} y={Y(cell.row) - 0.18} width={cw + 0.16} height={ch + 0.16} rx={0.18} fill="#2f7bff" stroke="var(--ink)" strokeWidth={0.22} />}
       {design === 'years' ? Array.from({ length: g.rows }, (_, i) => <text key={i} x={0} y={Y(i) + 2.4} fontSize={1.5} fill="var(--mute)">{i * 10}</text>) : Array.from({ length: Math.ceil(g.rows / 10) }, (_, i) => <text key={i} x={0} y={Y(i * 10) + 1.1} fontSize={1.5} fill="var(--mute)">{i * 10}</text>)}
       {design === 'years' ? null : <text x={L} y={1.1} fontSize={1.3} fill="var(--mute)">{design === 'weeks' ? 'бір қатар: бір жас, бір шаршы: бір апта' : 'бір қатар: бір жас, бір шаршы: бір ай'}</text>}
@@ -116,10 +121,11 @@ function DayCard({ who, birth, span, day, today, events, onDay, onClose }: { who
 }
 
 export function LifeView({ who, today }: { who: Who; today: string }) {
-  const p = useProf(who), set = useSet(), events = useEvents(who), [edit, setEdit] = useState(false), [cur, setCur] = useState(today), [span, setSpan] = useState<[string, string] | null>(null), [day, setDay] = useState(''), [inside, setInside] = useState(false);
+  const p = useProf(who), set = useSet(), events = useEvents(who), allRates = useRates(), [edit, setEdit] = useState(false), [cur, setCur] = useState(today), [span, setSpan] = useState<[string, string] | null>(null), [day, setDay] = useState(''), [inside, setInside] = useState(false);
   const days = React.useRef<HTMLDivElement>(null), wide = window.innerWidth >= 700;
   if (!okBirth(p.birth, today)) return <Card title={p.name}><p>Күнтізбе ашылуы үшін туған күнді жазыңыз.</p><ProfileForm who={who} today={today} /></Card>;
   const s = stats(p.birth, p.span, today), on = (k: string) => !set.hide.includes(k), { y, m } = parse(cur), design = (['weeks', 'months', 'years'].includes(set.design) ? set.design : 'weeks') as Design;
+  const rates = who === 'me' && design === 'weeks' ? allRates : null;
   // көк шаршыны қайта басса, іші ашылады
   const pick = (a: string, b: string) => { if (span?.[0] === a) return setInside(true); setSpan([a, b]); setCur(a); };
   const move = (n: number) => { const { cells } = grid(p.birth, p.span, today, design), at = cells.findIndex((c) => dateAt(p.birth, c.from) === span?.[0]), c = cells[at + n]; if (at >= 0 && c) { setSpan([dateAt(p.birth, c.from), dateAt(p.birth, c.to)]); setCur(dateAt(p.birth, c.from)); } };
@@ -142,9 +148,10 @@ export function LifeView({ who, today }: { who: Who; today: string }) {
         <p className="text-xs text-mute">{p.span} жас — тек болжам, нақты өмір ұзақтығы емес. Оны «Өңдеу» арқылы ауыстырасыз.{s.over && ' Қазіргі жас болжамнан асты, қаласаңыз үлкейтіңіз.'}</p>
       </Card>
       {who === 'me' && <Counts left={s.left} span={p.span} />}
-      <Card title="Өмір торы"><Grid birth={p.birth} span={p.span} today={today} design={design} events={events} set={set} sel={span} pick={pick} />
+      <Card title="Өмір торы"><Grid birth={p.birth} span={p.span} today={today} design={design} events={events} rates={rates} set={set} sel={span} pick={pick} />
         {span ? <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft p-3" data-picked-info><span className="min-w-0 text-sm"><b className="block">{picked}</b>{shortDate(span[0])} – {shortDate(span[1])}</span><button className="btn primary" onClick={() => setInside(true)}>Ішін ашу</button></div> : <p className="muted">Шаршыны бассаңыз, көк болып белгіленеді. Қайта бассаңыз, іші ашылып, толық ақпараты шығады.</p>}
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">{COLORS.map(([k, l]) => <span key={k} className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm" style={{ background: color(set, k) }} />{l}</span>)}</div></Card>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">{COLORS.map(([k, l]) => <React.Fragment key={k}><span className="flex items-center gap-1.5"><i className={k === 'event' ? 'mx-0.5 h-2 w-2 rounded-full' : 'h-3 w-3 rounded-sm'} style={k === 'left' && !hex(set.left) ? { border: '1px solid var(--mute)' } : { background: color(set, k) }} />{k === 'past' && rates ? 'Өткен, бағаланбаған' : l}</span>{k === 'past' && rates && RATES.map(([v, , t, c]) => <span key={v} className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm" style={{ background: c }} />{t}</span>)}</React.Fragment>)}</div>
+        {rates && <WeekSum rates={rates} />}</Card>
       <div ref={days} className="flex scroll-mt-4 flex-col gap-3 [&>section.card]:self-stretch" style={style} data-days>
         <div className="flex flex-wrap items-center justify-between gap-2"><Stepper name={wide ? 'жыл' : 'ай'} label={wide ? y : `${MONTHS[m - 1]} ${y}`} onPrev={() => setCur(addMonths(cur, wide ? -12 : -1))} onNext={() => setCur(addMonths(cur, wide ? 12 : 1))} />
           <input type="date" aria-label="Күнге өту" className="input !w-auto" value={cur} onChange={(e) => { if (isDate(e.target.value)) { setCur(e.target.value); setDay(e.target.value); } }} /></div>

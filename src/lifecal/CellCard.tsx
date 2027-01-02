@@ -5,6 +5,7 @@ import { WEEKDAYS, diffDays, fmtPct, longDate, parse, shortDate, weekday, addDay
 import { Drawer, Stat } from '../components/ui';
 import { PEOPLE, ageAt, birthday, okBirth, stats, type Design, type Who } from './model';
 import { EventForm, EventList, useProf, type Ev } from './parts';
+import { WeekInfo } from './Week';
 
 const num = (n: number) => n.toLocaleString('ru-RU');
 const SHORT = WEEKDAYS.map((w) => w.slice(0, 3));
@@ -18,6 +19,7 @@ export function CellCard({ title, who, birth, span, from, to, today, design, eve
   return (
     <Drawer title={title} sub={`${longDate(from)} – ${longDate(to)}`} onClose={onClose}>
       <div className="flex justify-between"><button className="btn" onClick={() => onMove(-1)}><ChevronLeft size={16} />Алдыңғы</button><button className="btn" onClick={() => onMove(1)}>Келесі<ChevronRight size={16} /></button></div>
+      {who === 'me' && design === 'weeks' && <WeekInfo from={from} to={to} today={today} />}
       <div className="flex flex-col gap-2" data-cell-info>
         <p className="banner">{state === 'now' ? 'Қазір осы уақыттасыз' : state === 'past' ? `Өтіп кеткен уақыт: ${away} аяқталды` : `Алдағы уақыт: ${away} басталады`}{state !== 'now' && ` (${awayText})`}</p>
         {full && <p className="text-sm font-semibold">{from === birth ? 'Дүниеге келген күннен басталады' : `Басында ${s.age} жасқа толады`}</p>}
