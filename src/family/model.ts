@@ -69,7 +69,8 @@ function kin(steps: string, path: P[], prevLabel: string): string {
     case 'c': return m ? 'Ұлым' : f ? 'Қызым' : 'Балам';
     case 'w': return 'Жұбайым';
     case 'fs': return m ? 'Көкем' : f ? 'Тәтем' : rest();
-    case 'ms': return m ? (o === false ? 'Нағашы інім' : 'Нағашы ағам') : f ? (o === false ? 'Нағашы сіңлім' : 'Нағашы әпкем') : rest();
+    // нағашының аға-іні екені анама емес, маған қарап аталады
+    case 'ms': { const young = older(p, me) === false; return m ? (young ? 'Нағашы інім' : 'Нағашы ағам') : f ? (young ? (me.sex === 'f' ? 'Нағашы сіңлім' : 'Нағашы қарындасым') : 'Нағашы әпкем') : rest(); }
     case 'fsc': return through === 'm' ? 'Немере бауырым' : through === 'f' ? 'Жиен бауырым' : rest();
     case 'msc': return through === 'm' ? 'Нағашы бауырым' : through === 'f' ? 'Бөлем' : rest();
     case 'sc': return through === 'f' ? 'Жиенім' : rest();

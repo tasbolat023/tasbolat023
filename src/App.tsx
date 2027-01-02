@@ -105,7 +105,7 @@ export default function App() {
         <button className="btn primary mb-1 min-h-[42px] justify-center" data-quick-open onClick={() => setQuick(true)}><Plus size={18} />Жазу</button>
         <nav className="flex flex-col gap-0.5">{MAIN.map(item)}{groups('flex flex-col gap-0.5')}{exit}</nav>
       </aside>
-      <main className={`main mx-auto flex w-full min-w-0 flex-col gap-4 ${(section === 'boards' && b) || (section === 'family' && (!a || a === 'tree')) || (section === 'strategy' && (a === 'board' || a === 'map')) ? '' : 'max-w-5xl'}`}>
+      <main className={`main mx-auto flex w-full min-w-0 flex-col gap-4 ${(section === 'boards' && b) || (section === 'family' && (!a || a === 'tree' || a === 'at')) || (section === 'strategy' && (a === 'board' || a === 'map')) ? '' : 'max-w-5xl'}`}>
         {storageError() && <div className="banner !bg-soft !text-bad">{storageError()}</div>}
         <SyncChip go={go} />
         <UpdateBar />

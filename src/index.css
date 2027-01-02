@@ -65,4 +65,4 @@ input[type='date'] { min-width: 0; max-width: 100%; -webkit-appearance: none; }
 .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 
 .fam-canvas{height:calc(100dvh - 330px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:380px;touch-action:none;cursor:grab}
-@media(min-width:768px){.fam-canvas{height:calc(100dvh - 250px)}}
+@media(min-width:768px){.fam-canvas{height:calc(100dvh - 110px);min-height:460px}}

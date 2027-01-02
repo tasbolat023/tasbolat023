@@ -1,30 +1,18 @@
-// Карта мен ағаштың орналасуы: таза есеп, экранға тәуелсіз
-import { ME, type Graph } from './model';
+// Ағаштың орналасуы: таза есеп, экранға тәуелсіз
+import { ME, isAncestor, type Graph } from './model';
 export const W = 172, H = 66;
 export interface N { id: string; x: number; y: number; hidden: number; can: boolean }
 export interface E { d: string; soft?: boolean }
 export interface Layout { nodes: N[]; edges: E[]; x0: number; y0: number; x1: number; y1: number }
 const box = (nodes: N[], edges: E[]): Layout => ({ nodes, edges, x0: Math.min(...nodes.map((n) => n.x - W / 2)), x1: Math.max(...nodes.map((n) => n.x + W / 2)), y0: Math.min(...nodes.map((n) => n.y - H / 2)), y1: Math.max(...nodes.map((n) => n.y + H / 2)) });
 
-// Mind Map: мен ортада, сол жақта әке, оң жақта ана, төменде өз отбасым
-export function mindLayout(g: Graph, closed: Set<string>): Layout {
-  const under = new Map<string, string[]>(); for (const [id, r] of g.rel) if (r.prev) { const l = under.get(r.prev); if (l) l.push(id); else under.set(r.prev, [id]); }
-  const nodes: N[] = [], edges: E[] = [], DX = W + 56, DY = H + 14, count = (id: string): number => (under.get(id) ?? []).reduce((n, k) => n + 1 + count(k), 0);
-  const kidsOf = (id: string) => (closed.has(id) ? [] : under.get(id) ?? []), size = (id: string): number => Math.max(1, kidsOf(id).reduce((n, k) => n + size(k), 0));
-  const add = (id: string, x: number, y: number) => nodes.push({ id, x, y, hidden: closed.has(id) ? count(id) : 0, can: id !== ME && !!under.get(id)?.length });
-  const side = (id: string, x: number, top: number, dir: number): number => {
-    const h = size(id), ks = kidsOf(id); let at = top; const ys: number[] = [];
-    for (const k of ks) { ys.push(side(k, x + dir * DX, at, dir)); at += size(k); }
-    const y = ks.length ? (ys[0] + ys[ys.length - 1]) / 2 : (top + h / 2) * DY; add(id, x, y);
-    ys.forEach((ky) => { const a = x + (dir * W) / 2, b = x + dir * (DX - W / 2), m = (a + b) / 2; edges.push({ d: `M${a} ${y}C${m} ${y} ${m} ${ky} ${b} ${ky}` }); });
-    return y;
-  };
-  const first = under.get(ME) ?? [], step = (s: string) => first.filter((id) => g.rel.get(id)!.steps === s); add(ME, 0, 0);
-  for (const [s, dir] of [['f', -1], ['m', 1]] as const) for (const id of step(s)) { const y = side(id, dir * (DX + 30), -size(id) / 2, dir), a = (dir * W) / 2, b = dir * (DX + 30 - W / 2); edges.push({ d: `M${a} 0C${(a + b) / 2} 0 ${(a + b) / 2} ${y} ${b} ${y}` }); }
-  let row = 1;
-  const down = (id: string, depth: number, px: number, py: number) => { const x = depth * 22, y = row++ * DY + 14; add(id, x, y); edges.push({ d: `M${px - W / 2 + 12} ${py + H / 2}V${y}H${x - W / 2}` }); kidsOf(id).forEach((k) => down(k, depth + 1, x, y)); };
-  first.filter((id) => !['f', 'm'].includes(g.rel.get(id)!.steps)).forEach((id) => down(id, 1, 0, 0));
-  return box(nodes, edges);
+// Алғаш ашқанда алыс туыстардың балалары жиналып тұрады: көрінетіні — тік желі, ата-әженің бауырлары, өз отбасым
+export const folded = (g: Graph) => new Set(g.list.filter((p) => /^[fm]+s/.test(g.rel.get(p.id)!.steps) && g.kids(p.id).length > 0).map((p) => p.id));
+// іздеген адам көрінуі үшін оны жауып тұрған тармақтар ғана ашылады
+export function reveal(g: Graph, closed: Set<string>, id: string): Set<string> {
+  const has = (c: Set<string>) => treeLayout(g, c).nodes.some((n) => n.id === id); if (has(closed)) return closed;
+  const near = [id, ...g.spouses(id).map((s) => s.id)], over = (c: string) => [c, ...g.spouses(c).map((s) => s.id)].some((x) => near.some((n) => isAncestor(g, x, n)));
+  const next = new Set([...closed].filter((c) => !over(c))); return has(next) ? next : new Set();
 }
 
 // Отбасылық ағаш: ұрпақ сайын бір қатар. Ата-бабалар ортада жоғары қарай, бауырлары мен олардың балалары екі шетте.

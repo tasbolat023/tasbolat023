@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS, normalize, type Person } from '../src/lib/types';
 import { ME, ageText, build, findPeople, isAncestor, older, orphansOf, readDate, ataName, lostWithout, type P } from '../src/family/model';
-import { mindLayout, treeLayout, W, H, type Layout } from '../src/family/layout';
+import { folded, reveal, treeLayout, W, H, type Layout } from '../src/family/layout';
 import { pdfOf } from '../src/family/export';
 let n = 0;
 const p = (id: string, sex: 'm' | 'f' | '', o: Partial<Person> = {}): P => ({ ...DEFAULTS.person, id: id === 'me' ? ME : id, name: id, sex, created: ++n, ...o });
@@ -15,7 +15,7 @@ const fam = () => [
   p('w', 'f', { spouses: [ME], father: 'wf' }), p('wf', 'm'), p('son', 'm', { father: ME, mother: 'w' }), p('dau', 'f', { father: ME, mother: 'w' }), p('sonS', 'm', { father: 'son' }), p('dauS', 'm', { mother: 'dau' }), p('alone', '', { call: 'Құда' }),
 ];
 test('туыстық атаулар', () => {
-  const g = build(fam()), want: Record<string, string> = { f: 'Әкем', m: 'Анам', ff: 'Атам', fm: 'Әжем', fff: 'Арғы атам', ffff: 'Бабам', f5: 'Түп атам', f6: 'Тек атам', f7: '8-атам', mf: 'Нағашы атам', mm: 'Нағашы әжем', mff: 'Нағашы арғы атам', koke: 'Көкем', tate: 'Тәтем', kokeW: 'Жеңгем', nemere: 'Немере бауырым', zhien: 'Жиен бауырым', naga: 'Нағашы ағам', nini: 'Нағашы інім', napke: 'Нағашы әпкем', bole: 'Бөлем', nbala: 'Нағашы бауырым', aga: 'Ағам', ini: 'Інім', qar: 'Қарындасым', bro: 'Бауырым', agaW: 'Жеңгем', agaS: 'Ағамның ұлы', qarS: 'Жиенім', w: 'Жұбайым', wf: 'Қайын атам', son: 'Ұлым', dau: 'Қызым', sonS: 'Немерем', dauS: 'Жиен немерем', alone: 'Құда' };
+  const g = build(fam()), want: Record<string, string> = { f: 'Әкем', m: 'Анам', ff: 'Атам', fm: 'Әжем', fff: 'Арғы атам', ffff: 'Бабам', f5: 'Түп атам', f6: 'Тек атам', f7: '8-атам', mf: 'Нағашы атам', mm: 'Нағашы әжем', mff: 'Нағашы арғы атам', koke: 'Көкем', tate: 'Тәтем', kokeW: 'Жеңгем', nemere: 'Немере бауырым', zhien: 'Жиен бауырым', naga: 'Нағашы ағам', nini: 'Нағашы ағам', napke: 'Нағашы әпкем', bole: 'Бөлем', nbala: 'Нағашы бауырым', aga: 'Ағам', ini: 'Інім', qar: 'Қарындасым', bro: 'Бауырым', agaW: 'Жеңгем', agaS: 'Ағамның ұлы', qarS: 'Жиенім', w: 'Жұбайым', wf: 'Қайын атам', son: 'Ұлым', dau: 'Қызым', sonS: 'Немерем', dauS: 'Жиен немерем', alone: 'Құда' };
   for (const [id, l] of Object.entries(want)) assert.equal(g.rel.get(id)!.label, l, id);
   assert.deepEqual(['f', 'mff', 'aga', 'wf', 'alone'].map((x) => g.rel.get(x)!.side), ['father', 'mother', 'own', 'spouse', 'other']);
   assert.deepEqual(g.spouses('f').map((x) => x.id), ['m'], 'ортақ баласы барлар жұбай болып көрінеді'); assert.deepEqual(g.sibs(ME).map((x) => x.id).sort(), ['aga', 'bro', 'ini', 'qar']);
@@ -25,17 +25,16 @@ test('күн оқу, үлкен-кіші', () => {
   for (const [a, b] of [['1950', '1950'], ['12.05.1950', '1950-05-12'], ['5.1950', '1950-05'], ['', ''], ['31.02.1950', null], ['белгісіз', null], ['1950 ж.', '1950'], ['1950-05-12', '1950-05-12']] as const) assert.equal(readDate(a), b, a);
   assert.equal(older(p('a', 'm', { born: '1950' }), p('b', 'm', { born: '1950-05-01' })), null); assert.equal(older(p('a', 'm', { born: '1949' }), p('b', 'm', { born: '1950-05-01' })), true);
 });
-test('тұйық байланыста қатып қалмайды', () => { const g = build([p('me', 'm', { father: 'a' }), p('a', 'm', { father: 'b' }), p('b', 'm', { father: 'a' })]); for (const f of [mindLayout, treeLayout]) assert.ok(f(g, new Set()).nodes.length >= 2); assert.ok(!isAncestor(g, 'zz', ME)); });
+test('тұйық байланыста қатып қалмайды', () => { const g = build([p('me', 'm', { father: 'a' }), p('a', 'm', { father: 'b' }), p('b', 'm', { father: 'a' })]); assert.ok(treeLayout(g, new Set()).nodes.length >= 2); assert.ok(!isAncestor(g, 'zz', ME)); });
 const apart = (l: Layout, name: string) => { for (let i = 0; i < l.nodes.length; i++) for (let j = i + 1; j < l.nodes.length; j++) { const a = l.nodes[i], b = l.nodes[j]; assert.ok(Math.abs(a.x - b.x) >= W - 1 || Math.abs(a.y - b.y) >= H - 1, `${name}: ${a.id} мен ${b.id} беттеседі`); } };
-test('екі картада да әр адам бір рет, беттеспейді', () => {
+test('ағашта әр адам бір рет, беттеспейді', () => {
   const g = build(fam()), all = g.list.filter((x) => x.id !== 'alone').map((x) => x.id).sort();
-  for (const [name, f] of [['mind', mindLayout], ['tree', treeLayout]] as const) { const l = f(g, new Set()); assert.deepEqual(l.nodes.map((x) => x.id).sort(), all, name); apart(l, name); for (const id of all) { const c = f(g, new Set([id])); assert.equal(new Set(c.nodes.map((x) => x.id)).size, c.nodes.length); apart(c, `${name} жабық ${id}`); } }
-  assert.ok(mindLayout(g, new Set(['f'])).nodes.length < 25); assert.equal(mindLayout(g, new Set(['f'])).nodes.find((x) => x.id === 'f')!.hidden, 12);
+  for (const [name, f] of [['tree', treeLayout]] as const) { const l = f(g, new Set()); assert.deepEqual(l.nodes.map((x) => x.id).sort(), all, name); apart(l, name); for (const id of all) { const c = f(g, new Set([id])); assert.equal(new Set(c.nodes.map((x) => x.id)).size, c.nodes.length); apart(c, `${name} жабық ${id}`); } }
 });
 test('кездейсоқ 300 адам: беттеспейді, тез есептеледі', () => {
   let s = 7; const r = (k: number) => (s = (s * 16807) % 2147483647) % k; const l: P[] = [p('me', 'm')];
   for (let i = 0; i < 300; i++) { const b = l[r(l.length)], id = 'x' + i, k = r(5); if (k === 0 && !b.father) { l.push(p(id, 'm')); b.father = id; } else if (k === 1 && !b.mother) { l.push(p(id, 'f')); b.mother = id; } else if (k === 2) l.push(p(id, b.sex === 'm' ? 'f' : 'm', { spouses: [b.id] })); else l.push(p(id, r(2) ? 'm' : 'f', b.sex === 'f' ? { mother: b.id } : { father: b.id })); }
-  const g = build(l), t = Date.now(); for (const [name, f] of [['mind', mindLayout], ['tree', treeLayout]] as const) { const x = f(g, new Set()); assert.equal(x.nodes.length, g.list.length, name); apart(x, name); } assert.ok(Date.now() - t < 1500);
+  const g = build(l), t = Date.now(); for (const [name, f] of [['tree', treeLayout]] as const) { const x = f(g, new Set()); assert.equal(x.nodes.length, g.list.length, name); apart(x, name); } assert.ok(Date.now() - t < 1500);
 });
 test('PDF құрылымы', async () => { const t = await pdfOf(new Uint8Array([255, 216, 255, 217]), 800, 400).text(); assert.match(t, /^%PDF-1\.4/); assert.match(t, /MediaBox\[0 0 1190 595\]/); const at = Number(t.match(/startxref\n(\d+)/)![1]); assert.ok(Number.isFinite(at)); assert.match(t, /%%EOF$/); });
 
@@ -62,3 +61,11 @@ test('іздеу: бір әріптен, қазақ әрпінсіз де, ат�
   const g = build([p(ME, 'm', { father: 'f' }), p('f', 'm', { name: 'Ерақ Темірғазы' }), p('a', 'f', { name: 'Ақерке', father: 'f' }), p('b', 'm', { name: 'Темірлан', father: 'f' }), p('z', 'm', { name: 'Темір' })]), ids = (q: string) => findPeople(g, q).map((x) => x.id);
   assert.deepEqual(ids('акерке'), ['a']); assert.deepEqual(ids('ТЕМИР'), ['b', 'f']); assert.deepEqual(ids('әкем'), ['f']); assert.deepEqual(ids(' '), []); assert.deepEqual(ids('жоқ адам'), []);
 });
+
+test('алғаш ашқанда алыс тармақ жиналады, іздегенде тек керегі ашылады', () => {
+  const g = build(fam()), c = folded(g), l = treeLayout(g, c), ids = l.nodes.map((n) => n.id); apart(l, 'жиналған'); assert.ok(c.has('koke') && !c.has('aga') && !c.has('f') && !ids.includes('nemere') && ids.includes('koke'));
+  assert.equal(l.nodes.find((n) => n.id === 'koke')!.hidden, 1);
+  const r = reveal(g, c, 'nemere'); assert.ok(!r.has('koke')); assert.ok(r.has('tate')); assert.ok(treeLayout(g, r).nodes.some((n) => n.id === 'nemere')); assert.equal(reveal(g, c, 'f'), c);
+  for (const p of g.list) if (p.id !== 'alone') assert.ok(treeLayout(g, reveal(g, c, p.id)).nodes.some((n) => n.id === p.id), p.id);
+});
+test('нағашы атауы маған қарап айтылады', () => { const g = build([p(ME, 'm', { mother: 'm', born: '2000' }), p('m', 'f', { father: 'mf', born: '1958' }), p('mf', 'm'), p('a', 'f', { father: 'mf', born: '1959' }), p('b', 'm', { father: 'mf', born: '2003' }), p('c', 'm', { father: 'mf' })]); assert.deepEqual(['a', 'b', 'c'].map((x) => g.rel.get(x)!.label), ['Нағашы әпкем', 'Нағашы інім', 'Нағашы ағам']); });

@@ -8,10 +8,11 @@ export default function Canvas({ layout, aim, home, node }: { layout: Layout; ai
   const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null), v = useRef({ x: 0, y: 0, k: 0.85 }), fingers = useRef(new Map<number, { x: number; y: number }>()), moved = useRef(false), [pct, setPct] = useState(85);
   const last = useRef<{ layout: Layout; anchor: string }>({ layout, anchor: home });
   const paint = useCallback(() => { const { x, y, k } = v.current; if (inner.current) inner.current.style.transform = `translate(${x}px,${y}px) scale(${k})`; setPct(Math.round(k * 100)); }, []);
-  const center = useCallback((id: string, k = v.current.k) => { const n = layout.nodes.find((q) => q.id === id), b = box.current; if (!n || !b) return; v.current = { k, x: b.clientWidth / 2 - n.x * k, y: b.clientHeight / 2 - n.y * k }; last.current.anchor = id; paint(); }, [layout, paint]);
+  const center = useCallback((id: string, k = v.current.k) => { const n = layout.nodes.find((q) => q.id === id), b = box.current; if (!n || !b) return; v.current = { k, x: b.clientWidth / 2 - n.x * k, y: b.clientHeight * (id === home ? 0.66 : 0.5) - n.y * k }; last.current.anchor = id; paint(); }, [layout, home, paint]);
   const zoom = (f: number, px?: number, py?: number) => { const b = box.current!, o = v.current, k = Math.min(2.2, Math.max(0.12, o.k * f)), cx = px ?? b.clientWidth / 2, cy = py ?? b.clientHeight / 2, r = k / o.k; v.current = { k, x: cx - (cx - o.x) * r, y: cy - (cy - o.y) * r }; paint(); };
   const fit = () => { const b = box.current!, w = layout.x1 - layout.x0 + 40, h = layout.y1 - layout.y0 + 40, k = Math.min(1.1, Math.max(0.12, Math.min(b.clientWidth / w, b.clientHeight / h))); v.current = { k, x: b.clientWidth / 2 - ((layout.x0 + layout.x1) / 2) * k, y: b.clientHeight / 2 - ((layout.y0 + layout.y1) / 2) * k }; paint(); };
-  useLayoutEffect(() => { center(home, 0.85); }, []);
+  // бәрі анық көрінетіндей сыйса, тұтас ашылады; сыймаса, мен ортада
+  useLayoutEffect(() => { fit(); if (v.current.k < 0.62) center(home, 0.85); }, []);
   // тармақ ашылғанда басқан карточка орнынан жылжымайды
   useLayoutEffect(() => {
     const p = last.current; if (p.layout === layout) return;

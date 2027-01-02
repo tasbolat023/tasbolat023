@@ -9,25 +9,25 @@ import { Unlock } from '../body/Guard';
 import { profId } from '../lifecal/model';
 import Canvas, { type Aim } from './Canvas';
 import { exportTree } from './export';
-import { mindLayout, treeLayout } from './layout';
+import { folded, reveal, treeLayout } from './layout';
 import { ME, SIDES, addRelative, ataName, findPeople, isDead, ageOf, lifeSpan, nameOf, plain, readDate, showDate, type P, type Side } from './model';
 import { AddButton, AddPerson, AskParent, Album, DateField, Face, PersonCard, useFamily, type Ev, type Go } from './parts';
 import Profile from './Profile';
 
-const TABS: [string, string][] = [['map', 'Mind Map'], ['tree', 'Ағаш'], ['cards', 'Карточкалар'], ['ata', 'Жеті ата'], ['time', 'Оқиғалар']];
+const TABS: [string, string][] = [['tree', 'Ағаш'], ['cards', 'Карточкалар'], ['ata', 'Жеті ата'], ['time', 'Оқиғалар']];
 
 export default function FamilyPage({ arg, sub, go }: { arg?: string; sub?: string; go: Go }) {
   const [add, setAdd] = useState(false), bar = useRef<HTMLDivElement>(null), [find, setFind] = useState<Aim>({ id: '', n: 0 });
   // таңдалған бөлім тар экранда да көрініп тұрады
   useEffect(() => { const b = bar.current?.querySelector<HTMLElement>('[aria-pressed=true]'), s = b?.parentElement; if (b && s) s.scrollLeft = b.offsetLeft - s.offsetLeft - (s.clientWidth - b.offsetWidth) / 2; }, [arg]);
   if (arg === 'p' && sub) return <Profile key={sub} id={sub} go={go} />;
-  const tab = TABS.some((t) => t[0] === arg) ? arg! : 'map';
+  const tab = TABS.some((t) => t[0] === arg) ? arg! : 'tree';
   return <>
     <div className="flex items-start justify-between gap-3"><Head title="Менің шежірем" /><AddButton onClick={() => setAdd(true)} /></div>
-    {tab !== 'cards' && <Finder pick={(id) => (tab === 'map' || tab === 'tree' ? setFind((a) => ({ id, n: a.n + 1 })) : go('family/p/' + id))} live={tab === 'map' || tab === 'tree'} />}
-    <div ref={bar}><Tabs value={tab} onChange={(t) => go(t === 'map' ? 'family' : 'family/' + t)} items={TABS} /></div>
+    {tab !== 'cards' && <Finder pick={(id) => (tab === 'tree' ? setFind((a) => ({ id, n: a.n + 1 })) : go('family/p/' + id))} live={tab === 'tree'} />}
+    <div ref={bar}><Tabs value={tab} onChange={(t) => go(t === 'tree' ? 'family' : 'family/' + t)} items={TABS} /></div>
     <Unlock />
-    {(tab === 'map' || tab === 'tree') && <MapView key={tab} kind={tab} start={arg === 'at' ? sub : ''} find={find} go={go} />}
+    {tab === 'tree' && <MapView start={arg === 'at' ? sub : ''} find={find} go={go} />}
     {tab === 'cards' && <Cards go={go} />}{tab === 'ata' && <Ata go={go} />}{tab === 'time' && <Time go={go} />}
     {add && <AddPerson onClose={() => setAdd(false)} go={go} />}
   </>;
@@ -53,10 +53,11 @@ function FromLife() {
   return <div className="row justify-between gap-3 bg-soft text-sm" data-from-life><span>«Өмір күнтізбесінде» {miss.map((x) => ({ me: 'менің', dad: 'әкемнің', mom: 'анамның' })[x[0]]).join(', ')} туған күні бар.</span><button type="button" className="shrink-0 font-semibold text-accent" onClick={run}>Қосу</button></div>;
 }
 
-function MapView({ kind, start, find, go }: { kind: string; start?: string; find: Aim; go: Go }) {
-  const { g, faces } = useFamily(), [closed, setClosed] = useState<Set<string>>(new Set()), [aim, setAim] = useState<Aim>({ id: start || '', n: 0 }), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
-  const layout = useMemo(() => (kind === 'tree' ? treeLayout : mindLayout)(g, closed), [g, closed, kind]), alone = g.list.filter((p) => g.rel.get(p.id)!.side === 'other').length;
-  const show = (id: string) => { setClosed(new Set()); setTimeout(() => setAim((a) => ({ id, n: a.n + 1 })), 0); }, flip = (id: string) => setClosed((c) => { const n = new Set(c); if (!n.delete(id)) n.add(id); return n; });
+function MapView({ start, find, go }: { start?: string; find: Aim; go: Go }) {
+  const { g, faces } = useFamily(), [picked, setPicked] = useState<Set<string> | null>(null), base = useMemo(() => folded(g), [g]), closed = picked ?? base, [aim, setAim] = useState<Aim>({ id: '', n: 0 }), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
+  const layout = useMemo(() => treeLayout(g, closed), [g, closed]), alone = g.list.filter((p) => g.rel.get(p.id)!.side === 'other').length;
+  const show = (id: string) => { const c = reveal(g, closed, id); if (c !== closed) setPicked(c); setTimeout(() => setAim((a) => ({ id, n: a.n + 1 })), 0); }, flip = (id: string) => { const n = new Set(closed); if (!n.delete(id)) n.add(id); setPicked(n); };
+  useEffect(() => { if (start && g.byId.has(start)) show(start); }, [start]);
   const was = useRef(find.n); useEffect(() => { if (find.id && find.n !== was.current) { was.current = find.n; show(find.id); } }, [find]);
   const give = async (k: 'png' | 'pdf') => { setBusy(true); try { setMsg(await exportTree(k, g, layout, 'Менің шежірем', faces)); } catch { setMsg('Файл жасалмады. Кейбір тармақты жауып, қайта көріңіз.'); } setBusy(false); };
   return <>
@@ -64,7 +65,7 @@ function MapView({ kind, start, find, go }: { kind: string; start?: string; find
     <Canvas layout={layout} aim={aim} home={ME} node={(n) => <><PersonCard small g={g} p={g.byId.get(n.id)!} face={faces.get(n.id)} mark={aim.id === n.id && !!aim.id} onClick={() => go('family/p/' + n.id)} />
       {n.can && <button type="button" data-fold={n.id} aria-expanded={!closed.has(n.id)} aria-label={`${closed.has(n.id) ? 'Тармақты ашу' : 'Тармақты жабу'}: ${nameOf(g, n.id)}`} className={`absolute -right-2.5 -top-2.5 grid h-8 min-w-[32px] place-items-center rounded-full border border-line px-1 text-xs font-bold ${closed.has(n.id) ? 'bg-accent text-white' : 'bg-card text-mute'}`} onClick={() => flip(n.id)}>{closed.has(n.id) ? `+${n.hidden}` : '−'}</button>}</>} />
     {g.list.length === 1 && <p className="text-sm text-mute">Әзірге тек өзіңіз тұрсыз. «Адам қосу» басып, әкеңіз бен анаңыздан бастаңыз.</p>}
-    <div className="flex flex-wrap gap-2"><button type="button" className="btn" onClick={() => setClosed(closed.size ? new Set() : new Set(layout.nodes.filter((n) => n.can && n.id !== ME).map((n) => n.id)))}>{closed.size ? <ChevronsUpDown size={16} /> : <ChevronsDownUp size={16} />}{closed.size ? 'Бәрін ашу' : 'Бәрін жабу'}</button><button type="button" className="btn" disabled={busy} onClick={() => void give('png')}><Download size={16} />Сурет</button><button type="button" className="btn" disabled={busy} onClick={() => void give('pdf')}><Download size={16} />PDF</button></div>
+    <div className="flex flex-wrap gap-2">{(closed.size > 0 || base.size > 0) && <button type="button" className="btn" onClick={() => setPicked(closed.size ? new Set() : null)}>{closed.size ? <ChevronsUpDown size={16} /> : <ChevronsDownUp size={16} />}{closed.size ? 'Бәрін ашу' : 'Жинау'}</button>}<button type="button" className="btn" disabled={busy} onClick={() => void give('png')}><Download size={16} />Сурет</button><button type="button" className="btn" disabled={busy} onClick={() => void give('pdf')}><Download size={16} />PDF</button></div>
     {msg && <p role="status" className="text-sm text-mute">{msg}</p>}
     {alone > 0 && <button type="button" className="self-start text-sm font-semibold text-accent" onClick={() => go('family/cards')}>Картаға кірмейтін байланыссыз адам: {alone} →</button>}
   </>;
