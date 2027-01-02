@@ -6,6 +6,7 @@ import { MONTHS, WEEKDAYS, diffDays, fmtPct, isDate, longDate, parse, shortDate,
 import { Bar, Card, DeleteButton, Drawer, Stat, Stepper } from '../components/ui';
 import { Month, Months } from '../components/Calendar';
 import { CellCard } from './CellCard';
+import { Counts } from './Counts';
 import { COLORS, PEOPLE, ageAt, birthday, dateAt, grid, hex, okBirth, okSpan, profId, stats, type Design, type Who } from './model';
 
 export type Ev = LifeEvent & { id: string };
@@ -140,6 +141,7 @@ export function LifeView({ who, today }: { who: Who; today: string }) {
         {on('pct') && <div className="flex flex-col gap-1" data-pct><div className="flex justify-between text-sm"><b>{fmtPct(s.pct)} өтті</b><span className="text-mute">{p.span} жас бойынша</span></div><Bar pct={s.pct} label="Болжамды өмірдің өткені" /></div>}
         <p className="text-xs text-mute">{p.span} жас — тек болжам, нақты өмір ұзақтығы емес. Оны «Өңдеу» арқылы ауыстырасыз.{s.over && ' Қазіргі жас болжамнан асты, қаласаңыз үлкейтіңіз.'}</p>
       </Card>
+      {who === 'me' && <Counts left={s.left} span={p.span} />}
       <Card title="Өмір торы"><Grid birth={p.birth} span={p.span} today={today} design={design} events={events} set={set} sel={span} pick={pick} />
         {span ? <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft p-3" data-picked-info><span className="min-w-0 text-sm"><b className="block">{picked}</b>{shortDate(span[0])} – {shortDate(span[1])}</span><button className="btn primary" onClick={() => setInside(true)}>Ішін ашу</button></div> : <p className="muted">Шаршыны бассаңыз, көк болып белгіленеді. Қайта бассаңыз, іші ашылып, толық ақпараты шығады.</p>}
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">{COLORS.map(([k, l]) => <span key={k} className="flex items-center gap-1.5"><i className="h-3 w-3 rounded-sm" style={{ background: color(set, k) }} />{l}</span>)}</div></Card>

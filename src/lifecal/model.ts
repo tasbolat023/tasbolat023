@@ -40,3 +40,9 @@ export function grid(birth: string, span: number, today: string, design: Design,
   return { cells, cols: design === 'months' ? 12 : 53, rows };
 }
 export const dateAt = (birth: string, n: number) => addDays(birth, n);
+
+// «Әлі қанша рет?»: қазіргі жиілік сақталса, болжамды жасқа дейін неше рет болады
+export const PERS: [string, string, number][] = [['week', 'Аптасына', 7], ['month', 'Айына', 30.436875], ['year', 'Жылына', 365.2425]];
+export const perOf = (v: string) => PERS.find((p) => p[0] === v) ?? PERS[1];
+export const okTimes = (n: number) => Number.isFinite(n) && n > 0 && n <= 1000;
+export const timesLeft = (n: number, per: string, days: number) => (okTimes(n) && days > 0 ? Math.floor((days / perOf(per)[2]) * n + 1e-9) : 0);
