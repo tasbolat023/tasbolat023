@@ -17,7 +17,8 @@ const bstatus = (k: string, run?: R) => (run?.format === 'audio' ? (k === 'again
 
 export function Cover({ b, size = 'h-24 w-16' }: { b: B; size?: string }) {
   const p = store.useRec<'bookphoto'>(photoId(b.id));
-  return p && SAFE.test(p.data) ? <img src={p.data} alt="" className={`${size} shrink-0 rounded-md object-cover`} /> : <span aria-hidden className={`${size} grid shrink-0 place-items-center rounded-md bg-accent-soft text-2xl font-bold text-accent`}>{b.title.trim()[0]?.toUpperCase() ?? '?'}</span>;
+  // мұқаба фотосы жоқ болса, орын алмайды
+  return p && SAFE.test(p.data) ? <img src={p.data} alt="" className={`${size} shrink-0 rounded-md object-cover`} /> : null;
 }
 
 function BookForm({ id, onClose, go }: { id?: string; onClose: () => void; go: Go }) {
@@ -136,6 +137,8 @@ function Books({ go }: { go: Go }) {
   const { books, reads, cards } = useLib(), [add, setAdd] = useState(false), [f, setF] = useState('all'), [kind, setKind] = useState('all'), [q, setQ] = useState('');
   const rows = books.map((b) => { const runs = runsOf(reads, b.id); return { b, runs, st: statusOf(runs), n: cards.filter((c) => c.book === b.id).length }; }).sort((x, y) => BSTATUS.findIndex((s) => s[0] === x.st) - BSTATUS.findIndex((s) => s[0] === y.st) || lastRead(y.runs).localeCompare(lastRead(x.runs)) || y.b.created - x.b.created);
   const fit = rows.filter((r) => (kind === 'all' || (r.b.format === 'audio' || r.runs.some((x) => x.format === 'audio')) === (kind === 'audio'))), needle = q.trim().toLowerCase(), list = fit.filter((r) => (f === 'all' || r.st === f) && (!needle || [r.b.title, r.b.author, r.b.topic].join(' ').toLowerCase().includes(needle)));
+  // бәрінің күйі бірдей «Аяқталды» болса не күйі бойынша сүзілсе, оны әр жолда қайталамаймыз
+  const mixed = f === 'all' && rows.some((r) => r.st !== 'done');
   const audio = rows.some((r) => r.b.format === 'audio' || r.runs.some((x) => x.format === 'audio'));
   return (
     <>
@@ -145,8 +148,8 @@ function Books({ go }: { go: Go }) {
         {books.length > 7 && <input type="search" className="input" aria-label="Кітап іздеу" placeholder="Кітап, автор, тақырып…" value={q} onChange={(e) => setQ(e.target.value)} />}</div>}
       {!books.length && <Card><b>Бірінші кітабыңызды қосыңыз</b><p>Оқып отырып үш түрлі белгі қоясыз:</p><ul className="flex flex-col gap-2 text-sm"><li className="flex items-start gap-2"><span className="pt-1"><Dot type="p" /></span><span><b>Ақуыз:</b> өмірге енгізетін әдіс</span></li><li className="flex items-start gap-2"><span className="pt-1"><Dot type="c" /></span><span><b>Көмірсу:</b> кейін ойланатын ой</span></li><li className="flex items-start gap-2"><span className="pt-1"><i className="block h-3 w-3 rounded-full" style={{ background: COLOR.f }} /></span><span><b>Май:</b> қызық қана, кітаптың ішінде қалады</span></li></ul><p className="muted">Бір кітаптан бір ғана ой шықса да жеткілікті.</p></Card>}
       {books.length > 0 && !list.length && <Empty>Мұндай кітап табылмады.</Empty>}
-      <div className="grid gap-3 md:grid-cols-2">{list.map(({ b, runs, st, n }) => { const pct = pctRead(b, openRun(runs)); return (
-        <button key={b.id} className="card !flex-row !gap-4 text-left" data-book={b.title} onClick={() => go('library/b/' + b.id)}><Cover b={b} /><span className="flex min-w-0 flex-1 flex-col gap-0.5"><b className="line-clamp-2 [overflow-wrap:anywhere]">{b.title}</b><span className="truncate text-sm text-mute">{b.author}</span><span className="flex items-center gap-1 text-sm font-medium text-accent">{b.format === 'audio' && <Headphones size={14} aria-label="Аудио" />}{bstatus(st, openRun(runs))}</span>{pct !== null && <span className="mt-1 flex items-center gap-2"><span className="flex-1"><Bar pct={pct} label={b.title} /></span><span className="text-xs tabular-nums text-mute">{pct}%</span></span>}<span className="text-xs text-mute">{[st === 'done' && lastRead(runs) && shortDate(lastRead(runs)), n > 0 && `${n} ой`, b.classic && 'классика'].filter(Boolean).join(' · ')}</span></span></button>); })}</div>
+      <div className="grid gap-2 md:grid-cols-2">{list.map(({ b, runs, st, n }) => { const pct = pctRead(b, openRun(runs)); return (
+        <button key={b.id} className="card !flex-row !gap-3 !py-3 text-left" data-book={b.title} onClick={() => go('library/b/' + b.id)}><Cover b={b} size="h-16 w-11" /><span className="flex min-w-0 flex-1 flex-col gap-0.5"><b className="[overflow-wrap:anywhere]">{b.title}</b>{b.author && <span className="truncate text-sm text-mute">{b.author}</span>}{mixed && <span className="text-sm font-medium text-accent">{bstatus(st, openRun(runs))}</span>}{pct !== null && <span className="mt-1 flex items-center gap-2"><span className="flex-1"><Bar pct={pct} label={b.title} /></span><span className="text-xs tabular-nums text-mute">{pct}%</span></span>}<span className="flex items-center gap-1 text-xs text-mute">{b.format === 'audio' && <Headphones size={13} aria-label="Аудио" />}{[st === 'done' && lastRead(runs) && shortDate(lastRead(runs)), n > 0 && `${n} ой`, b.classic && 'классика'].filter(Boolean).join(' · ')}</span></span></button>); })}</div>
       {add && <BookForm go={go} onClose={() => setAdd(false)} />}
     </>
   );
