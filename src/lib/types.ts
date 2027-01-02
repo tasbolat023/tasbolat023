@@ -30,7 +30,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'], ['note', 'Толық жазбалар'],
 ] as const;
 
-export type Kind = 'person' | 'personphoto' | 'famevent' | 'bodykey' | 'body' | 'bodyphoto' | 'bodyset' | 'nprog' | 'nday' | 'npattern' | 'nlog' | 'nsess' | 'nmed' | 'ncheck' | 'meal' | 'mealphoto' | 'lifeprof' | 'lifeset' | 'lifeevent' | 'lifegoal' | 'lifeitem' | 'lifephoto' | 'lifecount' | 'sitem' | 'strat' | 'sreview' | 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
+export type Kind = 'book' | 'bookread' | 'bookcard' | 'bookthink' | 'bookphoto' | 'bookset' | 'person' | 'personphoto' | 'famevent' | 'bodykey' | 'body' | 'bodyphoto' | 'bodyset' | 'nprog' | 'nday' | 'npattern' | 'nlog' | 'nsess' | 'nmed' | 'ncheck' | 'meal' | 'mealphoto' | 'lifeprof' | 'lifeset' | 'lifeevent' | 'lifegoal' | 'lifeitem' | 'lifephoto' | 'lifecount' | 'sitem' | 'strat' | 'sreview' | 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -127,11 +127,28 @@ export interface NLog { run: string; date: string; time: string; emotion: string
 export interface NSess { run: string; med: string; title: string; n: number; date: string; time: string; minutes: number; fields: Record<string, string> }
 export interface NMed { title: string; aim: string; min: number; text: string }
 export interface NCheck { run: string; date: string; was: string; evening: string }
-export interface DataMap { person: Person; personphoto: PersonPhoto; famevent: FamEvent; bodykey: BodyKey; body: Body; bodyphoto: BodyPhoto; bodyset: BodySet; nprog: NProg; nday: NDay; npattern: NPattern; nlog: NLog; nsess: NSess; nmed: NMed; ncheck: NCheck; meal: Meal; mealphoto: MealPhoto; lifeprof: LifeProf; lifeset: LifeSet; lifeevent: LifeEvent; lifegoal: LifeGoal; lifeitem: LifeItem; lifephoto: LifePhoto; lifecount: LifeCount; sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
+// «Менің кітапханам». Кітаптың күйі мен күндері бөлек сақталмайды: оқу кезеңдерінен (bookread) есептеледі
+// again: кітапқа қайта оралатын күн
+export interface Book { title: string; author: string; topic: string; pages: number; format: string; note: string; classic: boolean; again: string; created: number }
+// back: толық оқу емес, белгіленген жерлерге қайта оралу; mins: күн → минут
+export interface BookRead { book: string; format: string; start: string; end: string; done: boolean; page: number; mins: Record<string, number>; summary: string; back: boolean; created: number }
+// type: p — ақуыз (қолдану), c — көмірсу (ойлану). log: күйге өткен күні; links: «қайда>жазбаның id-і»; seen, step: соңғы қайталау
+export interface BookCard { book: string; type: string; text: string; page: string; date: string; status: string; star: boolean; action: string; area: string; solves: string; planned: string; expected: string; actual: string; why: string; question: string; thought: string; again: string; seen: string; step: number; log: Record<string, string>; links: string[]; created: number }
+// kind: think — ойлану сессиясы, recall — қайталау, note — сессиясыз қосылған қорытынды; text: қорытынды
+export interface BookThink { card: string; book: string; date: string; secs: number; kind: string; done: boolean; fields: Record<string, string>; text: string; created: number }
+export interface BookPhoto { book: string; data: string }
+export interface BookSet { gaps: string; days: number[]; pick: string; pickDate: string }
+export interface DataMap { book: Book; bookread: BookRead; bookcard: BookCard; bookthink: BookThink; bookphoto: BookPhoto; bookset: BookSet; person: Person; personphoto: PersonPhoto; famevent: FamEvent; bodykey: BodyKey; body: Body; bodyphoto: BodyPhoto; bodyset: BodySet; nprog: NProg; nday: NDay; npattern: NPattern; nlog: NLog; nsess: NSess; nmed: NMed; ncheck: NCheck; meal: Meal; mealphoto: MealPhoto; lifeprof: LifeProf; lifeset: LifeSet; lifeevent: LifeEvent; lifegoal: LifeGoal; lifeitem: LifeItem; lifephoto: LifePhoto; lifecount: LifeCount; sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean; base?: unknown } // base: соңғы синхрондалған мазмұны, тек жіберілмеген жазбада тұрады
 
 export const DEFAULTS: DataMap = {
+  book: { title: '', author: '', topic: '', pages: 0, format: '', note: '', classic: false, again: '', created: 0 },
+  bookread: { book: '', format: '', start: '', end: '', done: false, page: 0, mins: {}, summary: '', back: false, created: 0 },
+  bookcard: { book: '', type: 'p', text: '', page: '', date: '', status: 'todo', star: false, action: '', area: '', solves: '', planned: '', expected: '', actual: '', why: '', question: '', thought: '', again: '', seen: '', step: 0, log: {}, links: [], created: 0 },
+  bookthink: { card: '', book: '', date: '', secs: 0, kind: 'think', done: false, fields: {}, text: '', created: 0 },
+  bookphoto: { book: '', data: '' },
+  bookset: { gaps: '7,30,90,180,365', days: [0, 1, 2, 3, 4, 5, 6], pick: '', pickDate: '' },
   person: { name: '', sex: '', born: '', died: '', dead: false, place: '', father: '', mother: '', spouses: [], call: '', than: null, bio: '', history: '', note: '', face: '', created: 0 },
   personphoto: { person: '', data: '', caption: '', date: '', doc: '', created: 0 },
   famevent: { date: '', title: '', text: '', people: [], created: 0 },
@@ -244,6 +261,12 @@ export function normalize(raw: any): Rec | null {
   if ((kind === 'body' || kind === 'bodyphoto') && !isDate(out.date)) return null;
   if (kind === 'body' && out.weight !== 0 && !(out.weight >= 20 && out.weight <= 400)) return null;
   if (kind === 'meal' && !(isDate(out.date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(out.time))) return null;
+  // кітапхана: қате күн бүкіл көшірмені жарамсыз етпейді, тек бос болып қалады
+  if (kind.startsWith('book')) {
+    for (const k of ['start', 'end', 'again', 'seen', 'planned', 'date', 'pickDate']) if (k in DEFAULTS[kind] && out[k] && !isDate(out[k])) out[k] = '';
+    if (out.mins) out.mins = Object.fromEntries(Object.entries(out.mins).filter(([d, n]) => isDate(d) && typeof n === 'number' && n > 0 && n <= 1440));
+    if (out.log) out.log = Object.fromEntries(Object.entries(out.log).filter(([, d]) => isDate(d)));
+  }
   if (kind === 'settings' && !(isDate(out.start) && isDate(out.end) && out.start < out.end)) return null;
   return { ...base, deleted: !!raw.deleted, data: out };
 }

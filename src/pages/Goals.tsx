@@ -22,7 +22,7 @@ const LEVEL = { year: 'Жылдық мақсат', quarter: 'Тоқсандық 
 const DOWN: Record<Goal['level'], Goal['level'][]> = { year: ['quarter', 'month'], quarter: ['month', 'week'], month: ['week'], week: [], day: [] };
 const dated = (l: Goal['level']) => l === 'week' || l === 'day';
 const byTime = (a: Goal, b: Goal) => (dated(a.level) || dated(b.level) ? a.deadline.localeCompare(b.deadline) : a.quarter - b.quarter || a.month - b.month);
-const deadlineFor = (g: Goal) => g.level === 'week' ? sunday(todayKZ()) : g.level === 'day' ? todayKZ() : g.level === 'year' ? `${g.year}-12-31` : g.level === 'quarter' ? cycles(g.year)[g.quarter - 1].workEnd : iso(g.year, g.month, daysInMonth(g.year, g.month));
+export const deadlineFor = (g: Goal) => g.level === 'week' ? sunday(todayKZ()) : g.level === 'day' ? todayKZ() : g.level === 'year' ? `${g.year}-12-31` : g.level === 'quarter' ? cycles(g.year)[g.quarter - 1].workEnd : iso(g.year, g.month, daysInMonth(g.year, g.month));
 
 // жаңа бағынышты мақсат: санаты көшеді, бос тұрған келесі кезең ұсынылады
 function childPreset(g: G, level: Goal['level'], goals: G[]): Partial<Goal> {

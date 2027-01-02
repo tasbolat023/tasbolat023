@@ -75,7 +75,7 @@ function write(recs: Rec[]) {
   persist(recs); emit();
 }
 // өзгеріс сервердегі қай нұсқадан басталғаны: екі құрылғының өзгерісін өріс-өріс біріктіруге керек
-const baseOf = (id: string) => { const r = map.get(id); return !r || r.kind === 'bodyphoto' || r.kind === 'mealphoto' || r.kind === 'lifephoto' || r.kind === 'personphoto' ? {} : r.dirty ? (r.base ? { base: r.base } : {}) : r.data ? { base: r.data } : {}; };
+const baseOf = (id: string) => { const r = map.get(id); return !r || r.kind === 'bodyphoto' || r.kind === 'mealphoto' || r.kind === 'lifephoto' || r.kind === 'personphoto' || r.kind === 'bookphoto' ? {} : r.dirty ? (r.base ? { base: r.base } : {}) : r.data ? { base: r.data } : {}; };
 const stamp = (id: string) => Math.max(Date.now(), (map.get(id)?.updatedAt ?? 0) + 1);
 
 export const newId = (kind: Kind) => `${kind}:${crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)}`;
@@ -113,7 +113,7 @@ export function restore(id: string) {
   if (!r?.deleted || !r.data) return;
   // зерттеумен бірге (бір мезетте) өшірілген жазбалары да қайтады
   const day = (r.data as { date?: string }).date;
-  const kids = r.kind !== 'hstudy' && r.kind !== 'body' ? [] : [...map.values()].filter((x) => x.deleted && x.data && (r.kind === 'body' ? x.kind === 'bodyphoto' && (x.data as { date?: string }).date === day : (x.data as { studyId?: string }).studyId === id) && Math.abs(x.updatedAt - r.updatedAt) < 5000);
+  const kids = !['hstudy', 'body', 'book', 'bookcard'].includes(r.kind) ? [] : [...map.values()].filter((x) => x.deleted && x.data && (r.kind === 'book' ? x.kind.startsWith('book') && (x.data as { book?: string }).book === id : r.kind === 'bookcard' ? x.kind === 'bookthink' && (x.data as { card?: string }).card === id : r.kind === 'body' ? x.kind === 'bodyphoto' && (x.data as { date?: string }).date === day : (x.data as { studyId?: string }).studyId === id) && Math.abs(x.updatedAt - r.updatedAt) < 5000);
   write([r, ...kids].map((x) => ({ ...x, deleted: false, updatedAt: stamp(x.id), dirty: true })));
   writeListeners.forEach((l) => l());
 }
