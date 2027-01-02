@@ -12,16 +12,19 @@ import { CLS, ENOUGH, GSTATE, before, catName, classify, dec, groupsOf, hm, pct,
 import { useActs, useGoalRows, useReport, useTracks, type Report } from './data';
 import { ActForm, ActRow, AutoForm, DayMain, TONE } from './Form';
 import { Delta, FindingCard, Line2, PeriodPick, Short, Tile, Trend, usePeriod, type Go } from './Parts';
+import { Simple } from './Simple';
 import { Effect as Gain, Processes } from './Process';
 
 const GROUPS: [string, [string, string][]][] = [['Басты', [['home', 'Басты']]], ['Күн', [['day', 'Күн']]], ['Талдау', [['stats', 'Уақыт'], ['acts', 'Әрекет'], ['goals', 'Мақсат'], ['loss', 'Жоғалту']]], ['Жақсарту', [['advice', 'Ұсыныстар'], ['proc', 'Процестер']]]];
 const TABS = GROUPS.flatMap((g) => g[1].map((t) => t[0]));
 
 export default function EffectPage({ arg = '', sub, go }: { arg?: string; sub?: string; go: Go }) {
-  const today = useToday(), tab = TABS.includes(arg) ? arg : 'home', [span, set] = usePeriod(today);
+  const today = useToday(), tab = TABS.includes(arg) ? arg : '', [span, set] = usePeriod(today);
+  if (!tab) return <Simple go={go} />;
   return <>
-    <Head title="Тиімділік" sub="Кеткен уақытқа қандай нәтиже алдым?" />
-    <GroupTabs value={tab} onChange={(t) => go(t === 'home' ? 'effect' : 'effect/' + t)} groups={GROUPS} />
+    <button className="self-start text-sm font-semibold text-accent" onClick={() => go('effect')}>← Қарапайым бет</button>
+    <Head title="Толығырақ" />
+    <GroupTabs value={tab} onChange={(t) => go('effect/' + t)} groups={GROUPS} />
     {tab === 'day' ? <Day key={sub} start={isDate(sub) && sub <= today ? sub : today} today={today} go={go} /> : tab === 'proc' ? <Processes open={sub} go={go} /> : tab === 'goals' ? <Goals today={today} go={go} /> : <><PeriodPick span={span} set={set} today={today} /><View key={`${tab}${span.from}${span.to}`} tab={tab} span={span} today={today} go={go} /></>}
   </>;
 }

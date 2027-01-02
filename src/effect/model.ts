@@ -21,9 +21,9 @@ const ORDER: Cls[] = ['none', 'low', 'mid', 'high'];
 const mark5 = (v: unknown): Num => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
 const mins = (v: unknown): Num => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
-export const readEff = (e: unknown): { cat: string; w: Num; q: Num; n: Num; e: Num; easy: string; result: string; pay: string[]; main: boolean } => {
+export const readEff = (e: unknown): { cat: string; w: Num; q: Num; n: Num; e: Num; easy: string; result: string; pay: string[]; main: boolean; quick: boolean } => {
   const x = (e && typeof e === 'object' ? e : {}) as Eff;
-  return { cat: text(x.cat), w: mark5(x.w), q: mark5(x.q), n: mark5(x.n), e: mark5(x.e), easy: EASY.some((o) => o[0] === x.easy) ? x.easy! : '', result: text(x.result), pay: Array.isArray(x.pay) ? x.pay.filter((p) => typeof p === 'string') : [], main: x.main === true };
+  return { cat: text(x.cat), w: mark5(x.w), q: mark5(x.q), n: mark5(x.n), e: mark5(x.e), easy: EASY.some((o) => o[0] === x.easy) ? x.easy! : '', result: text(x.result), pay: Array.isArray(x.pay) ? x.pay.filter((p) => typeof p === 'string') : [], main: x.main === true, quick: x.quick === true };
 };
 // Маңызы бағаланбаса, істің бұрыннан бар белгісінен (Эйзенхауэр) алынады; күннің басты ісі маңызды деп саналады
 const FROM_PRIORITY: Record<string, number> = { do: 5, plan: 4, delegate: 2, drop: 1 };
@@ -34,7 +34,7 @@ export const valueOf = (q: Num, n: Num): Num => { const l = [q, n].filter((x): x
 // Құндылық ұпайы 0–5: 1 баға = нәтиже жоқ = 0
 export const pointsOf = (w: Num, value: Num): Num => (w === null || value === null ? null : (w * (value - 1)) / 4);
 
-export interface A { id: string; src: 'task' | 'act' | 'auto'; from: string; title: string; date: string; due: string; plan: Num; mins: Num; done: boolean; cat: string; w: Num; q: Num; n: Num; e: Num; value: Num; easy: string; result: string; cost: Num; pay: string[]; goalId: string | null; main: boolean }
+export interface A { id: string; src: 'task' | 'act' | 'auto'; from: string; title: string; date: string; due: string; plan: Num; mins: Num; done: boolean; cat: string; w: Num; q: Num; n: Num; e: Num; value: Num; easy: string; result: string; cost: Num; pay: string[]; goalId: string | null; main: boolean; quick?: boolean }
 // Сынып нәтижеден шығады. Оңайырақ жолы болса не уақыт жоспардан 1,5 есе асса, бір саты төмендейді.
 export function classify(a: Pick<A, 'value' | 'easy' | 'plan' | 'mins'>): { cls: Cls; why: string } | null {
   if (a.value === null) return null;
@@ -65,7 +65,7 @@ export function collectActs(s: Source): A[] {
   const goal = new Map(s.goals.map((g) => [g.id, g])), price = new Map(s.money.filter((m) => m.type === 'expense').map((m) => [m.id, m.amount]));
   const make = (id: string, src: A['src'], x: { title: string; date: string; due: string; plan: Num; mins: Num; done: boolean; goalId: string | null; eff?: unknown; priority?: string }): A => {
     const e = readEff(x.eff), g = x.goalId ? goal.get(x.goalId) : undefined, paid = e.pay.filter((p) => price.has(p));
-    return { id, src, from: '', title: x.title.trim(), date: x.date, due: x.due, plan: x.plan, mins: x.mins, done: x.done, goalId: x.goalId, pay: e.pay, main: e.main, easy: e.easy, result: e.result, q: e.q, n: e.n, e: e.e,
+    return { id, src, from: '', title: x.title.trim(), date: x.date, due: x.due, plan: x.plan, mins: x.mins, done: x.done, goalId: x.goalId, pay: e.pay, main: e.main, quick: e.quick, easy: e.easy, result: e.result, q: e.q, n: e.n, e: e.e,
       cat: e.cat || GOAL_CAT.find(([r]) => g && r.test(g.category))?.[1] || '', w: weightOf(e.w, x.priority, e.main), value: valueOf(e.q, e.n), cost: paid.length ? Math.round(paid.reduce((a, p) => a + price.get(p)! * 100, 0)) / 100 : null };
   };
   const own = [
@@ -122,7 +122,7 @@ export function summary(all: A[], from: string, to: string, today: string) {
   const due = all.filter((a) => a.src === 'task' && isDate(a.due) && a.due >= from && a.due <= to && (a.due < today || (a.due === today && a.done)));
   const weighedMins = total(weighed, (a) => a.mins), ratedMins = total(rated, (a) => a.mins), impMins = total(imp, (a) => a.mins);
   const cats = [...timed.reduce((m, a) => m.set(a.cat, (m.get(a.cat) ?? 0) + a.mins!), new Map<string, number>())].sort((a, b) => b[1] - a[1]);
-  const loose = timed.filter((a) => a.src === 'act'), manual = timed.filter((a) => a.src !== 'auto');
+  const loose = timed.filter((a) => a.src === 'act' && !a.quick), manual = timed.filter((a) => a.src !== 'auto');
   return { list, actual: timed.length ? actual : null, planned: list.some((a) => a.plan !== null) ? planned : null, timed: timed.length, untimed: list.filter((a) => a.done && a.mins === null).length,
     pairs: both.length, pairPlan, pairFact, saving: saving(pairPlan, pairFact),
     impMins: weighed.length ? impMins : null, secMins: weighed.length ? weighedMins - impMins : null, impPct: ratio(impMins, weighedMins), weighed: weighed.length, weighedMins,

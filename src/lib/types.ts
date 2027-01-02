@@ -71,8 +71,8 @@ export interface Session { date: string; status: 'progress' | 'done'; minutes: n
 export interface Algorithm { title: string; category: string; fields: Record<string, string>; date: string; sessionDate: string | null }
 // aim: осы жылдық мақсат қызмет ететін стратегия карточкасы
 export interface Goal { aim?: string; auto?: number; priority?: string; top?: number; from?: number; plan?: string; tests?: { id: string; label: string; text: string }[]; start?: string; order?: number; level: 'year' | 'quarter' | 'month' | 'week' | 'day'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
-// «Тиімділік» бағасы: w маңызы, q сапасы, n мақсатқа жақындатуы, e кеткен күш (1–5); бағаланбаса өріс болмайды (0 емес). pay: Қаржыдағы шығындардың id-і, easy: оңайырақ жолы
-export interface Eff { cat?: string; w?: number; q?: number; n?: number; e?: number; easy?: string; result?: string; pay?: string[]; main?: boolean }
+// «Тиімділік» бағасы: w маңызы, q сапасы, n мақсатқа жақындатуы, e кеткен күш (1–5); бағаланбаса өріс болмайды (0 емес). pay: Қаржыдағы шығындардың id-і, easy: оңайырақ жолы, quick: қарапайым беттен жазылған (жоспарда болған-болмағаны сұралмаған)
+export interface Eff { cat?: string; w?: number; q?: number; n?: number; e?: number; easy?: string; result?: string; pay?: string[]; main?: boolean; quick?: boolean }
 // Жоспардан тыс болған әрекет (жоспардағысы — кәдімгі task, бөлек көшірмесі жоқ)
 export interface Act { date: string; title: string; mins: number; goalId: string | null; eff: Eff; created: number }
 // Процесс: changes — өзгеріс енгізілген күн → не өзгерді; mins, qual — күн → өлшеу. Ескі өлшеулер өшпейді

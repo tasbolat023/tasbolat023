@@ -80,7 +80,7 @@ export function ActRow({ a, open, day }: { a: A; open: () => void; day?: boolean
   return (
     <button className="row min-h-[48px] w-full bg-soft" data-act={a.title} onClick={open}>
       <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${a.done ? 'bg-ok text-white' : 'border border-line'}`}>{a.done && <Check size={13} />}</span>
-      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{a.title}<span className="block text-xs text-mute">{[!day && shortDate(a.date), a.src === 'act' && 'жоспардан тыс', a.src === 'auto' && 'өзі келді', a.cat && catName(a.cat), a.mins !== null && hm(a.mins), a.plan !== null && `жоспар ${hm(a.plan)}`, isImportant(a.w) && 'маңызды'].filter(Boolean).join(' · ')}</span>{miss && <span className="block text-xs font-semibold text-warn">Жазылмаған: {miss}</span>}</span>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{a.title}<span className="block text-xs text-mute">{[!day && shortDate(a.date), a.src === 'act' && !a.quick && 'жоспардан тыс', a.src === 'auto' && 'өзі келді', a.cat && catName(a.cat), a.mins !== null && hm(a.mins), a.plan !== null && `жоспар ${hm(a.plan)}`, isImportant(a.w) && 'маңызды'].filter(Boolean).join(' · ')}</span>{miss && <span className="block text-xs font-semibold text-warn">Жазылмаған: {miss}</span>}</span>
       {c && <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[c.cls]}`}>{dec(a.value!)}</span>}
       <ChevronRight size={16} className="shrink-0 text-mute" />
     </button>

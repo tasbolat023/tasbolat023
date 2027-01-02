@@ -9,7 +9,7 @@ import { EveningHabits } from '../habits/Tracker';
 import { DayCheck } from '../self/Self';
 import { QUESTIONS, written } from './stats';
 import { useFixes } from './fix';
-import { DayMain } from '../effect/Form';
+import { TodayAsk } from '../effect/Simple';
 import { GoalStep, goalOf } from './GoalStep';
 
 type Go = (p: string) => void;
@@ -26,7 +26,7 @@ export function EveningPage({ date, go }: { date: string; go: Go }) {
     <Head title="Кешкі 3 минут" sub={`${longDate(date)}. Бір жерде жазасыз, жауаптар өз бөліміне өзі түседі`} />
     <EveningHabits key={date} date={date} />
     <DayCheck date={date} />
-    <Card title="Күннің басты ісі"><DayMain date={date} /></Card>
+    <Card title="Күннің басты ісі"><TodayAsk date={date} /></Card>
     <Card title="Күннің 3 сұрағы"><div className="flex flex-col gap-4">{QUESTIONS.filter(([q]) => MAIN_Q.includes(q)).map(ask)}</div></Card>
     <button className="self-start text-sm font-semibold text-accent" aria-expanded={more} onClick={() => setMore(!more)}>{more ? '▾ Қысқарту' : '▸ Толық жазу: фиксация және тағы 5 сұрақ'}</button>
     {more && <Card><div className="flex flex-col gap-4"><div className="flex flex-col gap-1.5"><label htmlFor="fix" className="font-semibold">Фиксация дня</label><textarea id="fix" className="input grow-area" rows={3} value={fix} onChange={(e) => save('fix', e.target.value)} /></div>{QUESTIONS.filter(([q]) => !MAIN_Q.includes(q)).map(ask)}</div></Card>}

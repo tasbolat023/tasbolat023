@@ -78,9 +78,9 @@ export function setMain(date: string, id: string) {
     if (on === date && x.id !== id && readEff(x.eff).main) patchEff(x.id, { main: false });
   }
   if (!id) return;
-  const t = store.get<'task'>(id); if (id.startsWith('task:') && t && !t.done) putTask(id, { ...t, done: true, doneAt: date, auto: '' });
-  patchEff(id, { main: true });
+  finish(id, date); patchEff(id, { main: true });
 }
+export function finish(id: string, date: string) { const r = store.rawRecord(id), t = r?.kind === 'task' && !r.deleted ? (r.data as Task) : null; if (t && !t.done) putTask(id, { ...t, done: true, doneAt: date, auto: '' }); }
 
 // ── Kaizen-ге жіберу ── id тұжырымнан шығады: бір мәселе бір кезеңде екі рет түспейді
 const hash = (s: string) => { let h = 5381; for (const c of s) h = ((h * 33) ^ c.codePointAt(0)!) >>> 0; return h.toString(36); };
