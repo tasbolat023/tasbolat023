@@ -80,7 +80,7 @@ export function CardDrawer({ id: given, type = 'p', book, onClose, go }: { id?: 
       {p && <Field id="card-action" label="Нақты қандай әрекет жасауым керек?" value={c.action} onChange={set('action')} />}
       {!p && <Field id="card-why" label="Неліктен белгіледім?" value={c.why} onChange={set('why')} />}
       <div className={`grid gap-2 ${c.book ? 'grid-cols-[1fr_7rem]' : 'grid-cols-2'}`}>
-        <BookPick books={books} value={c.book} onChange={(book) => update({ book, ...(!book !== !c.book && { page: '' }) })} />
+        <BookPick books={books} cards={cards} value={c.book} author={c.author} onChange={(book, author) => update({ book, author: book ? '' : author, ...(!book !== !c.book && { page: '' }) })} />
         <label className="lbl">{!c.book ? 'Қайдан? (міндетті емес)' : b?.format === 'audio' ? 'Бөлім, уақыт' : 'Бет'}<input id="card-page" className="input" placeholder={c.book ? '' : 'Подкаст, дос, видео'} inputMode={!c.book || b?.format === 'audio' ? 'text' : 'numeric'} value={c.page} onChange={(e) => update({ page: e.target.value })} /></label>
       </div>
       {!p && !fresh && <button className="btn primary min-h-[46px] justify-center" onClick={() => { flush(); go('library/think/' + id); }}><Brain size={17} />Ойлану сессиясын ашу</button>}
@@ -155,7 +155,7 @@ export function Proteins({ open, go }: { open?: string; go: Go }) {
 export function Carbs({ open, go }: { open?: string; go: Go }) {
   const today = useToday(), { books, cards } = useLib(), gaps = readGaps(useSet()), [f, setF] = useState('all'), [q, setQ] = useState('');
   const all = cards.filter((c) => c.type === 'c').sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created), name = (id: string) => books.find((b) => b.id === id), needle = q.trim().toLowerCase();
-  const list = all.filter((c) => (f === 'all' || c.status === f) && (!needle || [c.text, c.why, c.question, c.thought, name(c.book)?.title].join('\n').toLowerCase().includes(needle))), [shown, more] = usePage(list, 7, f + q);
+  const list = all.filter((c) => (f === 'all' || c.status === f) && (!needle || [c.text, c.why, c.question, c.thought, name(c.book)?.title, name(c.book)?.author, c.author].join('\n').toLowerCase().includes(needle))), [shown, more] = usePage(list, 7, f + q);
   return (
     <>
       <Head title="Көмірсулар" sub="Ойлануға арналған білім, барлық кітаптан"><AddButton type="c" go={go} label="Көмірсу қосу" /></Head>

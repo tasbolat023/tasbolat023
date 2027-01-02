@@ -54,7 +54,7 @@ export function confirmUsed(id: string, text: string) {
 // ойлану қорытындысы ақуыз болады: бастапқы көмірсу орнында қалады
 export function toProtein(c: C, text: string): string {
   const id = store.newId('bookcard'), today = todayKZ();
-  store.put('bookcard', id, { ...DEFAULTS.bookcard, ...newCard('p', c.book, today), text: text.trim(), page: c.page }); return id;
+  store.put('bookcard', id, { ...DEFAULTS.bookcard, ...newCard('p', c.book, today), text: text.trim(), author: c.author, page: c.page }); return id;
 }
 
 // ── жүйеге енгізу ──
@@ -105,5 +105,5 @@ export function send(cardId: string, to: string, o: SendOpts): boolean {
   return true;
 }
 // кітапсыз (book бос) ой — еркін идея; оның page өрісінде қайдан естігені тұрады
-export const sourceLine = (b?: B, c?: BookCard) => (c && !c.book ? ['Еркін идея', c.page] : [b ? `«${b.title}»` : 'Кітабы жойылған', b?.author, c?.page && (b?.format === 'audio' ? c.page : `${c.page}-бет`)]).filter(Boolean).join(' · ');
+export const sourceLine = (b?: B, c?: BookCard) => (c && !c.book ? [c.author || 'Еркін идея', c.page] : [b ? `«${b.title}»` : 'Кітабы жойылған', b?.author, c?.page && (b?.format === 'audio' ? c.page : `${c.page}-бет`)]).filter(Boolean).join(' · ');
 export const dayText = (d: string) => (d ? shortDate(d) : 'күні белгісіз');
