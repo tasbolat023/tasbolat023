@@ -10,7 +10,7 @@ export const secretStudy = (s: { title: string; fields: Record<string, string> }
   return q ? isSecret(q) : isSecret({ title: s.title });
 };
 // себет пен ескі нұсқалар: кез келген жазбаның мәтінінен
-export const secretRec = (r: Rec) => { const d = (r.data ?? {}) as Record<string, any>; return isSecret({ title: [d.title, d.text].filter((x) => typeof x === 'string').join(' '), icon: d.icon, secret: typeof d.secret === 'string' ? d.secret : '' }); };
+export const secretRec = (r: Rec) => { const d = (r.data ?? {}) as Record<string, any>; return isSecret({ title: [d.title, d.text, d.old, d.fresh].filter((x) => typeof x === 'string').join(' '), icon: d.icon, secret: typeof d.secret === 'string' ? d.secret : '' }); };
 
 const KEY = 'tos:hide';
 let on = (() => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } })();
