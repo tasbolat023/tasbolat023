@@ -39,7 +39,7 @@ export function Tabs<T extends string | number>({ value, onChange, items }: { va
   return (
     <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-line p-1">
       {items.map(([v, l]) => (
-        <button key={v} aria-pressed={value === v} onClick={() => onChange(v)}
+        <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
           className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold ${value === v ? 'bg-card text-accent' : 'text-mute'}`}>{l}</button>
       ))}
     </div>

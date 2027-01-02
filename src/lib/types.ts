@@ -1,4 +1,5 @@
 import { isDate } from './dates';
+import { W_DEFAULTS, isWork, normalizeWork, type WKind, type WMap } from '../work/types';
 import { T_DEFAULTS, normalizeTrello, type TBoard, type TList, type TCard } from '../trello/model';
 
 export const ENTRY_FIELDS = [
@@ -30,7 +31,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'], ['note', 'Толық жазбалар'],
 ] as const;
 
-export type Kind = 'act' | 'proc' | 'effset' | 'book' | 'bookread' | 'bookcard' | 'bookthink' | 'bookphoto' | 'bookset' | 'person' | 'personphoto' | 'famevent' | 'bodykey' | 'body' | 'bodyphoto' | 'bodyset' | 'nprog' | 'nday' | 'npattern' | 'nlog' | 'nsess' | 'nmed' | 'ncheck' | 'npair' | 'meal' | 'mealphoto' | 'lifeprof' | 'lifeset' | 'lifeevent' | 'lifegoal' | 'lifeitem' | 'lifephoto' | 'lifecount' | 'sitem' | 'strat' | 'sreview' | 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
+export type Kind = WKind | 'act' | 'proc' | 'effset' | 'book' | 'bookread' | 'bookcard' | 'bookthink' | 'bookphoto' | 'bookset' | 'person' | 'personphoto' | 'famevent' | 'bodykey' | 'body' | 'bodyphoto' | 'bodyset' | 'nprog' | 'nday' | 'npattern' | 'nlog' | 'nsess' | 'nmed' | 'ncheck' | 'npair' | 'meal' | 'mealphoto' | 'lifeprof' | 'lifeset' | 'lifeevent' | 'lifegoal' | 'lifeitem' | 'lifephoto' | 'lifecount' | 'sitem' | 'strat' | 'sreview' | 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -148,7 +149,7 @@ export interface BookCard { book: string; type: string; text: string; page: stri
 export interface BookThink { card: string; book: string; date: string; secs: number; kind: string; done: boolean; fields: Record<string, string>; text: string; created: number }
 export interface BookPhoto { book: string; data: string }
 export interface BookSet { gaps: string; days: number[]; pick: string; pickDate: string }
-export interface DataMap { act: Act; proc: Proc; effset: EffSet; book: Book; bookread: BookRead; bookcard: BookCard; bookthink: BookThink; bookphoto: BookPhoto; bookset: BookSet; person: Person; personphoto: PersonPhoto; famevent: FamEvent; bodykey: BodyKey; body: Body; bodyphoto: BodyPhoto; bodyset: BodySet; nprog: NProg; nday: NDay; npattern: NPattern; nlog: NLog; nsess: NSess; nmed: NMed; ncheck: NCheck; npair: NPair; meal: Meal; mealphoto: MealPhoto; lifeprof: LifeProf; lifeset: LifeSet; lifeevent: LifeEvent; lifegoal: LifeGoal; lifeitem: LifeItem; lifephoto: LifePhoto; lifecount: LifeCount; sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
+export interface DataMap extends WMap { act: Act; proc: Proc; effset: EffSet; book: Book; bookread: BookRead; bookcard: BookCard; bookthink: BookThink; bookphoto: BookPhoto; bookset: BookSet; person: Person; personphoto: PersonPhoto; famevent: FamEvent; bodykey: BodyKey; body: Body; bodyphoto: BodyPhoto; bodyset: BodySet; nprog: NProg; nday: NDay; npattern: NPattern; nlog: NLog; nsess: NSess; nmed: NMed; ncheck: NCheck; npair: NPair; meal: Meal; mealphoto: MealPhoto; lifeprof: LifeProf; lifeset: LifeSet; lifeevent: LifeEvent; lifegoal: LifeGoal; lifeitem: LifeItem; lifephoto: LifePhoto; lifecount: LifeCount; sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean; base?: unknown } // base: соңғы синхрондалған мазмұны, тек жіберілмеген жазбада тұрады
 
@@ -233,6 +234,7 @@ export const DEFAULTS: DataMap = {
   resource: { date: '', type: 'rule', title: '', text: '', problemId: null },
   reflect: { date: '', fields: {}, done: false, doneAt: '', add: [], drop: [] },
   ...T_DEFAULTS,
+  ...W_DEFAULTS,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -288,6 +290,7 @@ export function normalize(raw: any): Rec | null {
     for (const [k, max] of [['mins', 1440], ['qual', 5]] as const) out[k] = Object.fromEntries(Object.entries(out[k]).filter(([d, n]) => isDate(d) && typeof n === 'number' && n > 0 && n <= max));
     out.changes = Object.fromEntries(Object.entries(out.changes).filter(([d, v]) => isDate(d) && typeof v === 'string'));
   }
+  if (isWork(kind) && !normalizeWork(kind as WKind, out, raw.data, isDate)) return null;
   if (kind === 'settings' && !(isDate(out.start) && isDate(out.end) && out.start < out.end)) return null;
   return { ...base, deleted: !!raw.deleted, data: out };
 }

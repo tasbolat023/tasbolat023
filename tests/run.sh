@@ -43,4 +43,5 @@ node tests/family.e2e.mjs
 node tests/library.e2e.mjs
 node tests/pairs.e2e.mjs
 node tests/hide.e2e.mjs
+node tests/work.e2e.mjs
 node tests/effect.e2e.mjs

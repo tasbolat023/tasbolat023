@@ -171,7 +171,7 @@ export async function syncNow(): Promise<void> {
     const dirty = store.allRecords().filter((r) => r.dirty && sendable(r));
     for (let i = 0; i < dirty.length;) {
       // бір жіберілім 200 жазбадан да, шамамен 1,5 МБ-тан да аспайды
-      let n = 0, size = 0; while (i + n < dirty.length && n < 200 && (!n || size < 1_500_000)) size += /photo$/.test(dirty[i + n++].kind) ? JSON.stringify(dirty[i + n - 1].data ?? '').length : 500;
+      let n = 0, size = 0; while (i + n < dirty.length && n < 200 && (!n || size < 1_500_000)) size += /photo$|^wfile$/.test(dirty[i + n++].kind) ? JSON.stringify(dirty[i + n - 1].data ?? '').length : 500;
       const batch = dirty.slice(i, i + n); i += n;
       const rows = await Promise.all(batch.map(async (r) => ({ r, data: r.kind === 'bodyphoto' || (vault.soft(r.kind) && vault.ready()) ? await vault.seal(r) : r.data })));
       const { error } = await client.from('records').upsert(
@@ -179,7 +179,7 @@ export async function syncNow(): Promise<void> {
         { onConflict: 'user_id,id' });
       if (error) throw error;
       // жіберу кезінде қайта өзгерген жазба "жіберілмеген" болып қалады
-      store.writeRaw(batch.flatMap((r): Rec[] => { const now = store.rawRecord(r.id); return !now ? [] : now.updatedAt === r.updatedAt ? [{ ...r, dirty: false, base: undefined }] : now.dirty && r.data && !r.deleted && !/photo$/.test(r.kind) ? [{ ...now, base: r.data }] : []; }));
+      store.writeRaw(batch.flatMap((r): Rec[] => { const now = store.rawRecord(r.id); return !now ? [] : now.updatedAt === r.updatedAt ? [{ ...r, dirty: false, base: undefined }] : now.dirty && r.data && !r.deleted && !/photo$|^wfile$/.test(r.kind) ? [{ ...now, base: r.data }] : []; }));
     }
     const last = Date.now();
     keep(META, { owner: uid, cursor, last, kinds, pics, sealed: sealedKid });
@@ -196,7 +196,7 @@ export async function syncNow(): Promise<void> {
 export interface HistoryRow { n: number; id: string; kind: string; data: any; updated_at: number; saved_at: string }
 export async function history(): Promise<HistoryRow[]> {
   if (!client || !userId) throw new Error('Алдымен синхрондауға кіріңіз.');
-  const { data, error } = await client.from('records_history').select('n,id,kind,data,updated_at,saved_at').not('kind', 'in', `(${[...vault.SECRET, 'bookphoto']})`).order('n', { ascending: false }).limit(100);
+  const { data, error } = await client.from('records_history').select('n,id,kind,data,updated_at,saved_at').not('kind', 'in', `(${[...vault.SECRET, 'bookphoto', 'wfile']})`).order('n', { ascending: false }).limit(100);
   if (error) throw new Error('Серверден тарих алынбады. Интернетті тексеріңіз.');
   return (data as HistoryRow[]).filter((r) => !vault.SECRET.includes(r.kind) && r.kind !== 'bodykey');
 }
