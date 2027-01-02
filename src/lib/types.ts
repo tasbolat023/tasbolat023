@@ -62,7 +62,7 @@ export interface Material { title: string; type: string; category: string; spher
 export interface Zone { title: string; order: number }
 export interface MaterialVersion { materialId: string; at: string; json: string }
 // Зиянды әдеттер: уақыт ISO сәтімен сақталады, таймер соған қарап есептеледі
-export interface Quit { title: string; icon: string; color: string; description: string; start: string; currency: string; note: string; order: number; archived: boolean }
+export interface Quit { title: string; icon: string; color: string; description: string; start: string; currency: string; note: string; order: number; archived: boolean; secret: string; sweet: boolean }
 export interface QuitRelapse { quitId: string; at: string; reason: string }
 export interface QuitCost { quitId: string; from: string; amount: number }
 export interface QuitNote { quitId: string; date: string; tag: string; text: string }
@@ -84,7 +84,7 @@ export interface Cycle { year: number; q: number; weeks: Record<string, { plan: 
 // Kaizen проблемасы және одан шыққан ресурс (алгоритм бөлек сақталады)
 export interface Problem { date: string; title: string; what: string; why: string; root: string; effect: string; chance: string; category: string; status: string; solution: string; prevent: string; ifAgain: string; precaution: string; stop: string; parentId: string | null; algorithmId: string | null; priority: string; top?: number; log?: Record<string, string>; focus?: number; from?: string; days?: Record<string, string>; nexts?: Record<string, string>; outcome?: string }
 export interface Resource { date: string; type: string; title: string; text: string; problemId: string | null }
-export interface QuitSlip { quitId: string; at: string; litres: number; money: number; place: string; note: string }
+export interface QuitSlip { quitId: string; at: string; litres: number; money: number; place: string; note: string; drink: string }
 export interface Pin { cardId: string }
 // күнделікті рефлексия: бір күнге бір жазба (id = reflect:күні); add/drop — қолмен түзетілген тақырыптар
 export interface Reflect { date: string; fields: Record<string, string>; done: boolean; doneAt: string; add: string[]; drop: string[]; goal?: string }
@@ -210,9 +210,9 @@ export const DEFAULTS: DataMap = {
   node: { text: '', x: 0, y: 0 },
   edge: { from: '', to: '' },
   summary: { period: '', text: '', fields: {} },
-  quit: { title: '', icon: '🚫', color: '#2563eb', description: '', start: '', currency: 'KZT', note: '', order: 0, archived: false },
+  quit: { title: '', icon: '🚫', color: '#2563eb', description: '', start: '', currency: 'KZT', note: '', order: 0, archived: false, secret: '', sweet: false },
   qrelapse: { quitId: '', at: '', reason: '' },
-  qslip: { quitId: '', at: '', litres: 0, money: 0, place: '', note: '' },
+  qslip: { quitId: '', at: '', litres: 0, money: 0, place: '', note: '', drink: '' },
   improve: { date: '', status: 'progress', answers: {}, more: {}, title: '', current: '', weak: '', options: '', chosen: '', expected: '', stage: 'plan', evaluation: '', score: 0, minutes: 60, digest: {} },
   idea: { date: '', title: '', category: '', current: '', better: '', change: '', how: '', tool: '', saving: '', result: '', firstStep: '', done: false },
   qcost: { quitId: '', from: '', amount: 0 },

@@ -9,7 +9,7 @@ import { stats, type Marks } from '../lib/track';
 import { QUESTIONS } from '../reflect/stats';
 import { Bar, Card, Empty, Field, GroupTabs, Head, Stepper, Tabs, usePage, useToday } from '../components/ui';
 import { CLS, ENOUGH, GSTATE, before, catName, classify, dec, groupsOf, hm, pct, ratio, spanLabel, summary, trend, type Cls, type Group, type Span } from './model';
-import { useActs, useGoalRows, useReport, type Report } from './data';
+import { useActs, useGoalRows, useReport, useTracks, type Report } from './data';
 import { ActForm, ActRow, AutoForm, DayMain, TONE } from './Form';
 import { Delta, FindingCard, Line2, PeriodPick, Short, Tile, Trend, usePeriod, type Go } from './Parts';
 import { Effect as Gain, Processes } from './Process';
@@ -66,7 +66,7 @@ function Day({ start, today, go }: { start: string; today: string; go: Go }) {
 // ── уақыт және салыстыру ──
 function TimeStats({ r, span, today }: Props) {
   const { now, prev } = r, [kind, setKind] = useState<'useful' | 'imp' | 'time'>('imp'), t = trend(r.acts, span, today), b = before(span, today), procs = store.useList('proc').filter((p) => !p.archived && Object.keys(p.changes).length);
-  const tracks = store.useList('track').filter((x) => !x.archived && !x.negative), marks = store.useList('mark'), habit = (from: string, to: string) => { const ids = new Set(tracks.map((x) => x.id)), m: Marks = new Map(); marks.forEach((x) => { if (ids.has(x.habit)) m.set(`${x.date}|${x.habit}`, x.status as 'done'); }); return stats(m, from, to + '|~').pct; };
+  const tracks = useTracks().filter((x) => !x.archived && !x.negative), marks = store.useList('mark'), habit = (from: string, to: string) => { const ids = new Set(tracks.map((x) => x.id)), m: Marks = new Map(); marks.forEach((x) => { if (ids.has(x.habit)) m.set(`${x.date}|${x.habit}`, x.status as 'done'); }); return stats(m, from, to + '|~').pct; };
   if (!now.timed && !now.due) return <Card><Empty>Бұл кезеңде уақыты жазылған әрекет жоқ.</Empty></Card>;
   const both = now.weighed >= ENOUGH && prev.weighed >= ENOUGH, name = `${shortDate(b.from)} – ${shortDate(b.to)}`;
   return <>

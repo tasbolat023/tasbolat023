@@ -5,6 +5,7 @@ import * as store from '../lib/store';
 import { DEFAULTS, type Act, type Eff, type EffSet, type Proc, type Task } from '../lib/types';
 import { todayKZ } from '../lib/dates';
 import { isTurnik, withHabits } from '../lib/pullup';
+import { isSecret, useHide } from '../lib/secret';
 import { guessCategory } from '../kaizen/model';
 import { prepare } from '../reflect/stats';
 import { before, collectActs, findings, goalRow, readEff, summary, type Finding, type Span } from './model';
@@ -14,23 +15,26 @@ export const useSet = (): EffSet => store.useRec<'effset'>(SET) ?? DEFAULTS.effs
 export const saveSet = (p: Partial<EffSet>) => store.patch('effset', SET, p);
 export const setAutoWeight = (key: string, w: number | null) => { const { [key]: _old, ...rest } = store.get<'effset'>(SET)?.w ?? {}; saveSet({ w: w ? { ...rest, [key]: w } : rest }); };
 
+// «Жасыру» қосулы болса, жеке әдеттер мұнда да көрінбейді
+export function useTracks() { const all = store.useList('track'), hide = useHide(); return useMemo(() => (hide ? all.filter((x) => !isSecret(x)) : all), [all, hide]); }
 export function useActs() {
-  const tasks = store.useList('task'), acts = store.useList('act'), goals = store.useList('goal'), money = store.useList('money'), sessions = store.useList('session'), opt = store.useList('improve'), meds = store.useList('nsess'), reads = store.useList('bookread'), tracks = store.useList('track'), marks = store.useList('mark'), { w } = useSet();
+  const tasks = store.useList('task'), acts = store.useList('act'), goals = store.useList('goal'), money = store.useList('money'), sessions = store.useList('session'), opt = store.useList('improve'), meds = store.useList('nsess'), reads = store.useList('bookread'), tracks = useTracks(), marks = store.useList('mark'), { w } = useSet();
   return useMemo(() => collectActs({ tasks, acts, goals, money, sessions, opt, meds, reads, tracks, marks, weights: w }), [tasks, acts, goals, money, sessions, opt, meds, reads, tracks, marks, w]);
 }
 // мақсат кестесі: турник мақсатына жаттығу күндері де қадам болып саналады
 export function useGoalRows(today: string) {
-  const acts = useActs(), goals = store.useList('goal'), tasks = store.useList('task'), manual = store.useList('workout'), tracks = store.useList('track'), marks = store.useList('mark');
+  const acts = useActs(), goals = store.useList('goal'), tasks = store.useList('task'), manual = store.useList('workout'), tracks = useTracks(), marks = store.useList('mark');
   return useMemo(() => {
     const train = withHabits(manual, tracks, marks).map((x) => x.date);
     return goals.filter((g) => g.title.trim() && ['year', 'quarter', 'month'].includes(g.level)).map((g) => goalRow(g, goals, tasks, acts, today, isTurnik(g) ? train : []));
   }, [acts, goals, tasks, manual, tracks, marks, today]);
 }
 export function useReport(span: Span, today: string) {
-  const acts = useActs(), rows = useGoalRows(today), reflects = store.useList('reflect'), procs = store.useList('proc'), tracks = store.useList('track'), marks = store.useList('mark'), goals = store.useList('goal');
+  const acts = useActs(), rows = useGoalRows(today), reflects = store.useList('reflect'), procs = store.useList('proc'), tracks = useTracks(), marks = store.useList('mark'), goals = store.useList('goal');
   return useMemo(() => {
     const now = summary(acts, span.from, span.to, today), p = before(span, today), prev = summary(acts, p.from, p.to, today);
-    const bad = new Map(tracks.filter((t) => t.negative && !t.archived).map((t) => [t.id, t.title])), count = new Map<string, number>(), at = (d: string) => d >= span.from && d <= span.to && d <= today;
+    // жеке әдет Kaizen-ге атымен көшіп кетпеуі үшін ұсынысқа ешқашан шықпайды
+    const bad = new Map(tracks.filter((t) => t.negative && !t.archived && !isSecret(t)).map((t) => [t.id, t.title])), count = new Map<string, number>(), at = (d: string) => d >= span.from && d <= span.to && d <= today;
     for (const m of marks) if (m.status === 'fail' && bad.has(m.habit) && at(m.date)) count.set(bad.get(m.habit)!, (count.get(bad.get(m.habit)!) ?? 0) + 1);
     // орнында тұрған мақсат туралы тек қазіргі кезеңде айтылады; ай мен тоқсан мақсаты мерзімі ішінде ғана
     const year = +today.slice(0, 4), live = new Set(goals.filter((g) => g.year === year).map((g) => g.id)), current = span.from <= today && today <= span.to;

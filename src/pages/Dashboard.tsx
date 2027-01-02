@@ -1,6 +1,7 @@
 import { DashSelf } from '../self/Self';
 import { EveningButton } from '../reflect/Evening';
 import { ComeBack, SundayDash } from '../reflect/Sunday';
+import { DashLibrary, DashUnfinished } from '../library/Think';
 import { DashFood } from '../food/Food';
 import { TodayHabits } from '../habits/Tracker';
 import React, { useState } from 'react';
@@ -79,6 +80,8 @@ export default function Dashboard({ go }: { go: (p: string) => void }) {
         <div className="grid md:col-span-2 empty:hidden"><EveningButton go={go} /></div>
         <div className="grid md:col-span-2 empty:hidden"><SundayDash go={go} /></div>
         <div className="grid md:col-span-2 empty:hidden"><ComeBack today={today} /></div>
+        <div className="grid md:col-span-2 empty:hidden"><DashLibrary go={go} /></div>
+        <div className="grid md:col-span-2 empty:hidden"><DashUnfinished go={go} /></div>
         <Urgent go={go} />
         <div className="md:col-span-2">
           <Card title="Бүгін" action={more('goals/tasks')}>

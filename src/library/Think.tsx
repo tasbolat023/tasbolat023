@@ -16,6 +16,7 @@ const blank = (t: BookThink) => !t.done && !t.text.trim() && !Object.values(t.fi
 // Уақыт тек экран ашық тұрғанда саналады. Қосымша жабылып қалса, осы жерден жалғасады
 function useSecs(key: string) {
   const k = 'tos:think:' + key, [secs, setSecs] = useState(() => Number(localStorage.getItem(k)) || 0), ref = useRef(secs), dead = useRef(false);
+  useEffect(() => { localStorage.removeItem('tos:think-off:' + key); }, [key]);
   useEffect(() => {
     let last = Date.now();
     const i = setInterval(() => { const now = Date.now(), d = Math.min(5, Math.max(0, (now - last) / 1000)); last = now; if (document.visibilityState !== 'visible' || dead.current) return; ref.current += d; setSecs(ref.current); try { localStorage.setItem(k, String(Math.round(ref.current))); } catch { /* жад толған */ } }, 1000);
@@ -140,6 +141,28 @@ export function Review({ go }: { go: Go }) {
       {back.length > 0 && <Card title={`Қайта оралатын кітаптар (${back.length})`}>{back.map((b) => <button key={b.id} className="row justify-between bg-soft" data-back={b.title} onClick={() => go('library/back/' + b.id)}><span className="min-w-0 [overflow-wrap:anywhere]"><b>{b.title}</b><span className="block text-xs text-mute">Оқылған: {lastRead(runsOf(reads, b.id)) ? shortDate(lastRead(runsOf(reads, b.id))) : 'күні белгісіз'}</span></span><span className="shrink-0 text-sm font-semibold text-accent">Ашу</span></button>)}</Card>}
       <Setup />
     </>
+  );
+}
+
+// Басты беттегі бір жол: тек қайталау уақыты келген күні шығады
+export function DashLibrary({ go }: { go: Go }) {
+  const today = useToday(), { books, reads, cards } = useLib(), n = dueCards(cards, readGaps(useSet()), today).length, b = dueBooks(books, reads, today).length;
+  if (!n && !b) return null;
+  return <button className="card w-full !flex-row items-center justify-between !gap-3 text-left font-semibold" data-dash-library onClick={() => go(n === 1 && !b ? 'library/recall/' + dueCards(cards, readGaps(store.get<'bookset'>('bookset:main')), today)[0].id : 'library/review')}><span className="flex min-w-0 items-center gap-2"><Brain size={18} className="shrink-0 text-accent" />Бүгін {[n && `қайталайтын ${n} ой`, b && `қайта оралатын ${b} кітап`].filter(Boolean).join(', ')} бар</span><span className="shrink-0 text-accent">Ашу →</span></button>;
+}
+
+// Аяқталмай қалған ойлану: мәтіні бар немесе ештеңе жазылмаса да, кемі 20 секунд ойланған сессия.
+// «Жасыру» деп жасырса, мәтін өшпейді; сессия қайта ашылғанша басты бетте көрінбейді
+export function DashUnfinished({ go }: { go: Go }) {
+  const { cards, thinks } = useLib(), [, redraw] = useState(0), off = (id: string) => 'tos:think-off:' + id + 'think';
+  const draft = new Map(thinks.filter((t) => !t.done && t.kind === 'think').map((t) => [t.card, t.created]));
+  const c = cards.filter((x) => x.type === 'c' && !localStorage.getItem(off(x.id)) && (draft.has(x.id) || Number(localStorage.getItem(`tos:think:${x.id}think`)) >= 20)).sort((a, b) => (draft.get(b.id) ?? 0) - (draft.get(a.id) ?? 0))[0];
+  if (!c) return null;
+  return (
+    <section className="card" data-dash-unfinished={c.text}>
+      <div className="flex items-start gap-2"><Brain size={18} className="mt-0.5 shrink-0 text-accent" /><div className="min-w-0"><b>Аяқталмаған ой бар</b><p className="line-clamp-2 text-sm text-mute [overflow-wrap:anywhere]">{c.text}</p></div></div>
+      <div className="flex flex-wrap gap-2"><button className="btn primary" onClick={() => go('library/think/' + c.id)}>Жалғастыру</button><button className="btn" onClick={() => { try { localStorage.setItem(off(c.id), '1'); } catch { /* жад толған */ } redraw((n) => n + 1); }}>Жасыру</button></div>
+    </section>
   );
 }
 
