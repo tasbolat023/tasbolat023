@@ -143,6 +143,13 @@ export function Review({ go }: { go: Go }) {
   );
 }
 
+// Басты беттегі бір жол: тек қайталау уақыты келген күні шығады
+export function DashLibrary({ go }: { go: Go }) {
+  const today = useToday(), { books, reads, cards } = useLib(), n = dueCards(cards, readGaps(useSet()), today).length, b = dueBooks(books, reads, today).length;
+  if (!n && !b) return null;
+  return <button className="card w-full !flex-row items-center justify-between !gap-3 text-left font-semibold" data-dash-library onClick={() => go(n === 1 && !b ? 'library/recall/' + dueCards(cards, readGaps(store.get<'bookset'>('bookset:main')), today)[0].id : 'library/review')}><span className="flex min-w-0 items-center gap-2"><Brain size={18} className="shrink-0 text-accent" />Бүгін {[n && `қайталайтын ${n} ой`, b && `қайта оралатын ${b} кітап`].filter(Boolean).join(', ')} бар</span><span className="shrink-0 text-accent">Ашу →</span></button>;
+}
+
 // ── Кітапқа қайта оралу: белгіленген жерлерді қарап шығу ──
 export function BackToBook({ b, go }: { b: B; go: Go }) {
   const today = useToday(), { cards } = useLib(), [part, setPart] = useState<'p' | 'c' | 'f'>('p'), [text, setText] = useState(''), [next, setNext] = useState('180'), [add, setAdd] = useState(''), [open, setOpen] = useState('');
