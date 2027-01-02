@@ -30,7 +30,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'], ['note', 'Толық жазбалар'],
 ] as const;
 
-export type Kind = 'book' | 'bookread' | 'bookcard' | 'bookthink' | 'bookphoto' | 'bookset' | 'person' | 'personphoto' | 'famevent' | 'bodykey' | 'body' | 'bodyphoto' | 'bodyset' | 'nprog' | 'nday' | 'npattern' | 'nlog' | 'nsess' | 'nmed' | 'ncheck' | 'meal' | 'mealphoto' | 'lifeprof' | 'lifeset' | 'lifeevent' | 'lifegoal' | 'lifeitem' | 'lifephoto' | 'lifecount' | 'sitem' | 'strat' | 'sreview' | 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
+export type Kind = 'act' | 'proc' | 'effset' | 'book' | 'bookread' | 'bookcard' | 'bookthink' | 'bookphoto' | 'bookset' | 'person' | 'personphoto' | 'famevent' | 'bodykey' | 'body' | 'bodyphoto' | 'bodyset' | 'nprog' | 'nday' | 'npattern' | 'nlog' | 'nsess' | 'nmed' | 'ncheck' | 'meal' | 'mealphoto' | 'lifeprof' | 'lifeset' | 'lifeevent' | 'lifegoal' | 'lifeitem' | 'lifephoto' | 'lifecount' | 'sitem' | 'strat' | 'sreview' | 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -70,7 +70,15 @@ export interface Session { date: string; status: 'progress' | 'done'; minutes: n
 export interface Algorithm { title: string; category: string; fields: Record<string, string>; date: string; sessionDate: string | null }
 // aim: осы жылдық мақсат қызмет ететін стратегия карточкасы
 export interface Goal { aim?: string; auto?: number; priority?: string; top?: number; from?: number; plan?: string; tests?: { id: string; label: string; text: string }[]; start?: string; order?: number; level: 'year' | 'quarter' | 'month' | 'week' | 'day'; title: string; description: string; category: string; result: string; deadline: string; status: Status; progress: number; parentId: string | null; quarter: number; month: number; year: number; why: string; current: number; target: number; unit: string }
-export interface Task { auto?: string; minutes?: number; spent?: number; skill?: string; title: string; due: string; done: boolean; goalId: string | null; note?: string; doneAt?: string; priority?: string; top?: number; order?: number }
+// «Тиімділік» бағасы: w маңызы, q сапасы, n мақсатқа жақындатуы, e кеткен күш (1–5); бағаланбаса өріс болмайды (0 емес). pay: Қаржыдағы шығындардың id-і, easy: оңайырақ жолы
+export interface Eff { cat?: string; w?: number; q?: number; n?: number; e?: number; easy?: string; result?: string; pay?: string[]; main?: boolean }
+// Жоспардан тыс болған әрекет (жоспардағысы — кәдімгі task, бөлек көшірмесі жоқ)
+export interface Act { date: string; title: string; mins: number; goalId: string | null; eff: Eff; created: number }
+// Процесс: changes — өзгеріс енгізілген күн → не өзгерді; mins, qual — күн → өлшеу. Ескі өлшеулер өшпейді
+export interface Proc { title: string; now: string; hard: string; idea: string; expect: string; target: number; changes: Record<string, string>; mins: Record<string, number>; qual: Record<string, number>; archived: boolean; created: number }
+// full: толық режим; w: басқа бөлімнен өзі келетін уақыттың маңызы
+export interface EffSet { full: boolean; w: Record<string, number> }
+export interface Task { eff?: Eff; auto?: string; minutes?: number; spent?: number; skill?: string; title: string; due: string; done: boolean; goalId: string | null; note?: string; doneAt?: string; priority?: string; top?: number; order?: number }
 export interface Cycle { year: number; q: number; weeks: Record<string, { plan: string; result: string }>; problems: string; analysis: string; rest: Record<string, string> }
 // таңдаулы карточка; карточканың өз мазмұнына тиіспейді
 // Kaizen проблемасы және одан шыққан ресурс (алгоритм бөлек сақталады)
@@ -138,11 +146,14 @@ export interface BookCard { book: string; type: string; text: string; page: stri
 export interface BookThink { card: string; book: string; date: string; secs: number; kind: string; done: boolean; fields: Record<string, string>; text: string; created: number }
 export interface BookPhoto { book: string; data: string }
 export interface BookSet { gaps: string; days: number[]; pick: string; pickDate: string }
-export interface DataMap { book: Book; bookread: BookRead; bookcard: BookCard; bookthink: BookThink; bookphoto: BookPhoto; bookset: BookSet; person: Person; personphoto: PersonPhoto; famevent: FamEvent; bodykey: BodyKey; body: Body; bodyphoto: BodyPhoto; bodyset: BodySet; nprog: NProg; nday: NDay; npattern: NPattern; nlog: NLog; nsess: NSess; nmed: NMed; ncheck: NCheck; meal: Meal; mealphoto: MealPhoto; lifeprof: LifeProf; lifeset: LifeSet; lifeevent: LifeEvent; lifegoal: LifeGoal; lifeitem: LifeItem; lifephoto: LifePhoto; lifecount: LifeCount; sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
+export interface DataMap { act: Act; proc: Proc; effset: EffSet; book: Book; bookread: BookRead; bookcard: BookCard; bookthink: BookThink; bookphoto: BookPhoto; bookset: BookSet; person: Person; personphoto: PersonPhoto; famevent: FamEvent; bodykey: BodyKey; body: Body; bodyphoto: BodyPhoto; bodyset: BodySet; nprog: NProg; nday: NDay; npattern: NPattern; nlog: NLog; nsess: NSess; nmed: NMed; ncheck: NCheck; meal: Meal; mealphoto: MealPhoto; lifeprof: LifeProf; lifeset: LifeSet; lifeevent: LifeEvent; lifegoal: LifeGoal; lifeitem: LifeItem; lifephoto: LifePhoto; lifecount: LifeCount; sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean; base?: unknown } // base: соңғы синхрондалған мазмұны, тек жіберілмеген жазбада тұрады
 
 export const DEFAULTS: DataMap = {
+  act: { date: '', title: '', mins: 0, goalId: null, eff: {}, created: 0 },
+  proc: { title: '', now: '', hard: '', idea: '', expect: '', target: 0, changes: {}, mins: {}, qual: {}, archived: false, created: 0 },
+  effset: { full: false, w: {} },
   book: { title: '', author: '', topic: '', pages: 0, format: '', note: '', classic: false, again: '', created: 0 },
   bookread: { book: '', format: '', start: '', end: '', done: false, page: 0, mins: {}, summary: '', back: false, created: 0 },
   bookcard: { book: '', type: 'p', text: '', page: '', date: '', status: 'todo', star: false, action: '', area: '', solves: '', planned: '', expected: '', actual: '', why: '', question: '', thought: '', again: '', seen: '', step: 0, log: {}, links: [], created: 0 },
@@ -189,7 +200,7 @@ export const DEFAULTS: DataMap = {
   session: { date: '', status: 'progress', minutes: 60, step: 0, fields: {}, digest: {} },
   algorithm: { title: '', category: '', fields: {}, date: '', sessionDate: null },
   goal: { aim: '', auto: 0, level: 'year', title: '', description: '', category: '', result: '', deadline: '', status: 'todo', progress: 0, parentId: null, quarter: 1, month: 1, year: 2027, why: '', current: 0, target: 0, unit: '', order: 0, start: '', plan: '', tests: [], priority: '', top: 0, from: 0 },
-  task: { auto: '', minutes: 0, spent: 0, skill: '', note: '', title: '', due: '', done: false, goalId: null, doneAt: '', priority: '', top: 0, order: 0 },
+  task: { eff: {}, auto: '', minutes: 0, spent: 0, skill: '', note: '', title: '', due: '', done: false, goalId: null, doneAt: '', priority: '', top: 0, order: 0 },
   cycle: { year: 2027, q: 1, weeks: {}, problems: '', analysis: '', rest: {} },
   settings: { start: '2024-01-01', end: '2031-01-01' },
   habit: { title: '', days: [0, 1, 2, 3, 4, 5, 6], start: '2027-01-01' },
@@ -266,6 +277,11 @@ export function normalize(raw: any): Rec | null {
     for (const k of ['start', 'end', 'again', 'seen', 'planned', 'date', 'pickDate']) if (k in DEFAULTS[kind] && out[k] && !isDate(out[k])) out[k] = '';
     if (out.mins) out.mins = Object.fromEntries(Object.entries(out.mins).filter(([d, n]) => isDate(d) && typeof n === 'number' && n > 0 && n <= 1440));
     if (out.log) out.log = Object.fromEntries(Object.entries(out.log).filter(([, d]) => isDate(d)));
+  }
+  if (kind === 'act') { if (!isDate(out.date)) return null; if (!(out.mins > 0 && out.mins <= 1440)) out.mins = 0; }
+  if (kind === 'proc') {
+    for (const [k, max] of [['mins', 1440], ['qual', 5]] as const) out[k] = Object.fromEntries(Object.entries(out[k]).filter(([d, n]) => isDate(d) && typeof n === 'number' && n > 0 && n <= max));
+    out.changes = Object.fromEntries(Object.entries(out.changes).filter(([d, v]) => isDate(d) && typeof v === 'string'));
   }
   if (kind === 'settings' && !(isDate(out.start) && isDate(out.end) && out.start < out.end)) return null;
   return { ...base, deleted: !!raw.deleted, data: out };

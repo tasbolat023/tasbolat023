@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import UpdateBar from './components/UpdateBar';
 import Crash from './components/Crash';
 import SyncChip from './components/SyncChip';
-import { LayoutDashboard, Utensils, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet, Repeat, Plus, Sparkles, Scale, Compass, Hourglass, Users, BookOpen, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Utensils, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet, Repeat, Plus, Sparkles, Scale, Compass, Hourglass, Users, BookOpen, Gauge, type LucideIcon } from 'lucide-react';
 import QuickAdd from './components/QuickAdd';
 import HabitsPage from './habits/Tracker';
 import MoneyPage from './pages/Money';
@@ -23,6 +23,7 @@ import FoodPage from './food/Food';
 import FamilyPage from './family/Family';
 import LifeCal from './lifecal/LifeCal';
 import LibraryPage from './library/Library';
+import EffectPage from './effect/Effect';
 import PlanPage from './plan/Plan';
 import ReflectPage from './pages/Reflect';
 import Constitution from './pages/Constitution';
@@ -39,7 +40,7 @@ const GROUPS: [string, Item[]][] = [
   ['Ойлану', [['reflect', 'Рефлексия', PenLine], ['kaizen', 'Kaizen Hour', Target], ['kaizen/self', 'Жаңа мен 2.0', Sparkles], ['library', 'Менің кітапханам', BookOpen]]],
   ['Дене', [['food', 'Тамақтану', Utensils], ['food/body', 'Дене динамикасы', Scale]]],
   ['Менің жолым', [['goals', 'Мақсаттар', Flag], ['strategy', 'Стратегия', Compass], ['settings/life', 'Өмір күнтізбесі', Hourglass], ['family', 'Менің шежірем', Users]]],
-  ['Жалпы', [['analytics', 'Жеке аналитика', BarChart3], ['settings', 'Баптаулар', Gear]]],
+  ['Жалпы', [['effect', 'Тиімділік', Gauge], ['analytics', 'Жеке аналитика', BarChart3], ['settings', 'Баптаулар', Gear]]],
 ];
 const NAV: Item[] = [...MAIN, ...GROUPS.flatMap((g) => g[1])];
 // Мәзірден уақытша алынған бөлімдер: деректері мен коды сақталған, кейін қайта жүйелеп қосамыз
@@ -62,7 +63,7 @@ export default function App() {
   // ескі сілтемелер: Kaizen ішіндегі әдеттер енді «Әдеттер» бөлімінде
   const oldHabit = page === 'kaizen' && (a === 'habits' || a === 'quit');
   const section = oldHabit ? 'habits' : page === 'boards' || (page === 'settings' && a === 'trello') ? 'boards' : page === 'cycle' ? 'goals' : page === 'board' ? 'constitution' : page === 'license' ? 'settings' : NAV.some((n) => n[0] === page) || HIDDEN.includes(page) ? page : 'dashboard';
-  useEffect(() => { window.scrollTo(0, 0); }, [section, section === 'settings' || section === 'constitution' || section === 'library' ? a : '', b]);
+  useEffect(() => { window.scrollTo(0, 0); }, [section, section === 'settings' || section === 'constitution' || section === 'library' || section === 'effect' ? a : '', b]);
   const view = () => {
     if (page === 'cycle') return <CyclePage key={hash} q={Math.min(4, Math.max(1, Number(a) || 1))} year={Number(b) || 2027} rest={c === 'rest'} go={go} />;
     switch (section) {
@@ -77,6 +78,7 @@ export default function App() {
       case 'food': return <FoodPage key={a === 'new' ? 'new' : 'food'} arg={a} sub={b} go={go} />;
       case 'family': return <FamilyPage arg={a} sub={b} go={go} />;
       case 'library': return <LibraryPage arg={a} sub={b} go={go} />;
+      case 'effect': return <EffectPage arg={a} sub={b} go={go} />;
       case 'archive': return <Archive go={go} />;
       case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} sub={b} go={go} />;
       case 'goals': return <Goals key={a === 'tasks' || a === 'top' ? a : 'goals'} arg={a} go={go} />;

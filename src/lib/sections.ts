@@ -7,6 +7,7 @@ import * as store from './store';
 import { ALG_FIELDS, ENTRY_FIELDS, OLD_ENTRY_FIELDS, STAGES, STATUS, type DataMap, type Kind } from './types';
 import { DEFAULT_SECTIONS } from './strategy';
 import { csv } from './export';
+import { CLS, EASY, catName, classify, collectActs, phases } from '../effect/model';
 import { statusName } from '../library/model';
 import { ASKS, STATE, placeName, setPlan } from '../plan/model';
 import { KQ, PSTATUS, label } from '../kaizen/model';
@@ -18,7 +19,7 @@ import { TYPES, SPHERES, STATUSES } from './constitution';
 
 const REFLECT_NAMES: Record<string, string> = Object.fromEntries([['fix', 'Фиксация дня'], ...QUESTIONS.map(([k, l]) => [k, l])]);
 const list = <K extends Kind>(k: K) => store.allRecords().filter((r) => r.kind === k && !r.deleted).map((r) => ({ ...(r.data as DataMap[K]), id: r.id }));
-export const SECTIONS = { notes: 'Заметки', kaizen: 'Kaizen', algorithms: 'Алгоритмдер', goals: 'Мақсаттар', habits: 'Қайталанатын әрекеттер', plan: 'Стратегия', self: 'Жаңа мен', strategy: 'Ескі стратегия беті', constitution: 'Жеке Конституция', food: 'Тамақтану', body: 'Дене динамикасы', tracker: 'Күнделікті әдеттер', problems: 'Проблемалар', reflect: 'Рефлексия', library: 'Кітаптан алынған ойлар' } as const;
+export const SECTIONS = { notes: 'Заметки', kaizen: 'Kaizen', algorithms: 'Алгоритмдер', goals: 'Мақсаттар', habits: 'Қайталанатын әрекеттер', plan: 'Стратегия', self: 'Жаңа мен', strategy: 'Ескі стратегия беті', constitution: 'Жеке Конституция', food: 'Тамақтану', body: 'Дене динамикасы', tracker: 'Күнделікті әдеттер', problems: 'Проблемалар', reflect: 'Рефлексия', library: 'Кітаптан алынған ойлар', effect: 'Тиімділік: әрекеттер', process: 'Тиімділік: процестер' } as const;
 export type SectionKey = keyof typeof SECTIONS;
 
 function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
@@ -63,6 +64,12 @@ function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
     const books = new Map(list('book').map((b) => [b.id, b])), ends = list('bookthink').filter((t) => t.done && t.text.trim()).sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created);
     return { head: ['Ой', 'Түрі', 'Кітап', 'Автор', 'Беті', 'Мәртебесі', 'Күні', 'Әрекет', 'Мәселе', 'Күтілетін нәтиже', 'Нақты нәтиже', 'Неге белгіледім', 'Сұрақ', 'Өз ойым', 'Қорытындылар'], rows: list('bookcard').sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created).map((c) => [c.text, c.type === 'c' ? 'Көмірсу' : 'Ақуыз', books.get(c.book)?.title ?? '', books.get(c.book)?.author ?? '', c.page, statusName(c), c.date, c.action, c.solves, c.expected, c.actual, c.why, c.question, c.thought, ends.filter((t) => t.card === c.id).map((t) => `${t.date}: ${t.text}`).join('\n')]) };
   }
+  if (key === 'effect') {
+    const goals = list('goal'), name = new Map(goals.map((g) => [g.id, g.title]));
+    const acts = collectActs({ tasks: list('task'), acts: list('act'), goals, money: list('money'), sessions: list('session'), opt: list('improve'), meds: list('nsess'), reads: list('bookread'), tracks: list('track'), marks: list('mark'), weights: list('effset')[0]?.w ?? {} });
+    return { head: ['Күні', 'Әрекет', 'Түрі', 'Санаты', 'Жоспар, мин', 'Нақты, мин', 'Орындалды', 'Маңызы', 'Сапасы', 'Мақсатқа жақындатуы', 'Кеткен күш', 'Шығын, ₸', 'Оңайырақ жолы', 'Сыныбы', 'Нәтиже', 'Мақсат'], rows: acts.filter((a) => a.mins !== null || a.value !== null || a.result.trim() || a.plan !== null).sort((a, b) => a.date.localeCompare(b.date)).map((a) => [a.date, a.title, a.src === 'task' ? 'Жоспардағы іс' : a.src === 'act' ? 'Жоспардан тыс' : 'Басқа бөлімнен', catName(a.cat), a.plan ?? '', a.mins ?? '', a.done ? 'иә' : 'жоқ', a.w ?? '', a.q ?? '', a.n ?? '', a.e ?? '', a.cost ?? '', EASY.find((e) => e[0] === a.easy)?.[1] ?? '', CLS[classify(a)?.cls as 'high'] ?? '', a.result, name.get(a.goalId ?? '') ?? '']) };
+  }
+  if (key === 'process') return { head: ['Процесс', 'Кезеңі', 'Басталған күні', 'Өлшем саны', 'Орташа уақыты, мин', 'Орташа сапасы', 'Қазір қалай', 'Қиындығы', 'Не өзгертуге болады', 'Күтілетін нәтиже'], rows: list('proc').flatMap((p) => phases(p).map((x) => [p.title, x.what, x.from, x.n, x.mins === null ? '' : Math.round(x.mins * 10) / 10, x.q === null ? '' : Math.round(x.q * 10) / 10, p.now, p.hard, p.idea, p.expect])) };
   if (key === 'plan') { setPlan(list('strat')[0]); const all = list('sitem'), name = new Map(all.map((x) => [x.id, x.title])); return { head: ['Атауы', 'Орны', 'Сұрақ', 'Бағыты', 'Күйі', 'Мерзімі', 'Сипаттама', 'Нәтиже', 'Жазба', 'Негізгі карточка'], rows: all.sort((a, b) => a.order - b.order).map((x) => [x.title, x.places.map(placeName).join(', ') || 'Жылсыз', ASKS.find((q) => q[0] === x.ask)?.[1] ?? '', x.areas.join(', '), STATE.find((q) => q[0] === x.status)?.[1] ?? '', x.due, x.desc, x.result, x.note, x.parentId ? name.get(x.parentId) ?? '' : '']) }; }
   const saved = new Map(list('strategy').map((s) => [s.id.slice(9), s]));
   return { head: ['Бөлім', 'Тармақ', 'Мәтін'], rows: DEFAULT_SECTIONS.flatMap((d) => (saved.get(d.id)?.items ?? []).filter((i) => i.text).map((i) => [saved.get(d.id)!.title || d.title, i.label, i.text])) };
