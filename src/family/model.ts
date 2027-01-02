@@ -63,6 +63,8 @@ function kin(steps: string, path: P[], prevLabel: string): string {
   if (/^f+$/.test(steps)) return ataName(n);
   if (/^mf*$/.test(steps)) return ataName(n, true);
   if (steps === 'fm') return 'Әжем'; if (steps === 'mm') return 'Нағашы әжем';
+  // ата-әженің ер бауыры үлкен-кішісіне қарамай «бауыры» делінеді
+  if (/^[fm]{2,}s$/.test(steps) && m) return `${gen(prevLabel)} бауыры`;
   const through = from.sex, spouseOlder = path.length > 2 ? older(from, path[path.length - 3]) : null;
   switch (steps) {
     case 's': return !x ? 'Бауырым' : o === null ? (m ? 'Бауырым' : 'Қыз бауырым') : m ? (o ? 'Ағам' : 'Інім') : o ? 'Әпкем' : me.sex === 'f' ? 'Сіңлім' : 'Қарындасым';
