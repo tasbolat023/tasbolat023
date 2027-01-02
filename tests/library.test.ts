@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS, normalize, type Kind } from '../src/lib/types';
-import { GAPS, afterRecall, afterThink, dueBooks, dueCards, lastRead, nextDate, nextThinkDay, passP, pctRead, queue, readGaps, runsOf, sameBook, setStatus, stats, statusOf, thinkDay, timesRead, todayCard, type B, type C, type R, type T } from '../src/library/model';
+import { GAPS, afterRecall, afterThink, checkDate, checks, daily, dueBooks, dueCards, lastRead, nextDate, nextThinkDay, passP, pctRead, proven, queue, readGaps, runsOf, sameBook, setStatus, stats, statusOf, thinkDay, timesRead, todayCard, type B, type C, type R, type T } from '../src/library/model';
 import { mergeRemote } from '../src/lib/merge';
 
 let n = 0;
@@ -59,7 +59,7 @@ test('статистика қолмен саналғанмен бірдей', ()
   const cards = [card({ status: 'done', log: { planned: '2026-12-30', using: '2027-01-02', done: '2027-01-20' } }), card({ status: 'using', log: { planned: '2027-01-02', using: '2027-01-02' } }), card({ date: '2026-12-01', status: 'refused', log: { refused: '2027-01-31' } }), card(), carb({ id: 'k1', seen: '2027-01-02' }), carb({ date: '2026-12-01' })];
   const thinks = [think({ card: 'k1', date: '2027-01-02', secs: 600, text: 'а' }), think({ card: 'k1', date: '2027-01-09', secs: 120, kind: 'recall' }), think({ card: 'k1', date: '2027-01-16', secs: 60, kind: 'recall', text: 'ә' }), think({ card: 'k1', date: '2027-01-16', kind: 'note', text: 'б' }), think({ card: 'k1', date: '2027-01-17', done: false, secs: 999 }), think({ card: 'k1', date: '2027-02-01', secs: 999 })];
   const s = stats([b1, b2, b3], reads, cards, thinks, '2027-01-01', '2027-01-31', '2027-03-01');
-  assert.deepEqual(s.books, { active: 2, reading: 1, done: 1, again: 1, back: 1, minutes: 90, audio: 40 }); assert.deepEqual(s.protein, { saved: 3, planned: 1, using: 2, done: 1, refused: 1 }); assert.deepEqual(s.carb, { saved: 1, sessions: 1, minutes: 13, conclusions: 3, recalled: 1 }); assert.deepEqual(s.life, { total: 4, used: 2, waiting: 1, thoughts: 2, thought: 1 });
+  assert.deepEqual(s.books, { active: 2, reading: 1, done: 1, again: 1, back: 1, minutes: 90, audio: 40 }); assert.deepEqual(s.protein, { saved: 3, planned: 1, using: 2, done: 1, refused: 1 }); assert.deepEqual(s.carb, { saved: 1, sessions: 1, minutes: 13, conclusions: 3, recalled: 1 }); assert.deepEqual(s.life, { total: 4, used: 1, unproven: 1, waiting: 1, thoughts: 2, thought: 1 });
   const y = [1, 2, 3, 4].map((q) => stats([b1, b2, b3], reads, cards, thinks, `2027-${String(q * 3 - 2).padStart(2, '0')}-01`, `2027-${String(q * 3).padStart(2, '0')}-${q === 1 || q === 4 ? 31 : 30}`, '2027-12-31').books.minutes).reduce((a, b) => a + b); assert.equal(y, stats([b1, b2, b3], reads, cards, thinks, '2027-01-01', '2027-12-31', '2027-12-31').books.minutes);
   assert.deepEqual(dueBooks([b1, b2], reads, '2027-01-10').map((b) => b.id), ['b2']); assert.deepEqual(dueBooks([{ ...b1, again: '2027-01-01' }], reads, '2027-01-10'), [], 'оқылып жатқаны шықпайды');
 });
@@ -68,4 +68,16 @@ test('normalize: қате күн жазбаны жоймайды; екі құр�
   assert.deepEqual((r('bookcard', { links: ['task>task:1', 5], log: { todo: '2027-01-01', done: 'кеше' } }).data as any).log, { todo: '2027-01-01' });
   const base = { ...DEFAULTS.bookread, book: 'b', mins: { '2027-01-01': 10 } }, rec = (data: any, updatedAt: number, dirty: boolean) => ({ id: 'bookread:1', kind: 'bookread' as const, data, deleted: false, updatedAt, dirty, ...(dirty && { base }) });
   const m = mergeRemote(rec({ ...base, mins: { '2027-01-01': 10, '2027-01-02': 15 } }, 5, true), rec({ ...base, mins: { '2027-01-01': 10, '2027-01-03': 30 } }, 6, false), true); assert.deepEqual((m.take!.data as any).mins, { '2027-01-01': 10, '2027-01-02': 15, '2027-01-03': 30 }); assert.equal(m.conflict, null);
+});
+
+test('өмірге енді деп тек расталған ақуыз саналады; сұрақ 7 күннен кейін', () => {
+  const c = card({ status: 'using', log: { using: '2027-01-05' } }); assert.equal(proven(c), false); assert.equal(checkDate(c), '2027-01-12');
+  assert.equal(proven({ ...c, seen: '2027-01-12' }), true); assert.equal(proven({ ...c, actual: 'нәтиже' }), true); assert.equal(proven({ ...c, seen: '2027-01-04' }), false, 'ескі растау жаңа айналымға өтпейді'); assert.equal(checkDate({ ...c, again: '2027-01-19' }), '2027-01-19');
+  assert.equal(checkDate(card({ status: 'planned', log: { planned: '2027-01-01' } })), '', 'күнсіз жоспар сұралмайды'); assert.equal(checkDate(card({ status: 'planned', planned: '2027-01-02' })), '2027-01-09'); assert.equal(checkDate(carb({ seen: '2027-01-01' })), '');
+  assert.deepEqual(checks([c], '2027-01-11'), []); const l = stats([book()], [], [c, card({ status: 'done' })], [], '2027-01-01', '2027-01-31', '2027-01-20').life; assert.deepEqual([l.used, l.unproven], [1, 1]);
+});
+test('басты бетте күніне бір карточка', () => {
+  const s = { days: [0, 1, 2, 3, 4, 5, 6], dash: '' }, p = card({ status: 'todo' }), c = carb(), use = card({ status: 'using', log: { using: '2027-01-01' } });
+  assert.deepEqual(['2027-01-05', '2027-01-06'].map((d) => daily([p, c], [], s, d)!.kind).sort(), ['decide', 'think'], 'кезектеседі'); assert.equal(daily([p, c, use], [], s, '2027-01-08')!.kind, 'check'); assert.equal(daily([p, c, use], [], { ...s, dash: '2027-01-08' }, '2027-01-08'), null);
+  assert.equal(daily([p, c], [think({ date: '2027-01-05' })], s, '2027-01-05'), null, 'бүгін ойланған болса, артық сұралмайды'); assert.equal(daily([c], [], { ...s, days: [] }, '2027-01-05')!.kind, 'think'); assert.equal(daily([card({ status: 'todo', date: '2027-01-05' })], [], s, '2027-01-05'), null, 'бүгін қосылғаны бүгін сұралмайды'); assert.equal(daily([{ ...p, again: '2027-01-09' }], [], s, '2027-01-08'), null);
 });

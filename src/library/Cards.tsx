@@ -8,7 +8,7 @@ import { DEFAULTS, type BookCard } from '../lib/types';
 import { setUi } from '../plan/ops';
 import { SPHERES } from '../lib/constitution';
 import { Card, DeleteButton, Drawer, Empty, Field, Head, usePage, useToday } from '../components/ui';
-import { CSTATUS, FRESH, PFILTERS, PSTATUS, cardEmpty, conclusionsOf, newCard, nextDate, passP, readGaps, setStatus, setStatusC, statusName, type B, type C } from './model';
+import { CSTATUS, FRESH, PFILTERS, PSTATUS, cardEmpty, conclusionsOf, newCard, nextDate, passP, readGaps, setStatus, setStatusC, statusName, type B, type C, type R } from './model';
 import { TARGETS, dayText, removeCard, send, sentOf, sourceLine, targetName, useLib, useSet } from './data';
 
 type Go = (p: string) => void;
@@ -118,11 +118,19 @@ export function CardDrawer({ id: given, type = 'p', book, onClose, go }: { id?: 
   );
 }
 
-// Орталық тізімнен қосу: кітап міндетті, әдепкіде соңғы оқып жатқаны
+// әдепкі кітап: соңғы оқып жатқаны
+const currentBook = (books: B[], reads: R[]) => { const last = [...books].sort((a, b) => b.created - a.created); return last.find((b) => reads.some((r) => r.book === b.id && !r.done)) ?? last[0]; };
+// «+» мәзіріндегі «Кітаптан ой»
+export function QuickCard({ onClose, go }: { onClose: () => void; go: Go }) {
+  const { books, reads } = useLib(), [now] = useState(() => currentBook(books, reads));
+  if (now) return <CardDrawer type="p" book={now.id} go={go} onClose={onClose} />;
+  return <Drawer title="Кітаптан ой" onClose={onClose}><Empty>Алдымен кітабыңызды қосыңыз, сосын ойды осы жерден бірден жазасыз.</Empty><button className="btn primary min-h-[46px] justify-center" onClick={() => { onClose(); go('library'); }}>Кітапханаға өту</button></Drawer>;
+}
+// Орталық тізімнен қосу: кітап міндетті
 export function AddButton({ type, go, label }: { type: string; go: Go; label: string }) {
   const { books, reads } = useLib(), [open, setOpen] = useState(false);
   if (!books.length) return null;
-  const last = [...books].sort((a, b) => b.created - a.created), now = last.find((b) => reads.some((r) => r.book === b.id && !r.done)) ?? last[0];
+  const now = currentBook(books, reads)!;
   return <><button className="btn primary" onClick={() => setOpen(true)}><Plus size={16} />{label}</button>{open && <CardDrawer type={type} book={now.id} go={go} onClose={() => setOpen(false)} />}</>;
 }
 

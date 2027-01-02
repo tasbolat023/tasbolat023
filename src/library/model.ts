@@ -36,6 +36,19 @@ export function setStatus(c: Pick<BookCard, 'status' | 'log'>, status: string, t
 export const PFILTERS: [string, string][] = [['all', 'Барлығы'], ['fresh', 'Жаңа қосылғандар'], ['todo', 'Жасау керек'], ['planned', 'Жоспарланған'], ['using', 'Қолданылып жатқандар'], ['done', 'Орындалғандар'], ['refused', 'Бас тартылғандар']];
 export const passP = (c: BookCard, f: string, today: string) => f === 'all' || (f === 'fresh' ? c.status === 'new' || c.date > addDays(today, -FRESH) : c.status === f);
 
+// Қолданылып жатыр деген белгі аз: өзі растағанда не нақты нәтижесін жазғанда ғана өмірге енді деп саналады
+export const proven = (c: BookCard) => c.status === 'done' || (c.status === 'using' && (!!c.actual.trim() || (!!c.seen && c.seen >= (c.log.using ?? ''))));
+export const CHECK = 7; // неше күннен кейін «қолдандыңыз ба?» деп сұралады
+// Жоспарланғаннан тек нақты күні бары сұралады: айлық, жылдық мақсаттың өз бөлімі бар
+export function checkDate(c: BookCard): string {
+  const from = c.status === 'using' ? c.log.using ?? c.date : c.status === 'planned' ? c.planned : '';
+  if (c.type !== 'p' || !isDate(from) || proven(c)) return '';
+  const d = addDays(from, CHECK); return c.again > d ? c.again : d;
+}
+export const checks = (cards: C[], today: string) => cards.filter((c) => { const d = checkDate(c); return d && d <= today; }).sort((a, b) => checkDate(a).localeCompare(checkDate(b)) || a.created - b.created);
+// шешім күткен ақуыздар: алдымен маңыздысы, сосын ең ескісі. Бүгін қосылғаны бүгін сұралмайды
+export const undecided = (cards: C[], today: string) => cards.filter((c) => c.type === 'p' && (c.status === 'new' || c.status === 'todo') && c.date < today && c.again <= today && c.planned <= today).sort((a, b) => Number(b.star) - Number(a.star) || a.date.localeCompare(b.date) || a.created - b.created);
+
 // ── көмірсу ──
 export const CSTATUS: [string, string][] = [['wait', 'Ойлануды күтіп тұр'], ['started', 'Ойлану басталды'], ['thought', 'Ойланылды'], ['return', 'Қайта оралу керек'], ['fresh', 'Жаңа қорытынды жасалды']];
 export const ASK: [string, string][] = [
@@ -76,6 +89,18 @@ export function nextThinkDay(s: Pick<BookSet, 'days'>, today: string) { for (let
 export const queue = (cards: C[], today: string) => cards.filter((c) => c.type === 'c' && !c.seen && (!c.again || c.again <= today)).sort((a, b) => Number(!a.again) - Number(!b.again) || a.again.localeCompare(b.again) || a.date.localeCompare(b.date) || a.created - b.created);
 export const todayCard = (cards: C[], s: Pick<BookSet, 'pick' | 'pickDate'>, today: string) => (s.pickDate === today && cards.find((c) => c.id === s.pick && c.type === 'c')) || queue(cards, today)[0];
 
+// ── басты беттегі күндік бір карточка ──
+export type Daily = { kind: 'check' | 'decide' | 'think'; c: C };
+export function daily(cards: C[], thinks: T[], s: Pick<BookSet, 'days' | 'dash'>, today: string): Daily | null {
+  if (s.dash === today) return null;
+  const check = checks(cards, today)[0]; if (check) return { kind: 'check', c: check };
+  if (thinks.some((t) => t.done && t.kind !== 'note' && t.date === today)) return null;
+  const p = undecided(cards, today)[0], c = thinkDay(s, today) ? queue(cards, today).find((x) => x.status === 'wait' && x.date < today) : undefined;
+  // екеуі де болса, күнара кезектеседі
+  if (p && (!c || Math.round(Date.parse(today) / 864e5) % 2 === 0)) return { kind: 'decide', c: p };
+  return c ? { kind: 'think', c } : null;
+}
+
 // ── статистика ──
 export function stats(books: B[], reads: R[], cards: C[], thinks: T[], from: string, to: string, today: string) {
   const inside = (d?: string) => !!d && d >= from && d <= to, alive = new Set(books.map((b) => b.id)), at = to < today ? to : today;
@@ -89,7 +114,7 @@ export function stats(books: B[], reads: R[], cards: C[], thinks: T[], from: str
     protein: { saved: p.filter((x) => inside(x.date)).length, planned: reached('planned'), using: reached('using'), done: reached('done'), refused: reached('refused') },
     carb: { saved: c.filter((x) => inside(x.date)).length, sessions: t.filter((x) => x.kind === 'think').length, minutes: Math.round(t.reduce((n, x) => n + x.secs, 0) / 60), conclusions: t.filter((x) => x.text.trim()).length, recalled: new Set(t.filter((x) => x.kind === 'recall').map((x) => x.card)).size },
     // қазіргі күй: сақталғанның қаншасы шынымен өмірде
-    life: { total: p.length, used: p.filter((x) => x.status === 'using' || x.status === 'done').length, waiting: p.filter((x) => x.status === 'new' || x.status === 'todo').length, thoughts: c.length, thought: c.filter((x) => x.seen).length },
+    life: { total: p.length, used: p.filter(proven).length, unproven: p.filter((x) => x.status === 'using' && !proven(x)).length, waiting: p.filter((x) => x.status === 'new' || x.status === 'todo').length, thoughts: c.length, thought: c.filter((x) => x.seen).length },
   };
 }
 export const hm = (min: number) => (min < 60 ? `${min} мин` : `${Math.floor(min / 60)} сағ${min % 60 ? ` ${min % 60} мин` : ''}`);
