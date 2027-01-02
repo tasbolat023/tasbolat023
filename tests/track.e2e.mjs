@@ -51,8 +51,7 @@ assert.match(await p.locator('[data-sum]').innerText(), /%/);
 for (const t of ['Ай', 'Тоқсан', 'Жыл', 'Жалпы']) { await p.click(`button:text-is("${t}")`); await p.waitForSelector('[data-chart] .recharts-bar-rectangle path'); await fits(t); }
 assert.match(await p.locator('[data-rate="Жүгіру"]').innerText(), /100%\s*4 \/ 4/);
 await p.screenshot({ path: SHOTS + '/track-analysis.png', fullPage: true });
-await p.click('.tabbar button:text-is("Басты")'); await p.waitForSelector('[data-todayhabit="Жүгіру"]');
-await p.click('[data-todayhabit="Жүгіру"] [data-mark]'); await p.waitForSelector('[data-todayhabit="Жүгіру"] [data-status="done"]');
-await fits('басты'); await p.screenshot({ path: SHOTS + '/track-home.png' });
+await p.click('.tabbar button:text-is("Басты")'); assert.match(await p.innerText('[data-trackercard]'), /\d \/ 3/); assert.equal(await p.locator('[data-todayhabit]').count(), 0);
+await fits('басты'); await p.screenshot({ path: SHOTS + '/track-home.png' }); await p.click('[data-trackercard]'); await p.waitForSelector('[data-view=left]'); await p.click('.tabbar button:text-is("Басты")');
 await p.setViewportSize({ width: 360, height: 700 }); await fits('360'); await p.screenshot({ path: SHOTS + '/track-360.png' });
 assert.deepEqual(errs, []); console.log('✓ track'); await browser.close(); server.close();

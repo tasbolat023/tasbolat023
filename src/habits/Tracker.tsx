@@ -196,7 +196,8 @@ export function Tracker() {
         {!archive && <div className="grid grid-cols-2 gap-1 rounded-xl bg-line p-1" role="group" aria-label="Қай әдеттер көрінеді">{([['left', `Қалғаны · ${left}`], ['today', `Бүгін · ${active.length}`]] as const).map(([v, l]) => <button key={v} data-view={v} aria-pressed={view === v} className={`min-h-[40px] rounded-lg text-sm font-semibold ${view === v ? 'bg-card text-accent' : 'text-mute'}`} onClick={() => { setView(v); clearHeld(); setSel(null); setAnchor(today); }}>{l}</button>)}</div>}
         <div className="flex justify-center"><Stepper name="апта" label={`${shortDate(week.from).slice(0, 5)} – ${shortDate(week.to).slice(0, 5)}`} onPrev={() => setAnchor(addDays(week.from, -7))} onNext={() => setAnchor(addDays(week.from, 7))} /></div>
         <div className="grid grid-cols-7 gap-1 text-center text-xs">{days.map((d, i) => <span key={d} className={d === today ? 'font-bold text-accent' : 'text-mute'}>{DAYS[i]}<br />{+d.slice(8)}</span>)}</div>
-        <p className="text-xs text-mute">Бір басу: орындалды → өткізілді → орындалмады → бос. Саны бар күнді бассаңыз, алдымен санын өзгерту ашылады. Подходы жазылған күнді тазалау үшін алдымен подходтарды өшіріңіз.{hiding && ' Белгіленгені тізімнен кетеді, «Бүгін» бассаңыз көрінеді.'}</p>
+        <details className="text-xs text-mute"><summary className="cursor-pointer py-1 font-semibold">Қалай белгіленеді?</summary><p className="mt-1">Бір басу: орындалды → өткізілді → орындалмады → бос. Саны бар күнді бассаңыз, алдымен санын өзгерту ашылады. Подходы жазылған күнді тазалау үшін алдымен подходтарды өшіріңіз.{hiding && ' Белгіленгені тізімнен кетеді, «Бүгін» бассаңыз көрінеді.'}</p></details>
+        {!archive && <MinDay key={today} items={active.filter((x) => !marked(x))} date={today} />}
       </Card>}
       {items.length > 0 && !shown.length && <Empty>{hiding && active.length ? 'Бүгінгі әдеттердің бәрі белгіленді. Көру не өзгерту үшін «Бүгін» басыңыз.' : 'Бұл жерде әдет жоқ.'}</Empty>}
       {shown.map((x) => {
@@ -257,18 +258,15 @@ function MinDay({ items, date }: { items: Item[]; date: string }) {
     <div className="flex gap-2"><button type="button" className="btn primary" disabled={!keep.length || !rest.length} onClick={run}>Қалғанын өткізу ({rest.length})</button><button type="button" className="btn" onClick={() => setOpen(false)}>Бас тарту</button></div></div>;
 }
 
+// Басты бетте тек қысқа жол: белгілеу бір жерде, «Әдеттер» бетінде
 export function TodayHabits({ go }: { go: () => void }) {
-  const { items, by, amt } = useTracker(), today = useToday(), [sel, setSel] = useState('');
-  // бет ашылғанда белгіленіп қойғаны жиналған; енді белгілегені орнынан жоғалмайды
-  const active = items.filter((x) => !x.archived), [hide, setHide] = useState(() => active.filter((x) => by.get(x.id)?.get(today)).map((x) => x.id)), shown = active.filter((x) => !hide.includes(x.id)), tucked = active.length - shown.length, done = active.filter((x) => by.get(x.id)?.get(today) === 'done').length;
+  const { items, by } = useTracker(), today = useToday(), active = items.filter((x) => !x.archived), at = (x: Item) => by.get(x.id)?.get(today);
+  const done = active.filter((x) => at(x) === 'done').length, left = active.filter((x) => !at(x)).length;
   return (
-    <Card title={active.length ? `🔄 Әдеттер · ${done} / ${active.length}` : '🔄 Әдеттер'} action={<button className="text-sm font-semibold text-accent" onClick={go} data-trackercard>Бәрі, анализ →</button>}>
-      {!active.length && <Empty>Әдеттерді енгізу үшін «Бәрі, анализ» басыңыз.</Empty>}
-      {active.length > 0 && !shown.length && <p className="text-sm font-semibold text-ok">Бүгінгі әдеттердің бәрі белгіленді</p>}
-      {shown.map((x) => <HabitRow key={x.id} x={x} date={today} by={by} amt={amt} sel={sel} setSel={setSel} />)}
-      {tucked > 0 && <button type="button" className="self-start text-sm font-semibold text-accent" data-tucked onClick={() => setHide([])}>▾ Белгіленгені ({tucked})</button>}
-      <MinDay key={today} items={active.filter((x) => !by.get(x.id)?.get(today))} date={today} />
-    </Card>
+    <button type="button" className="card w-full gap-2 text-left" data-trackercard onClick={go}>
+      <span className="flex w-full items-center justify-between gap-3"><b>🔄 Әдеттер{active.length ? ` · ${done} / ${active.length}` : ''}</b><span className="shrink-0 text-sm font-semibold text-accent">{!active.length ? 'Қосу' : left ? 'Белгілеу' : 'Ашу'} →</span></span>
+      {active.length > 0 && <><span className="block h-2 w-full overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full bg-ok" style={{ width: `${(done / active.length) * 100}%` }} /></span><span className={`text-sm ${left ? 'text-mute' : 'font-semibold text-ok'}`}>{left ? `Белгіленбегені: ${left}` : 'Бүгінгі әдеттердің бәрі белгіленді'}</span></>}
+    </button>
   );
 }
 
