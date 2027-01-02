@@ -47,7 +47,7 @@ export const sexOfKey: Record<string, 'm' | 'f' | ''> = { father: 'm', ata: 'm',
 
 export function AddPerson({ base = ME, first = '', onClose, go }: { base?: string; first?: string; onClose: () => void; go: Go }) {
   const { g } = useFamily(), b = g.byId.get(base)!, groups = base === ME ? FROM_ME : near(b), paths = groups.flatMap((x) => x[1]), mates = g.spouses(base);
-  const [key, setKey] = useState(first), [name, setName] = useState(''), [born, setBorn] = useState(''), [dead, setDead] = useState(false), [sex, setSex] = useState<'' | 'm' | 'f'>(''), [call, setCall] = useState(''), [other, setOther] = useState(mates.length === 1 ? mates[0].id : ''), [err, setErr] = useState(''), [apart, setApart] = useState(false), lone = orphansOf(g, base, ''), [theirs, setTheirs] = useState(!mates.length);
+  const [key, setKey] = useState(first), [name, setName] = useState(''), [born, setBorn] = useState(''), [dead, setDead] = useState(false), [died, setDied] = useState(''), [sex, setSex] = useState<'' | 'm' | 'f'>(''), [call, setCall] = useState(''), [other, setOther] = useState(mates.length === 1 ? mates[0].id : ''), [err, setErr] = useState(''), [apart, setApart] = useState(false), lone = orphansOf(g, base, ''), [theirs, setTheirs] = useState(!mates.length);
   const path = paths.find((p) => p.key === key), same = sameName(name, born, g.list).filter((p) => p.id !== base).slice(0, 4);
   // бір ғана орын бар туыстар (әке, ана, ата, әже): толса, қайта қосылмайды
   const f = g.byId.get(b.father), m = g.byId.get(b.mother), slot: Record<string, string | undefined> = { father: b.father, mother: b.mother, ata: f?.father, aje: f?.mother, nata: m?.father, naje: m?.mother };
@@ -55,7 +55,7 @@ export function AddPerson({ base = ME, first = '', onClose, go }: { base?: strin
   const save = (existing?: string, blank = false) => {
     if (!path) return; if (!existing && !blank && !name.trim()) return setErr('Аты-жөнін жазыңыз.');
     if (!existing && same.length && !apart) { setApart(true); return setErr('Бұндай аты бар адам бар. Сол адам болса, төменнен таңдаңыз. Басқа адам болса, қайта «Сақтау» басыңыз.'); }
-    const t = path.run(), sx = sexFor(g.byId.get(t.base), t.link) || sexOfKey[key] || sex, r = addRelative(t.base, t.link, { name, sex: sx, born, dead, call }, { existing, other: key === 'son' || key === 'daughter' ? other : '' });
+    const t = path.run(), sx = sexFor(g.byId.get(t.base), t.link) || sexOfKey[key] || sex, r = addRelative(t.base, t.link, { name, sex: sx, born, died, dead, call }, { existing, other: key === 'son' || key === 'daughter' ? other : '' });
     if (r.error) return setErr(r.error); if (key === 'spouse' && theirs && lone.length) adopt(base, r.id); onClose(); go('family/p/' + r.id);
   };
   return <Drawer title={base === ME ? 'Адам қосу' : `${nameOf(g, base)}: туысын қосу`} sub={path ? undefined : base === ME ? 'Ол маған кім болады?' : 'Ол бұл адамға кім болады?'} onClose={onClose}>
@@ -68,8 +68,9 @@ export function AddPerson({ base = ME, first = '', onClose, go }: { base?: strin
         {key === 'other' && <label className="lbl">Туыстығы (өз сөзіңізбен)<input id="p-call" className="input" placeholder="Мысалы: құда, өкіл әке" value={call} onChange={(e) => setCall(e.target.value)} /></label>}
         {(key === 'son' || key === 'daughter') && mates.length > 0 && <label className="lbl">{b.sex === 'f' ? 'Әкесі' : 'Анасы'}<select className="input" value={other} onChange={(e) => setOther(e.target.value)}><option value="">Белгісіз</option>{mates.map((s) => <option key={s.id} value={s.id}>{nameOf(g, s.id)}</option>)}</select></label>}
         {key === 'spouse' && lone.length > 0 && <label className="flex min-h-[40px] items-center gap-2"><input type="checkbox" data-theirs className="h-5 w-5 shrink-0" checked={theirs} onChange={(e) => setTheirs(e.target.checked)} /><span>Осы балалардың {b.sex === 'f' ? 'әкесі' : 'анасы'}: {lone.map((k) => nameOf(g, k.id)).join(', ')}</span></label>}
-        <DateField id="p-born" label="Туған жылы не күні (білсеңіз)" value={born} onChange={setBorn} hint={ageHint({ ...DEFAULTS.person, born, dead })} />
+        <DateField id="p-born" label="Туған жылы не күні (білсеңіз)" value={born} onChange={setBorn} hint={ageHint({ ...DEFAULTS.person, born, dead, died: dead ? died : '' })} />
         <label className="flex min-h-[40px] items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={dead} onChange={(e) => setDead(e.target.checked)} />Қайтыс болған</label>
+        {dead && <DateField id="p-died" label="Қайтыс болған жылы не күні (білсеңіз)" value={died} onChange={setDied} />}
         {err && <p role="alert" className="text-sm font-semibold text-bad">{err}</p>}
         <button className="btn primary min-h-[46px] justify-center">Сақтау</button>{(key === 'father' || key === 'mother') && !name.trim() && !g.byId.has(b[key]) && <button type="button" className="btn min-h-[44px] justify-center" onClick={() => save(undefined, true)}>Атын білмеймін, орнын аша беру</button>}<p className="text-xs text-mute">Қалған мәліметі мен фотосын кейін профилінен толтырасыз.</p>
       </form>}

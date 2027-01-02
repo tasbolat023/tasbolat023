@@ -125,10 +125,18 @@ const raw = (id: string): Person => store.get<'person'>(id) ?? { ...DEFAULTS.per
 const fold = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 // аты бірдей адам: туған күні де қайшы келмесе ғана
 export const sameName = (name: string, born = '', list = people()) => { const n = fold(name); return n.length < 2 ? [] : list.filter((p) => { if (!fold(p.name)) return false; const k = Math.min(born.length, p.born.length); return (fold(p.name) === n || (n.length > 3 && fold(p.name).split(' ').some((w) => w === n))) && (!k || born.slice(0, k) === p.born.slice(0, k)); }); };
+// қазақ әрпінсіз жазылса да табылады: «акерке» → «Ақерке»
+const LIKE: Record<string, string> = { ә: 'а', ғ: 'г', қ: 'к', ң: 'н', ө: 'о', ұ: 'у', ү: 'у', һ: 'х', і: 'и', ё: 'е' };
+export const plain = (s: string) => fold(s).replace(/[әғқңөұүһіё]/g, (c) => LIKE[c]);
+export function findPeople(g: Graph, text: string): P[] {
+  const q = plain(text); if (!q) return [];
+  const rank = (p: P) => { const n = plain(nameOf(g, p.id)); return n.startsWith(q) ? 0 : n.split(' ').some((w) => w.startsWith(q)) ? 1 : n.includes(q) ? 2 : plain(g.rel.get(p.id)!.label).startsWith(q) ? 3 : 9; };
+  return g.list.map((p) => ({ p, r: rank(p) })).filter((x) => x.r < 9 && g.rel.get(x.p.id)!.side !== 'other').sort((a, b) => a.r - b.r || g.rel.get(a.p.id)!.steps.length - g.rel.get(b.p.id)!.steps.length).map((x) => x.p);
+}
 // баланың өз ұрпағы оның ата-анасы бола алмайды
 export function isAncestor(g: Graph, who: string, of: string): boolean { const seen = new Set<string>(), go = (id: string): boolean => { if (!id || seen.has(id)) return false; seen.add(id); const p = g.byId.get(id); return !!p && (p.father === who || p.mother === who || go(p.father) || go(p.mother)); }; return go(of); }
 
-export interface Draft { name: string; sex: Person['sex']; born: string; dead: boolean; call: string }
+export interface Draft { name: string; sex: Person['sex']; born: string; died?: string; dead: boolean; call: string }
 // Бір ғана жазу: адам мен оның байланыстары бірге сақталады. existing берілсе, жаңа адам ашылмайды, бар адам байланысады.
 export function addRelative(baseId: string, link: Link, d: Draft, o: { existing?: string; other?: string } = {}): { id: string; error: string } {
   const g = build(people()), base = g.byId.get(baseId), put = new Map<string, Person>(), cur = (id: string) => put.get(id) ?? raw(id), fail = (error: string) => ({ id: '', error });
@@ -137,7 +145,7 @@ export function addRelative(baseId: string, link: Link, d: Draft, o: { existing?
   if (taken && (taken.name.trim() || o.existing)) return fail(`${slot === 'father' ? 'Әкесі' : 'Анасы'} жазылған: ${nameOf(g, taken.id)}.`);
   const id = o.existing ?? (taken ? taken.id : store.newId('person')), mine: Person = o.existing || taken ? { ...cur(id) } : { ...DEFAULTS.person, created: Date.now() };
   if (o.existing && o.existing === baseId) return fail('Адамды өзіне байланыстыруға болмайды.');
-  if (!o.existing) Object.assign(mine, { name: d.name.trim(), sex: d.sex, born: d.born, dead: d.dead, call: d.call.trim() });
+  if (!o.existing) Object.assign(mine, { name: d.name.trim(), sex: d.sex, born: d.born, died: d.dead ? d.died ?? '' : '', dead: d.dead, call: d.call.trim() });
   else if (!mine.sex) mine.sex = d.sex;
   const wrong = (parent: string, child: string) => parent === child || isAncestor(g, child, parent);
   if (slot) {

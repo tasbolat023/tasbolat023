@@ -1,6 +1,6 @@
 // «Менің шежірем»: бір дерек, бірнеше көрініс
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronsDownUp, ChevronsUpDown, Download, Plus, Search } from 'lucide-react';
+import { ChevronsDownUp, ChevronsUpDown, Download, Plus, Search, X } from 'lucide-react';
 import * as store from '../lib/store';
 import { DEFAULTS, type LifeProf } from '../lib/types';
 import { diffDays } from '../lib/dates';
@@ -10,26 +10,38 @@ import { profId } from '../lifecal/model';
 import Canvas, { type Aim } from './Canvas';
 import { exportTree } from './export';
 import { mindLayout, treeLayout } from './layout';
-import { ME, SIDES, addRelative, ataName, ageOf, isDead, lifeSpan, nameOf, readDate, showDate, type P, type Side } from './model';
-import { AddButton, AddPerson, AskParent, Album, DateField, PersonCard, useFamily, type Ev, type Go } from './parts';
+import { ME, SIDES, addRelative, ataName, findPeople, isDead, ageOf, lifeSpan, nameOf, plain, readDate, showDate, type P, type Side } from './model';
+import { AddButton, AddPerson, AskParent, Album, DateField, Face, PersonCard, useFamily, type Ev, type Go } from './parts';
 import Profile from './Profile';
 
 const TABS: [string, string][] = [['map', 'Mind Map'], ['tree', 'Ағаш'], ['cards', 'Карточкалар'], ['ata', 'Жеті ата'], ['time', 'Оқиғалар']];
 
 export default function FamilyPage({ arg, sub, go }: { arg?: string; sub?: string; go: Go }) {
-  const [add, setAdd] = useState(false), bar = useRef<HTMLDivElement>(null);
+  const [add, setAdd] = useState(false), bar = useRef<HTMLDivElement>(null), [find, setFind] = useState<Aim>({ id: '', n: 0 });
   // таңдалған бөлім тар экранда да көрініп тұрады
   useEffect(() => { const b = bar.current?.querySelector<HTMLElement>('[aria-pressed=true]'), s = b?.parentElement; if (b && s) s.scrollLeft = b.offsetLeft - s.offsetLeft - (s.clientWidth - b.offsetWidth) / 2; }, [arg]);
   if (arg === 'p' && sub) return <Profile key={sub} id={sub} go={go} />;
   const tab = TABS.some((t) => t[0] === arg) ? arg! : 'map';
   return <>
     <div className="flex items-start justify-between gap-3"><Head title="Менің шежірем" /><AddButton onClick={() => setAdd(true)} /></div>
+    {tab !== 'cards' && <Finder pick={(id) => (tab === 'map' || tab === 'tree' ? setFind((a) => ({ id, n: a.n + 1 })) : go('family/p/' + id))} live={tab === 'map' || tab === 'tree'} />}
     <div ref={bar}><Tabs value={tab} onChange={(t) => go(t === 'map' ? 'family' : 'family/' + t)} items={TABS} /></div>
     <Unlock />
-    {(tab === 'map' || tab === 'tree') && <MapView key={tab} kind={tab} start={arg === 'at' ? sub : ''} go={go} />}
+    {(tab === 'map' || tab === 'tree') && <MapView key={tab} kind={tab} start={arg === 'at' ? sub : ''} find={find} go={go} />}
     {tab === 'cards' && <Cards go={go} />}{tab === 'ata' && <Ata go={go} />}{tab === 'time' && <Time go={go} />}
     {add && <AddPerson onClose={() => setAdd(false)} go={go} />}
   </>;
+}
+
+// Іздеу: бір ғана адам қалса, карта жазып жатқанда-ақ соған барады; Enter бірінші тұрғанын ашады
+function Finder({ pick, live }: { pick: (id: string) => void; live: boolean }) {
+  const { g, faces } = useFamily(), [q, setQ] = useState(''), [open, setOpen] = useState(false), found = useMemo(() => findPeople(g, q).slice(0, 8), [g, q]), one = found.length === 1 ? found[0].id : '';
+  useEffect(() => { if (live && open && one) pick(one); }, [one]);
+  const take = (id: string) => { setOpen(false); setQ(''); pick(id); (document.activeElement as HTMLElement | null)?.blur(); };
+  return <form className="relative z-20" role="search" onSubmit={(e) => { e.preventDefault(); if (found[0]) take(found[0].id); }}>
+    <div className="flex items-center gap-2 rounded-xl border border-line bg-card px-3 focus-within:border-accent"><Search size={18} className="shrink-0 text-accent" /><input aria-label="Адам іздеу" type="text" enterKeyHint="search" autoComplete="off" style={{ outline: "none" }} className="min-h-[46px] w-full min-w-0 bg-transparent outline-none" placeholder="Адамның атын жазыңыз" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onKeyDown={(e) => { if (e.key === 'Escape') { setQ(''); setOpen(false); } }} />{q && <button type="button" aria-label="Іздеуді тазалау" className="grid h-10 w-10 shrink-0 place-items-center text-mute" onClick={() => { setQ(''); setOpen(false); }}><X size={18} /></button>}</div>
+    {open && q.trim() && <div className="absolute inset-x-0 top-full mt-1 flex flex-col rounded-xl border border-line bg-card p-1 shadow-lg" data-found>{found.length ? found.map((p) => <button key={p.id} type="button" className="row items-center gap-3" onClick={() => take(p.id)}><Face src={faces.get(p.id)} size={32} dead={isDead(p)} /><span className="min-w-0 flex-1 truncate text-left font-semibold">{nameOf(g, p.id)}</span><span className="max-w-[45%] shrink-0 truncate text-sm text-mute">{[g.rel.get(p.id)!.label, p.born.slice(0, 4)].filter(Boolean).join(', ')}</span></button>) : <p className="p-2 text-sm text-mute">Ондай адам табылмады.</p>}</div>}
+  </form>;
 }
 
 // «Өмір күнтізбесінде» бар есім мен туған күнді қайта жаздырмайды
@@ -41,15 +53,14 @@ function FromLife() {
   return <div className="row justify-between gap-3 bg-soft text-sm" data-from-life><span>«Өмір күнтізбесінде» {miss.map((x) => ({ me: 'менің', dad: 'әкемнің', mom: 'анамның' })[x[0]]).join(', ')} туған күні бар.</span><button type="button" className="shrink-0 font-semibold text-accent" onClick={run}>Қосу</button></div>;
 }
 
-function MapView({ kind, start, go }: { kind: string; start?: string; go: Go }) {
-  const { g, faces } = useFamily(), [closed, setClosed] = useState<Set<string>>(new Set()), [aim, setAim] = useState<Aim>({ id: start || '', n: 0 }), [q, setQ] = useState(''), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
-  const layout = useMemo(() => (kind === 'tree' ? treeLayout : mindLayout)(g, closed), [g, closed, kind]), found = q.trim().length > 1 ? g.list.filter((p) => g.rel.get(p.id)!.side !== 'other' && `${nameOf(g, p.id)} ${g.rel.get(p.id)!.label}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8) : [], alone = g.list.filter((p) => g.rel.get(p.id)!.side === 'other').length;
-  const show = (id: string) => { setClosed(new Set()); setQ(''); setTimeout(() => setAim((a) => ({ id, n: a.n + 1 })), 0); }, flip = (id: string) => setClosed((c) => { const n = new Set(c); if (!n.delete(id)) n.add(id); return n; });
+function MapView({ kind, start, find, go }: { kind: string; start?: string; find: Aim; go: Go }) {
+  const { g, faces } = useFamily(), [closed, setClosed] = useState<Set<string>>(new Set()), [aim, setAim] = useState<Aim>({ id: start || '', n: 0 }), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
+  const layout = useMemo(() => (kind === 'tree' ? treeLayout : mindLayout)(g, closed), [g, closed, kind]), alone = g.list.filter((p) => g.rel.get(p.id)!.side === 'other').length;
+  const show = (id: string) => { setClosed(new Set()); setTimeout(() => setAim((a) => ({ id, n: a.n + 1 })), 0); }, flip = (id: string) => setClosed((c) => { const n = new Set(c); if (!n.delete(id)) n.add(id); return n; });
+  const was = useRef(find.n); useEffect(() => { if (find.id && find.n !== was.current) { was.current = find.n; show(find.id); } }, [find]);
   const give = async (k: 'png' | 'pdf') => { setBusy(true); try { setMsg(await exportTree(k, g, layout, 'Менің шежірем', faces)); } catch { setMsg('Файл жасалмады. Кейбір тармақты жауып, қайта көріңіз.'); } setBusy(false); };
   return <>
     <FromLife /><AskParent g={g} />
-    <div className="relative"><div className="flex items-center gap-2 rounded-lg border border-line bg-card px-3"><Search size={17} className="shrink-0 text-mute" /><input aria-label="Адам іздеу" className="min-h-[42px] w-full min-w-0 bg-transparent outline-none" placeholder="Аты не туыстығы" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-      {q.trim().length > 1 && <div className="absolute inset-x-0 top-full z-10 mt-1 flex flex-col rounded-xl border border-line bg-card p-1 shadow-lg" data-found>{found.length ? found.map((p) => <button key={p.id} type="button" className="row justify-between" onClick={() => show(p.id)}><span className="min-w-0 truncate">{nameOf(g, p.id)}</span><span className="shrink-0 text-sm text-mute">{g.rel.get(p.id)!.label}</span></button>) : <p className="p-2 text-sm text-mute">Табылмады.</p>}</div>}</div>
     <Canvas layout={layout} aim={aim} home={ME} node={(n) => <><PersonCard small g={g} p={g.byId.get(n.id)!} face={faces.get(n.id)} mark={aim.id === n.id && !!aim.id} onClick={() => go('family/p/' + n.id)} />
       {n.can && <button type="button" data-fold={n.id} aria-expanded={!closed.has(n.id)} aria-label={`${closed.has(n.id) ? 'Тармақты ашу' : 'Тармақты жабу'}: ${nameOf(g, n.id)}`} className={`absolute -right-2.5 -top-2.5 grid h-8 min-w-[32px] place-items-center rounded-full border border-line px-1 text-xs font-bold ${closed.has(n.id) ? 'bg-accent text-white' : 'bg-card text-mute'}`} onClick={() => flip(n.id)}>{closed.has(n.id) ? `+${n.hidden}` : '−'}</button>}</>} />
     {g.list.length === 1 && <p className="text-sm text-mute">Әзірге тек өзіңіз тұрсыз. «Адам қосу» басып, әкеңіз бен анаңыздан бастаңыз.</p>}
@@ -61,7 +72,7 @@ function MapView({ kind, start, go }: { kind: string; start?: string; go: Go }) 
 
 function Cards({ go }: { go: Go }) {
   const { g, faces } = useFamily(), [q, setQ] = useState(''), [side, setSide] = useState<Side | ''>(''), [more, setMore] = useState('');
-  const list = g.list.filter((p) => (!side || g.rel.get(p.id)!.side === side) && (more === 'alive' ? !isDead(p) : more === 'dead' ? isDead(p) : more === 'blank' ? !p.name.trim() || !p.born : true) && `${nameOf(g, p.id)} ${g.rel.get(p.id)!.label} ${p.place} ${p.bio} ${p.history}`.toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => { const x = g.rel.get(a.id)!, y = g.rel.get(b.id)!; return x.steps.length - y.steps.length || x.gen - y.gen || a.created - b.created; });
+  const list = g.list.filter((p) => (!side || g.rel.get(p.id)!.side === side) && (more === 'alive' ? !isDead(p) : more === 'dead' ? isDead(p) : more === 'blank' ? !p.name.trim() || !p.born : true) && plain(`${nameOf(g, p.id)} ${g.rel.get(p.id)!.label} ${p.place} ${p.bio} ${p.history}`).includes(plain(q.trim()))).sort((a, b) => { const x = g.rel.get(a.id)!, y = g.rel.get(b.id)!; return x.steps.length - y.steps.length || x.gen - y.gen || a.created - b.created; });
   const [shown, rest] = usePage(list, 40, q + side + more), chip = (v: Side | '', l: string) => <button key={v} type="button" aria-pressed={side === v} className={`min-h-[36px] whitespace-nowrap rounded-full border px-3 text-sm font-semibold ${side === v ? 'border-accent bg-accent-soft text-accent' : 'border-line text-mute'}`} onClick={() => setSide(v)}>{l}</button>;
   return <><div className="flex gap-2"><input aria-label="Адам іздеу" className="input min-w-0 flex-1" placeholder="Аты, туыстығы, жері" value={q} onChange={(e) => setQ(e.target.value)} /><select aria-label="Сүзгі" className="input !w-auto" value={more} onChange={(e) => setMore(e.target.value)}><option value="">Барлығы</option><option value="alive">Тірі</option><option value="dead">Қайтыс болған</option><option value="blank">Мәліметі аз</option></select></div>
     <div className="flex gap-1.5 overflow-x-auto pb-1">{chip('', 'Бәрі')}{SIDES.filter(([s]) => s === 'father' || s === 'mother' || g.list.some((p) => g.rel.get(p.id)!.side === s)).map(([s, l]) => chip(s, l))}</div>

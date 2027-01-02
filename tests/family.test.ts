@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS, normalize, type Person } from '../src/lib/types';
-import { ME, ageText, build, isAncestor, older, orphansOf, readDate, ataName, lostWithout, type P } from '../src/family/model';
+import { ME, ageText, build, findPeople, isAncestor, older, orphansOf, readDate, ataName, lostWithout, type P } from '../src/family/model';
 import { mindLayout, treeLayout, W, H, type Layout } from '../src/family/layout';
 import { pdfOf } from '../src/family/export';
 let n = 0;
@@ -56,4 +56,9 @@ test('ата-бабаның жұбайы өз жағында, жұбайының
   for (const [a, b] of [['ff', 'ffw'], ['mf', 'mfw']]) { assert.equal(at(a).y, at(b).y); assert.ok(Math.abs(at(a).x - at(b).x) < W * 1.3, b); }
   const X = (ids: string[]) => ids.map((i) => at(i).x), left = ['f', 'ff', 'ffw', 'k', 'kw', 'kwf'], right = ['m', 'mf', 'mfw', 'n1', 'n2']; assert.ok(Math.max(...X(left)) < Math.min(...X(right)), 'әке жағы сол жақта, ана жағы оң жақта');
   assert.deepEqual(orphansOf(g, 'ff', 'ffw').map((x) => x.id).sort(), ['f', 'k']); assert.deepEqual(orphansOf(g, 'ff', 'kwf'), []);
+});
+
+test('іздеу: бір әріптен, қазақ әрпінсіз де, аты басталғандар бірінші', () => {
+  const g = build([p(ME, 'm', { father: 'f' }), p('f', 'm', { name: 'Ерақ Темірғазы' }), p('a', 'f', { name: 'Ақерке', father: 'f' }), p('b', 'm', { name: 'Темірлан', father: 'f' }), p('z', 'm', { name: 'Темір' })]), ids = (q: string) => findPeople(g, q).map((x) => x.id);
+  assert.deepEqual(ids('акерке'), ['a']); assert.deepEqual(ids('ТЕМИР'), ['b', 'f']); assert.deepEqual(ids('әкем'), ['f']); assert.deepEqual(ids(' '), []); assert.deepEqual(ids('жоқ адам'), []);
 });
