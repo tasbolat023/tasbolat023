@@ -41,6 +41,6 @@ node tests/quick.e2e.mjs
 node tests/full.e2e.mjs
 node tests/family.e2e.mjs
 node tests/library.e2e.mjs
-node tests/one.e2e.mjs
+node tests/pairs.e2e.mjs
 node tests/hide.e2e.mjs
 node tests/effect.e2e.mjs

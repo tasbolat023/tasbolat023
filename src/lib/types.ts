@@ -30,7 +30,7 @@ export const ALG_FIELDS = [
   ['steps', 'Әрекеттер реті (әр қадам жаңа жолдан)'], ['when', 'Қандай жағдайда қолдану керек?'], ['result', 'Қандай нәтиже күтіледі?'], ['note', 'Толық жазбалар'],
 ] as const;
 
-export type Kind = 'act' | 'proc' | 'effset' | 'book' | 'bookread' | 'bookcard' | 'bookthink' | 'bookphoto' | 'bookset' | 'person' | 'personphoto' | 'famevent' | 'bodykey' | 'body' | 'bodyphoto' | 'bodyset' | 'nprog' | 'nday' | 'npattern' | 'nlog' | 'nsess' | 'nmed' | 'ncheck' | 'meal' | 'mealphoto' | 'lifeprof' | 'lifeset' | 'lifeevent' | 'lifegoal' | 'lifeitem' | 'lifephoto' | 'lifecount' | 'sitem' | 'strat' | 'sreview' | 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
+export type Kind = 'act' | 'proc' | 'effset' | 'book' | 'bookread' | 'bookcard' | 'bookthink' | 'bookphoto' | 'bookset' | 'person' | 'personphoto' | 'famevent' | 'bodykey' | 'body' | 'bodyphoto' | 'bodyset' | 'nprog' | 'nday' | 'npattern' | 'nlog' | 'nsess' | 'nmed' | 'ncheck' | 'npair' | 'meal' | 'mealphoto' | 'lifeprof' | 'lifeset' | 'lifeevent' | 'lifegoal' | 'lifeitem' | 'lifephoto' | 'lifecount' | 'sitem' | 'strat' | 'sreview' | 'entry' | 'session' | 'algorithm' | 'goal' | 'task' | 'cycle' | 'settings' | 'habit' | 'check' | 'strategy' | 'shist' | 'node' | 'edge' | 'summary' | 'quit' | 'qrelapse' | 'qcost' | 'qnote' | 'material' | 'mver' | 'zone' | 'tboard' | 'tlist' | 'tcard' | 'pin' | 'reflect' | 'problem' | 'resource' | 'qslip' | 'improve' | 'idea' | 'workout' | 'hstudy' | 'hobs' | 'hexp' | 'hmark' | 'money' | 'account' | 'category' | 'asset' | 'value' | 'capgoal' | 'scenario' | 'track' | 'mark' | 'daynote';
 export type Status = 'todo' | 'progress' | 'done';
 export const STATUS: Record<Status, string> = { todo: 'Басталмаған', progress: 'Орындалуда', done: 'Аяқталған' };
 
@@ -134,6 +134,8 @@ export interface NPattern { run: string; title: string; order: number; problemId
 export interface NLog { run: string; date: string; time: string; emotion: string; power: number; took: string; fields: Record<string, string> }
 export interface NSess { run: string; med: string; title: string; n: number; date: string; time: string; minutes: number; fields: Record<string, string> }
 export interface NMed { title: string; aim: string; min: number; text: string }
+// npair — өзім қойған қасиет: title, жаңа мен (fresh) мен ескі мен (old) не істейді; marks: күн → 'old' | 'new', notes: күн → қай жерде
+export interface NPair { title: string; old: string; fresh: string; start: string; done: string; order: number; marks: Record<string, string>; notes: Record<string, string> }
 export interface NCheck { run: string; date: string; was: string; evening: string }
 // «Менің кітапханам». Кітаптың күйі мен күндері бөлек сақталмайды: оқу кезеңдерінен (bookread) есептеледі
 // again: кітапқа қайта оралатын күн
@@ -146,7 +148,7 @@ export interface BookCard { book: string; type: string; text: string; page: stri
 export interface BookThink { card: string; book: string; date: string; secs: number; kind: string; done: boolean; fields: Record<string, string>; text: string; created: number }
 export interface BookPhoto { book: string; data: string }
 export interface BookSet { gaps: string; days: number[]; pick: string; pickDate: string }
-export interface DataMap { act: Act; proc: Proc; effset: EffSet; book: Book; bookread: BookRead; bookcard: BookCard; bookthink: BookThink; bookphoto: BookPhoto; bookset: BookSet; person: Person; personphoto: PersonPhoto; famevent: FamEvent; bodykey: BodyKey; body: Body; bodyphoto: BodyPhoto; bodyset: BodySet; nprog: NProg; nday: NDay; npattern: NPattern; nlog: NLog; nsess: NSess; nmed: NMed; ncheck: NCheck; meal: Meal; mealphoto: MealPhoto; lifeprof: LifeProf; lifeset: LifeSet; lifeevent: LifeEvent; lifegoal: LifeGoal; lifeitem: LifeItem; lifephoto: LifePhoto; lifecount: LifeCount; sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
+export interface DataMap { act: Act; proc: Proc; effset: EffSet; book: Book; bookread: BookRead; bookcard: BookCard; bookthink: BookThink; bookphoto: BookPhoto; bookset: BookSet; person: Person; personphoto: PersonPhoto; famevent: FamEvent; bodykey: BodyKey; body: Body; bodyphoto: BodyPhoto; bodyset: BodySet; nprog: NProg; nday: NDay; npattern: NPattern; nlog: NLog; nsess: NSess; nmed: NMed; ncheck: NCheck; npair: NPair; meal: Meal; mealphoto: MealPhoto; lifeprof: LifeProf; lifeset: LifeSet; lifeevent: LifeEvent; lifegoal: LifeGoal; lifeitem: LifeItem; lifephoto: LifePhoto; lifecount: LifeCount; sitem: SItem; strat: Strat; sreview: SReview; daynote: DayNote; track: Track; mark: Mark; money: Money; account: Account; category: Category; asset: Asset; value: AssetValue; capgoal: CapGoal; scenario: Scenario; hstudy: HStudy; hobs: HObs; hexp: HExp; hmark: HMark; workout: Workout; entry: Entry; session: Session; algorithm: Algorithm; goal: Goal; task: Task; cycle: Cycle; settings: Settings; habit: Habit; check: Check; strategy: Strategy; shist: StrategyVersion; node: Node; edge: Edge; summary: Summary; quit: Quit; qrelapse: QuitRelapse; qcost: QuitCost; qnote: QuitNote; material: Material; mver: MaterialVersion; zone: Zone; tboard: TBoard; tlist: TList; tcard: TCard; pin: Pin; reflect: Reflect; problem: Problem; resource: Resource; qslip: QuitSlip; improve: Improve; idea: Idea }
 
 export interface Rec<K extends Kind = Kind> { id: string; kind: K; data: DataMap[K] | null; deleted: boolean; updatedAt: number; dirty: boolean; base?: unknown } // base: соңғы синхрондалған мазмұны, тек жіберілмеген жазбада тұрады
 
@@ -169,6 +171,7 @@ export const DEFAULTS: DataMap = {
   nlog: { run: '', date: '', time: '', emotion: '', power: 0, took: '', fields: {} },
   nsess: { run: '', med: '', title: '', n: 0, date: '', time: '', minutes: 0, fields: {} },
   nmed: { title: '', aim: '', min: 10, text: '' },
+  npair: { title: '', old: '', fresh: '', start: '', done: '', order: 0, marks: {}, notes: {} },
   ncheck: { run: '', date: '', was: '', evening: '' },
   meal: { date: '', time: '', kind: 'snack', food: '', size: '', note: '', hunger: '', why: [], full: '', slow: '', phone: '', taste: '', more: '', feel: '', energy: '', again: '', own: '' },
   mealphoto: { meal: '', data: '' },
@@ -268,6 +271,8 @@ export function normalize(raw: any): Rec | null {
   if (kind === 'nprog') { if (!isDate(out.start) || (out.end && !isDate(out.end))) return null; for (const k of ['me', 'links']) out[k] = Object.fromEntries(Object.entries(out[k]).filter(([, v]) => typeof v === 'string')); }
   if (kind === 'nday' && !(Number.isInteger(out.n) && out.n >= 1 && out.n <= 28)) return null;
   if ((kind === 'nlog' || kind === 'nsess') && !(isDate(out.date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(out.time))) return null;
+  if (kind === 'npair') out.notes = Object.fromEntries(Object.entries(out.notes).filter(([d, v]) => isDate(d) && typeof v === 'string'));
+  if (kind === 'npair') out.marks = Object.fromEntries(Object.entries(out.marks).filter(([d, v]) => isDate(d) && (v === 'old' || v === 'new' || v === '')));
   if (kind === 'ncheck' && !isDate(out.date)) return null;
   if ((kind === 'body' || kind === 'bodyphoto') && !isDate(out.date)) return null;
   if (kind === 'body' && out.weight !== 0 && !(out.weight >= 20 && out.weight <= 400)) return null;

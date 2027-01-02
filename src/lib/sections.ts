@@ -45,6 +45,7 @@ function table(key: SectionKey): { head: string[]; rows: unknown[][] } {
     for (const x of list('npattern')) put(runs.get(x.run)?.start ?? '', 'Ескі үлгі', x.title, [...PATTERN, ['replace', 'Жаңа балама']].filter(([k]) => x.fields[k]?.trim()).map(([k, l]) => `${l}: ${x.fields[k].trim()}`).join('\n') || '—');
     for (const x of list('nlog')) put(x.date, 'Бақылау', x.emotion || 'Меняю!', logText(x));
     for (const x of list('nsess')) put(x.date, 'Медитация', x.title, [`${x.minutes} мин`, ...Object.values(x.fields).filter((v) => v.trim())].join('\n'));
+    for (const x of list('npair')) { put(x.start, 'Қасиет', x.title, [x.fresh && `Жаңа мен: ${x.fresh}`, x.old && `Ескі мен: ${x.old}`].filter(Boolean).join('\n') || '—'); for (const d of new Set([...Object.keys(x.marks), ...Object.keys(x.notes)])) put(d, 'Қасиет күні', x.title, [x.marks[d] === 'new' ? 'жаңа мен' : x.marks[d] ? 'ескі мен' : '', x.notes[d]].filter(Boolean).join(': ')); }
     for (const x of list('ncheck')) put(x.date, 'Кешкі жауап', WAS[x.was] ?? '', x.evening || WAS[x.was] || '');
     return { head: ['Күні', 'Түрі', 'Атауы', 'Мәтін'], rows: rows.sort((a, b) => String(a[0]).localeCompare(String(b[0]))) };
   }
