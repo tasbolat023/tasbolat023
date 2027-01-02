@@ -39,7 +39,8 @@ export function Simple({ go }: { go: (p: string) => void }) {
   const r = useReport(spanOf('w', today), today), s = r.now, tip = r.list.find((f) => f.kind !== 'keep') ?? r.list[0], need = Math.max(1, ENOUGH - s.rated), d = s.rated >= ENOUGH && r.prev.rated >= ENOUGH ? points(s.usefulPct, r.prev.usefulPct) : null;
   const top = [...groupsOf(s.list).map((g) => ({ title: g.title, mins: g.mins ?? 0, ok: g.value === null ? null : g.value >= 2.5 && g.list.some((a) => isImportant(a.w)) })), ...[...s.list.filter((a) => a.src === 'auto').reduce((m, a) => m.set(a.title, (m.get(a.title) ?? 0) + a.mins!), new Map<string, number>())].map(([title, mins]) => ({ title, mins, ok: null }))].filter((x) => x.mins > 0).sort((a, b) => b.mins - a.mins).slice(0, 3);
   return <>
-    <Head title="Тиімділік" sub="Уақытым пайдалы іске кетті ме?" />
+    <button className="self-start text-sm font-semibold text-accent" onClick={() => go('effect')}>← Тақырыптарым</button>
+    <Head title="Уақыт есебі" sub="Уақытым пайдалы іске кетті ме?" />
     <Card title={back ? '1. Кеше' : '1. Бүгін'} action={<button className="text-sm font-semibold text-accent" onClick={() => setBack(!back)}>{back ? 'Бүгінді жазу' : 'Кешегіні жазу'}</button>}><TodayAsk key={date} date={date} /></Card>
     <Card title="2. Осы апта">{s.rated ? <>
       <p className="text-lg" data-week>Жазылған <b>{hm(s.ratedMins)}</b> ішінен <b className="text-ok">{hm(s.usefulMins)}</b> пайдалы болды.</p>
