@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS, normalize, type Person } from '../src/lib/types';
-import { ME, ageText, build, isAncestor, older, readDate, ataName, lostWithout, type P } from '../src/family/model';
+import { ME, ageText, build, isAncestor, older, orphansOf, readDate, ataName, lostWithout, type P } from '../src/family/model';
 import { mindLayout, treeLayout, W, H, type Layout } from '../src/family/layout';
 import { pdfOf } from '../src/family/export';
 let n = 0;
@@ -48,4 +48,12 @@ test('сақталған адам мен оқиға қайта оқылғанд�
 test('жасы: толық күнмен дәл, тек жылмен аралық, марқұмда қайтқан жасы', () => {
   const a = (born: string, o: object = {}) => ageText({ ...DEFAULTS.person, born, ...o }, '2027-01-02');
   assert.deepEqual([a('1970-01-03'), a('1970-01-02'), a('1970'), a('2027'), a('2027-05-01'), a(''), a('1940', { dead: true }), a('1940', { died: '2012' }), a('1940-05-01', { died: '2012-04-30' })], ['56 жас', '57 жас', '56–57 жас', '0 жас', '', '', '', '71–72 жас', '71 жас']);
+});
+
+test('ата-бабаның жұбайы өз жағында, жұбайының қасында тұрады', () => {
+  const l = [p(ME, 'm', { father: 'f', mother: 'm' }), p('f', 'm', { father: 'ff' }), p('m', 'f', { father: 'mf' }), p('ff', 'm'), p('mf', 'm'), p('ffw', 'f', { spouses: ['ff'] }), p('mfw', 'f', { spouses: ['mf'] }), p('k', 'm', { father: 'ff' }), p('n1', 'f', { father: 'mf' }), p('n2', 'f', { father: 'mf' }), p('kw', 'f', { spouses: ['k'], father: 'kwf' }), p('kwf', 'm')];
+  const g = build(l), t = treeLayout(g, new Set()), at = (id: string) => t.nodes.find((n) => n.id === id)!; apart(t, 'tree'); assert.equal(t.nodes.length, l.length);
+  for (const [a, b] of [['ff', 'ffw'], ['mf', 'mfw']]) { assert.equal(at(a).y, at(b).y); assert.ok(Math.abs(at(a).x - at(b).x) < W * 1.3, b); }
+  const X = (ids: string[]) => ids.map((i) => at(i).x), left = ['f', 'ff', 'ffw', 'k', 'kw', 'kwf'], right = ['m', 'mf', 'mfw', 'n1', 'n2']; assert.ok(Math.max(...X(left)) < Math.min(...X(right)), 'әке жағы сол жақта, ана жағы оң жақта');
+  assert.deepEqual(orphansOf(g, 'ff', 'ffw').map((x) => x.id).sort(), ['f', 'k']); assert.deepEqual(orphansOf(g, 'ff', 'kwf'), []);
 });

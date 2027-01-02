@@ -3,7 +3,7 @@ import { ArrowLeft, Pencil, Plus } from 'lucide-react';
 import * as store from '../lib/store';
 import { DEFAULTS, type Person } from '../lib/types';
 import { Card, DeleteButton, Empty, Head, useToday } from '../components/ui';
-import { AddPerson, Album, DateField, ageHint, Face, PersonCard, useFamily, type Ev, type Go } from './parts';
+import { AddPerson, AskParent, Album, DateField, ageHint, Face, PersonCard, useFamily, type Ev, type Go } from './parts';
 import { ME, ageText, isDead, lifeSpan, lostWithout, nameOf, showDate, unlink, type Link, type P } from './model';
 
 export default function Profile({ id, go }: { id: string; go: Go }) {
@@ -28,7 +28,7 @@ export default function Profile({ id, go }: { id: string; go: Go }) {
         <p className="text-xs text-mute">Бәрі өзі сақталады. Білмегеніңізді бос қалдырыңыз.</p>
       </div> : <div className="flex flex-col gap-3">{p.born && <p className="text-sm"><span className="text-mute">Туған күні: </span>{showDate(p.born)}</p>}{p.died && <p className="text-sm"><span className="text-mute">Қайтыс болған күні: </span>{showDate(p.died)}</p>}{p.place && <p className="text-sm"><span className="text-mute">Өмір сүрген жері: </span>{p.place}</p>}{text('bio', 'Өмірбаяны')}{text('history', 'Тарихи мәліметтер')}{text('note', 'Қосымша')}{!p.born && !p.place && !p.bio && !p.history && !p.note && <p className="text-sm text-mute">Мәліметі әлі жоқ. Толтыру үшін «Өңдеу» басыңыз.</p>}</div>}
     </Card>
-    <Card title="Туыстары"><div className="flex flex-col gap-4">{row('Әкесі', parents[0] ? [parents[0]] : [], 'father', true)}{row('Анасы', parents[1] ? [parents[1]] : [], 'mother', true)}{row('Жұбайы', g.spouses(id), 'spouse')}{row('Балалары', g.kids(id), '')}{row('Бауырлары', g.sibs(id), '')}</div></Card>
+    <AskParent g={g} only={id} /><Card title="Туыстары"><div className="flex flex-col gap-4">{row('Әкесі', parents[0] ? [parents[0]] : [], 'father', true)}{row('Анасы', parents[1] ? [parents[1]] : [], 'mother', true)}{row('Жұбайы', g.spouses(id), 'spouse')}{row('Балалары', g.kids(id), '')}{row('Бауырлары', g.sibs(id), '')}</div></Card>
     <Card title="Фото мен құжаттар"><Album owner={id} face={p.face} onFace={(face) => set({ face })} /></Card>
     {events.length > 0 && <Card title="Естеліктер">{events.map((e) => <button key={e.id} type="button" className="row justify-between bg-soft" onClick={() => go('family/time')}><span className="min-w-0 [overflow-wrap:anywhere]">{e.title}</span><span className="shrink-0 text-sm text-mute">{showDate(e.date)}</span></button>)}</Card>}
     <div className="flex flex-wrap gap-2"><button className="btn" onClick={() => go('family/at/' + id)}>Картадан көрсету</button>{edit && id !== ME && <DeleteButton label="Адамды өшіру" confirm={lost ? `${lost} адамның байланысы үзіледі. Өшіру?` : 'Растау: өшіру'} onDelete={() => { store.remove(id); go('family'); }} />}</div>

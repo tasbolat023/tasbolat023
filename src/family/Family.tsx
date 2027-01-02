@@ -11,7 +11,7 @@ import Canvas, { type Aim } from './Canvas';
 import { exportTree } from './export';
 import { mindLayout, treeLayout } from './layout';
 import { ME, SIDES, addRelative, ataName, ageOf, isDead, lifeSpan, nameOf, readDate, showDate, type P, type Side } from './model';
-import { AddButton, AddPerson, Album, DateField, PersonCard, useFamily, type Ev, type Go } from './parts';
+import { AddButton, AddPerson, AskParent, Album, DateField, PersonCard, useFamily, type Ev, type Go } from './parts';
 import Profile from './Profile';
 
 const TABS: [string, string][] = [['map', 'Mind Map'], ['tree', 'Ағаш'], ['cards', 'Карточкалар'], ['ata', 'Жеті ата'], ['time', 'Оқиғалар']];
@@ -47,7 +47,7 @@ function MapView({ kind, start, go }: { kind: string; start?: string; go: Go }) 
   const show = (id: string) => { setClosed(new Set()); setQ(''); setTimeout(() => setAim((a) => ({ id, n: a.n + 1 })), 0); }, flip = (id: string) => setClosed((c) => { const n = new Set(c); if (!n.delete(id)) n.add(id); return n; });
   const give = async (k: 'png' | 'pdf') => { setBusy(true); try { setMsg(await exportTree(k, g, layout, 'Менің шежірем', faces)); } catch { setMsg('Файл жасалмады. Кейбір тармақты жауып, қайта көріңіз.'); } setBusy(false); };
   return <>
-    <FromLife />
+    <FromLife /><AskParent g={g} />
     <div className="relative"><div className="flex items-center gap-2 rounded-lg border border-line bg-card px-3"><Search size={17} className="shrink-0 text-mute" /><input aria-label="Адам іздеу" className="min-h-[42px] w-full min-w-0 bg-transparent outline-none" placeholder="Аты не туыстығы" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       {q.trim().length > 1 && <div className="absolute inset-x-0 top-full z-10 mt-1 flex flex-col rounded-xl border border-line bg-card p-1 shadow-lg" data-found>{found.length ? found.map((p) => <button key={p.id} type="button" className="row justify-between" onClick={() => show(p.id)}><span className="min-w-0 truncate">{nameOf(g, p.id)}</span><span className="shrink-0 text-sm text-mute">{g.rel.get(p.id)!.label}</span></button>) : <p className="p-2 text-sm text-mute">Табылмады.</p>}</div>}</div>
     <Canvas layout={layout} aim={aim} home={ME} node={(n) => <><PersonCard small g={g} p={g.byId.get(n.id)!} face={faces.get(n.id)} mark={aim.id === n.id && !!aim.id} onClick={() => go('family/p/' + n.id)} />

@@ -6,7 +6,7 @@ import { DEFAULTS, type FamEvent, type Person, type PersonPhoto } from '../lib/t
 import { todayKZ } from '../lib/dates';
 import { DeleteButton, Drawer } from '../components/ui';
 import { give } from './export';
-import { ME, addRelative, ageText, build, ensureParent, isDead, lifeSpan, nameOf, people, readDate, sameName, sexFor, showDate, type Graph, type Link, type P } from './model';
+import { ME, addRelative, adopt, ageText, build, ensureParent, isDead, lifeSpan, nameOf, orphansOf, people, readDate, sameName, sexFor, showDate, type Graph, type Link, type P } from './model';
 
 export type Go = (p: string) => void;
 export type Photo = PersonPhoto & { id: string };
@@ -19,7 +19,7 @@ export function useFamily() {
 }
 export const Face = ({ src, size = 44, dead }: { src?: string; size?: number; dead?: boolean }) => <span className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-line text-mute ${dead ? 'grayscale' : ''}`} style={{ width: size, height: size }}>{src ? <img src={src} alt="" draggable={false} className="h-full w-full object-cover" /> : <User size={size * 0.5} />}</span>;
 export function PersonCard({ g, p, face, onClick, small, mark }: { g: Graph; p: P; face?: string; onClick?: () => void; small?: boolean; mark?: boolean }) {
-  const span = [lifeSpan(p), ageText(p, todayKZ())].filter(Boolean).join(' · '), edge = p.sex === 'm' ? 'var(--accent)' : p.sex === 'f' ? '#d977a8' : 'var(--line)';
+  const span = [lifeSpan(p), ageText(p, todayKZ())].filter(Boolean).join(' · ').replace(small ? / – / : /$^/, '–').replace(small ? / жас$/ : /$^/, ' ж.').replace(small ? ' · ' : /$^/, ', '), edge = p.sex === 'm' ? 'var(--accent)' : p.sex === 'f' ? '#d977a8' : 'var(--line)';
   return <button type="button" data-person={p.id} onClick={onClick} className={`flex w-full min-w-0 items-center gap-2 rounded-xl bg-card text-left ${small ? 'h-full px-2' : 'p-3'}`} style={{ border: `${mark || p.id === ME ? 2.5 : 1.5}px solid ${edge}`, boxShadow: mark ? '0 0 0 4px var(--accent-soft)' : undefined }}>
     <Face src={face} size={small ? 40 : 48} dead={p.dead || !!p.died} />
     <span className="min-w-0 flex-1"><b className={`block ${small ? 'truncate text-[13px] leading-tight' : '[overflow-wrap:anywhere]'} ${p.name.trim() || p.id === ME ? '' : 'font-medium text-mute'}`}>{nameOf(g, p.id)}</b>{g.rel.get(p.id)!.label !== nameOf(g, p.id) && <span className={`block text-accent ${small ? 'truncate text-[11px] leading-tight' : 'text-sm'}`}>{g.rel.get(p.id)!.label}</span>}{span && <span className="block truncate text-[11px] leading-tight text-mute">{span}</span>}</span>
@@ -47,7 +47,7 @@ export const sexOfKey: Record<string, 'm' | 'f' | ''> = { father: 'm', ata: 'm',
 
 export function AddPerson({ base = ME, first = '', onClose, go }: { base?: string; first?: string; onClose: () => void; go: Go }) {
   const { g } = useFamily(), b = g.byId.get(base)!, groups = base === ME ? FROM_ME : near(b), paths = groups.flatMap((x) => x[1]), mates = g.spouses(base);
-  const [key, setKey] = useState(first), [name, setName] = useState(''), [born, setBorn] = useState(''), [dead, setDead] = useState(false), [sex, setSex] = useState<'' | 'm' | 'f'>(''), [call, setCall] = useState(''), [other, setOther] = useState(mates.length === 1 ? mates[0].id : ''), [err, setErr] = useState(''), [apart, setApart] = useState(false);
+  const [key, setKey] = useState(first), [name, setName] = useState(''), [born, setBorn] = useState(''), [dead, setDead] = useState(false), [sex, setSex] = useState<'' | 'm' | 'f'>(''), [call, setCall] = useState(''), [other, setOther] = useState(mates.length === 1 ? mates[0].id : ''), [err, setErr] = useState(''), [apart, setApart] = useState(false), lone = orphansOf(g, base, ''), [theirs, setTheirs] = useState(!mates.length);
   const path = paths.find((p) => p.key === key), same = sameName(name, born, g.list).filter((p) => p.id !== base).slice(0, 4);
   // бір ғана орын бар туыстар (әке, ана, ата, әже): толса, қайта қосылмайды
   const f = g.byId.get(b.father), m = g.byId.get(b.mother), slot: Record<string, string | undefined> = { father: b.father, mother: b.mother, ata: f?.father, aje: f?.mother, nata: m?.father, naje: m?.mother };
@@ -56,7 +56,7 @@ export function AddPerson({ base = ME, first = '', onClose, go }: { base?: strin
     if (!path) return; if (!existing && !blank && !name.trim()) return setErr('Аты-жөнін жазыңыз.');
     if (!existing && same.length && !apart) { setApart(true); return setErr('Бұндай аты бар адам бар. Сол адам болса, төменнен таңдаңыз. Басқа адам болса, қайта «Сақтау» басыңыз.'); }
     const t = path.run(), sx = sexFor(g.byId.get(t.base), t.link) || sexOfKey[key] || sex, r = addRelative(t.base, t.link, { name, sex: sx, born, dead, call }, { existing, other: key === 'son' || key === 'daughter' ? other : '' });
-    if (r.error) return setErr(r.error); onClose(); go('family/p/' + r.id);
+    if (r.error) return setErr(r.error); if (key === 'spouse' && theirs && lone.length) adopt(base, r.id); onClose(); go('family/p/' + r.id);
   };
   return <Drawer title={base === ME ? 'Адам қосу' : `${nameOf(g, base)}: туысын қосу`} sub={path ? undefined : base === ME ? 'Ол маған кім болады?' : 'Ол бұл адамға кім болады?'} onClose={onClose}>
     {!path ? <div className="flex flex-col gap-4" data-kin>{groups.map(([title, l]) => <div key={title} className="flex flex-col gap-2">{title && <b className="text-sm text-mute">{title}</b>}<div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{l.map((p) => { const t = taken(p.key); return <button key={p.key} type="button" data-kin-key={p.key} className={`min-h-[48px] min-w-0 rounded-xl border px-3 py-2 text-left font-semibold ${t ? 'border-line bg-soft text-mute' : 'border-line bg-card'}`} onClick={() => (t ? (onClose(), go('family/p/' + t.id)) : (setKey(p.key), setErr('')))}>{p.title}{t && <span className="block truncate text-xs font-normal">✓ {t.name}</span>}</button>; })}</div></div>)}</div>
@@ -67,12 +67,21 @@ export function AddPerson({ base = ME, first = '', onClose, go }: { base?: strin
         {(key === 'spouse' ? !sexFor(b, 'spouse') : key === 'other') && <label className="lbl">Жынысы<select className="input" value={sex} onChange={(e) => setSex(e.target.value as any)}><option value="">Белгісіз</option><option value="m">Ер</option><option value="f">Әйел</option></select></label>}
         {key === 'other' && <label className="lbl">Туыстығы (өз сөзіңізбен)<input id="p-call" className="input" placeholder="Мысалы: құда, өкіл әке" value={call} onChange={(e) => setCall(e.target.value)} /></label>}
         {(key === 'son' || key === 'daughter') && mates.length > 0 && <label className="lbl">{b.sex === 'f' ? 'Әкесі' : 'Анасы'}<select className="input" value={other} onChange={(e) => setOther(e.target.value)}><option value="">Белгісіз</option>{mates.map((s) => <option key={s.id} value={s.id}>{nameOf(g, s.id)}</option>)}</select></label>}
+        {key === 'spouse' && lone.length > 0 && <label className="flex min-h-[40px] items-center gap-2"><input type="checkbox" data-theirs className="h-5 w-5 shrink-0" checked={theirs} onChange={(e) => setTheirs(e.target.checked)} /><span>Осы балалардың {b.sex === 'f' ? 'әкесі' : 'анасы'}: {lone.map((k) => nameOf(g, k.id)).join(', ')}</span></label>}
         <DateField id="p-born" label="Туған жылы не күні (білсеңіз)" value={born} onChange={setBorn} hint={ageHint({ ...DEFAULTS.person, born, dead })} />
         <label className="flex min-h-[40px] items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={dead} onChange={(e) => setDead(e.target.checked)} />Қайтыс болған</label>
         {err && <p role="alert" className="text-sm font-semibold text-bad">{err}</p>}
         <button className="btn primary min-h-[46px] justify-center">Сақтау</button>{(key === 'father' || key === 'mother') && !name.trim() && !g.byId.has(b[key]) && <button type="button" className="btn min-h-[44px] justify-center" onClick={() => save(undefined, true)}>Атын білмеймін, орнын аша беру</button>}<p className="text-xs text-mute">Қалған мәліметі мен фотосын кейін профилінен толтырасыз.</p>
       </form>}
   </Drawer>;
+}
+
+// Жұбай болып қосылған, бірақ балаларға ата-ана болып жазылмаған кісі туралы бір сұрақ
+const NO = 'tos:fam-no', noes = (): string[] => { try { return JSON.parse(localStorage.getItem(NO) || '[]'); } catch { return []; } };
+export function AskParent({ g, only }: { g: Graph; only?: string }) {
+  const [no, setNo] = useState(noes), pair = useMemo(() => { for (const a of g.list) for (const s of g.spouses(a.id)) { if (!s.name.trim() || (only && only !== a.id && only !== s.id) || no.includes(a.id + '|' + s.id)) continue; const kids = orphansOf(g, a.id, s.id); if (kids.length) return { a, s, kids }; } return null; }, [g, no, only]);
+  if (!pair) return null; const { a, s, kids } = pair, skip = () => { const l = [...no, a.id + '|' + s.id]; setNo(l); try { localStorage.setItem(NO, JSON.stringify(l)); } catch { /* жады жабық */ } };
+  return <div className="flex flex-col gap-2 rounded-xl bg-soft p-3 text-sm" data-ask><span><b>{s.name}</b> ({g.rel.get(s.id)!.label}) осы кісілердің {a.sex === 'm' ? 'анасы ма' : 'әкесі ме'}: {kids.map((k) => nameOf(g, k.id)).join(', ')}?</span><div className="flex gap-2"><button type="button" className="btn primary min-h-[44px]" onClick={() => adopt(a.id, s.id)}>Иә</button><button type="button" className="btn min-h-[44px]" onClick={skip}>Жоқ</button></div></div>;
 }
 
 // ---------- фото мен құжат (адамға не оқиғаға)

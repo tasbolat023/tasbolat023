@@ -167,6 +167,16 @@ export function ensureParent(id: string, slot: 'father' | 'mother'): string {
   const p = raw(id); if (p[slot] && store.get(p[slot])) return p[slot];
   const r = addRelative(id, slot, { name: '', sex: SEX[slot], born: '', dead: false, call: '' }); return r.id;
 }
+// жұбайы бар, бірақ екінші ата-анасы жазылмаған балалары: «бұл кісі олардың анасы (әкесі) ме?» деп сұрау үшін
+export function orphansOf(g: Graph, parent: string, mate: string): P[] {
+  const a = g.byId.get(parent), slot = a?.sex === 'm' ? 'mother' : a?.sex === 'f' ? 'father' : null; if (!slot) return [];
+  const b = g.byId.get(mate); if (b && b.sex && b.sex !== SEX[slot]) return [];
+  return g.kids(parent).filter((k) => k[slot === 'mother' ? 'father' : 'mother'] === parent && !g.byId.has(k[slot]) && k.id !== mate && !isAncestor(g, k.id, mate));
+}
+export function adopt(parent: string, mate: string) {
+  const g = build(people()), slot = g.byId.get(parent)?.sex === 'm' ? 'mother' : 'father', m = raw(mate);
+  store.putMany('person', [...orphansOf(g, parent, mate).map((k) => [k.id, { ...raw(k.id), [slot]: mate }] as [string, Person]), ...(m.sex ? [] : [[mate, { ...m, sex: SEX[slot] }] as [string, Person]])]);
+}
 export function unlink(a: string, b: string) {
   const x = raw(a), y = raw(b), rows: [string, Person][] = [];
   if (x.father === b || x.mother === b || x.spouses.includes(b)) rows.push([a, { ...x, father: x.father === b ? '' : x.father, mother: x.mother === b ? '' : x.mother, spouses: x.spouses.filter((s) => s !== b) }]);
