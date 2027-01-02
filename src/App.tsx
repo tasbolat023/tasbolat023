@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import UpdateBar from './components/UpdateBar';
 import Crash from './components/Crash';
 import SyncChip from './components/SyncChip';
-import { LayoutDashboard, Utensils, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet, Repeat, Plus, Sparkles, Scale, Compass, Hourglass, Users, BookOpen, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Utensils, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet, Repeat, Plus, Sparkles, Scale, Compass, Hourglass, Users, BookOpen, Briefcase, type LucideIcon } from 'lucide-react';
 import QuickAdd from './components/QuickAdd';
 import HabitsPage from './habits/Tracker';
 import MoneyPage from './pages/Money';
@@ -31,11 +31,14 @@ import { getPin } from './lib/pin';
 import Trello from './trello/Workspace';
 import Board from './trello/Board';
 import { zoneBoard } from './trello/actions';
+import WorkApp from './work/WorkApp';
+import Reminders from './work/Reminders';
 
 type Item = readonly [string, string, LucideIcon];
 // күнде керегі жоғарыда, қалғаны мағынасына қарай топтарда
 const MAIN: Item[] = [['dashboard', 'Басты бет', LayoutDashboard], ['habits', 'Әдеттер', Repeat], ['money', 'Қаржы', Wallet]];
 const GROUPS: [string, Item[]][] = [
+  ['Бөлек кеңістік', [['work', 'Жұмыс', Briefcase]]],
   ['Ойлану', [['reflect', 'Рефлексия', PenLine], ['kaizen', 'Kaizen Hour', Target], ['kaizen/self', 'Жаңа мен 2.0', Sparkles], ['library', 'Менің кітапханам', BookOpen]]],
   ['Дене', [['food', 'Тамақтану', Utensils], ['food/body', 'Дене динамикасы', Scale]]],
   ['Менің жолым', [['goals', 'Мақсаттар', Flag], ['strategy', 'Стратегия', Compass], ['settings/life', 'Өмір күнтізбесі', Hourglass], ['family', 'Менің шежірем', Users]]],
@@ -88,6 +91,8 @@ export default function App() {
       default: return <Dashboard go={go} />;
     }
   };
+  // «Жұмыс» — бөлек кеңістік: өз мәзірі бар, жеке бөлімдер онда мүлдем салынбайды
+  if (page === 'work') return <><WorkApp page={a} arg={b} sub={c} hash={hash} leave={go} theme={theme} setTheme={setThemeState} /><Reminders key="rem" /></>;
   // ішкі бет (kaizen/self, food/body, settings/life) өз атымен белгіленеді
   const here = NAV.map((n) => n[0]).filter((id) => id.includes('/') && `${page}/${a ?? ''}` === id)[0] ?? section;
   const item = ([id, label, Icon]: Item) => (
@@ -100,7 +105,7 @@ export default function App() {
   const exit = getPin() && (
     <button onClick={() => { setMenu(false); window.dispatchEvent(new Event('tos:lock')); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-bad hover:bg-soft"><LogOut size={18} />Шығу</button>
   );
-  return (
+  return (<>
     <div className="md:grid md:grid-cols-[14.5rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-screen flex-col gap-1 overflow-y-auto border-r border-line bg-card p-3 md:flex">
         <div className="px-3 py-3 font-extrabold tracking-tight">TASBOLAT <span className="text-accent">SuperApp</span></div>
@@ -127,5 +132,6 @@ export default function App() {
       {quick && <QuickAdd onClose={() => setQuick(false)} onSaved={setToast} />}
       {toast && <div role="status" data-toast className="toast fixed inset-x-4 z-40 mx-auto max-w-sm rounded-xl bg-ok px-4 py-3 text-center text-sm font-semibold text-white shadow-lg">{toast}</div>}
     </div>
-  );
+    <Reminders key="rem" />
+  </>);
 }

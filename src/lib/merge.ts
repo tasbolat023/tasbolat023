@@ -26,7 +26,7 @@ export function mergeRemote(local: Rec | undefined, remote: Rec, fresh = false):
   const same = local.deleted === remote.deleted && stable(local.data) === stable(remote.data);
   if (same) return { take: !newer && (local.dirty || local.updatedAt !== remote.updatedAt) ? remote : null, conflict: null };
   // екі жағында да бар жазба: кілт пен фото бөлінбейді, қалғаны өріс-өріс біріктіріледі
-  if (local.dirty && !local.deleted && !remote.deleted && isObj(local.data) && isObj(remote.data) && !/^(bodykey|bodyphoto|mealphoto|lifephoto|personphoto|bookphoto)$/.test(local.kind)) {
+  if (local.dirty && !local.deleted && !remote.deleted && isObj(local.data) && isObj(remote.data) && !/^(bodykey|bodyphoto|mealphoto|lifephoto|personphoto|bookphoto|wfile)$/.test(local.kind)) {
     // сервердегісі біз бастаған нұсқаның өзі (өз жібергеніміз қайтып келді): біріктіретін ештеңе жоқ
     if (local.base && stable(local.base) === stable(remote.data)) return { take: newer ? null : { ...local, updatedAt: remote.updatedAt + 1 }, conflict: null };
     const x = fields(isObj(local.base) ? local.base : {}, local.data as unknown as Obj, remote.data as unknown as Obj, newer);
