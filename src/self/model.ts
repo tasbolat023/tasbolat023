@@ -62,7 +62,7 @@ export function scenes(logs: Log[]): Scene[] {
   return g.filter((x) => x.length > 1).map((x) => ({ text: key(x[x.length - 1]), count: x.length, fresh: x.filter((y) => y.took === 'new').length, emotion: only(rank(x.map((y) => y.emotion))), slot: only(rank(x.map((y) => SLOTS[slotOf(y.time)]))), logs: x })).sort((a, b) => b.count - a.count);
 }
 export function numbers(d: Data, from = '', to = '9999') {
-  const at = <T extends { date: string }>(l: T[]) => l.filter((x) => x.date >= from && x.date <= to), logs = at(d.logs), sess = at(d.sess), checks = at(d.checks).filter((c) => c.was);
+  const at = <T extends { date: string }>(l: T[]) => l.filter((x) => x.date >= from && x.date <= to), logs = at(d.logs), sess = at(d.sess), checks = at(d.checks).filter((c) => c.was && c.was !== 'none');
   const emo = rank(logs.map((l) => l.emotion)).map(([name, count]) => { const p = logs.filter((l) => l.emotion === name && l.power > 0).map((l) => l.power); return { name, count, power: p.length ? Math.round((p.reduce((a, b) => a + b, 0) / p.length) * 10) / 10 : 0 }; });
   const all = PLAN.flatMap((p) => tasksOf(p.n, d));
   return { days: PLAN.filter((p) => isDone(d.days.get(p.n))).length, tasks: all.filter((t) => t.done).length, tasksAll: all.length, meds: sess.length, minutes: sess.reduce((a, s) => a + s.minutes, 0), logs: logs.length, old: logs.filter((l) => l.took === 'old').length, fresh: logs.filter((l) => l.took === 'new').length,
@@ -146,6 +146,7 @@ export const medOf = (id: string): Med | undefined => MEDS.find((m) => m.id === 
 export function claudeText(d: Data) {
   const n = numbers(d), a = analyse(d), out: string[] = [
     'Мен «Жаңа мен 2.0» деген 28 күндік бағдарлама өтіп жүрмін. Төменде менің шынайы жазбаларым. Мені мақтама. Тек жазбаларға сүйеніп талда: 1) қайталанатын ойлар; 2) эмоция триггерлері; 3) ескі мінез-құлық үлгілері; 4) ескі мен мен жаңа менді салыстыр; 5) қарама-қайшы жауаптар; 6) маған 3 нақты сұрақ қой; 7) келесі аптаға 3 практикалық шешім. Әр қорытындының жанында қай жазбаға сүйенгеніңді көрсет. Дерек жетпесе, ойдан қоспа, сұрақ қой. Қазақша, қарапайым тілмен жаз.',
+    ...(oneOf(d.run) ? [`\n# 28 күндік бір өзгеріс\nНені: ${oneOf(d.run)!.what}. Қашан: ${oneOf(d.run)!.when || '—'}. Орнына: ${oneOf(d.run)!.instead}.`] : []),
     `\n# Сандар\nБасталды: ${shortDate(d.run.start)}. Өткен күн: ${n.days}/28. Медитация: ${n.meds} (${n.minutes} мин). Бақылау: ${n.logs}. Ескі реакция: ${n.old}, жаңа: ${n.fresh}. Кешкі «жаңа мен болдым»: ${n.yes}/${n.checks}.` ];
   const diag = DIAG.filter(([k]) => has(d.run.fields[k])).map(([k, q]) => `- ${q} ${d.run.fields[k].trim()}`); if (diag.length) out.push('\n# Бастапқы диагностика\n' + diag.join('\n'));
   for (const p of PLAN) { const x = d.days.get(p.n); if (!x) continue; const t = dayText(p.n, x); if (t) out.push(`\n# ${p.n}-күн. ${p.title}\n${t}`); }
@@ -156,7 +157,10 @@ export function claudeText(d: Data) {
   if (a.found.length || a.conflicts.length) out.push('\n# Қосымша санап тапқаны\n' + [...a.found, ...a.conflicts].map((x) => '- ' + x).join('\n'));
   return out.join('\n');
 }
-export const WAS: Record<string, string> = { yes: 'жаңа мен болдым', part: 'жартылай', no: 'жоқ' };
+export const WAS: Record<string, string> = { yes: 'жаңа мен болдым', part: 'жартылай', no: 'жоқ', none: 'ондай сәт болған жоқ' };
+// бір өзгеріс: нені, қашан, орнына не (айналымның fields өрісінде сақталады)
+export const oneOf = (run: NProg) => (run.fields.one ? { what: run.fields.one, when: run.fields.one_when ?? '', instead: run.fields.one_new ?? '', from: run.fields.one_from || run.start } : null);
+export const oneStats = (checks: NCheck[], from: string, to: string) => { const l = checks.filter((c) => c.date >= from && c.date <= to), n = (...k: string[]) => l.filter((c) => k.includes(c.was)).length; return { yes: n('yes'), no: n('no', 'part'), none: n('none') }; };
 export const LOGF: [string, string][] = [['situation', 'Жағдай'], ['thought', 'Ой'], ['body', 'Денедегі сезім'], ['auto', 'Автоматты әрекет'], ['fresh', 'Таңдалған жаңа әрекет'], ['result', 'Нақты нәтиже']];
 export const logText = (l: NLog) => [`${shortDate(l.date)} ${l.time}`, l.emotion && `${l.emotion}${l.power ? ` ${l.power}/10` : ''}`, ...LOGF.filter(([k]) => has(l.fields[k])).map(([k, t]) => `${t.toLowerCase()}: ${l.fields[k].trim()}`), l.took && (l.took === 'new' ? 'жаңаша жауап берді' : 'ескіше жауап берді')].filter(Boolean).join(' · ');
 export function dayText(n: number, x: NDay) {
