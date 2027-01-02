@@ -3,7 +3,7 @@ import { normalize, type Kind, type Rec } from './types';
 import { todayKZ } from './dates';
 
 // дене фотолары авто-көшірмелердің әрқайсысында қайталанбайды: олардың бір бөлек көшірмесі бар
-export const PHOTOS = 'дене фотолары', BULK: Kind[] = ['bodyphoto', 'mealphoto', 'lifephoto'];
+export const PHOTOS = 'дене фотолары', BULK: Kind[] = ['bodyphoto', 'mealphoto', 'lifephoto', 'personphoto'];
 // тамақ пен болашақ фотолары ай-айымен бөлек: жаңа фото қосылғанда тек сол айдыкі қайта жазылады
 export const photoName = (r: Rec) => (r.kind === 'bodyphoto' ? PHOTOS : 'фото ' + new Date(r.updatedAt + 5 * 3600000).toISOString().slice(0, 7));
 export const isPhotos = (name: string) => name === PHOTOS || name.startsWith('фото ');

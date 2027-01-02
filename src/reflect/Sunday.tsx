@@ -10,7 +10,6 @@ import { status } from '../lib/protect';
 import { kg, sum as bodySum, type B } from '../body/model';
 import { similar } from '../kaizen/model';
 import { Card, Empty, Head, Stat, useToday } from '../components/ui';
-import { WeekRate } from '../lifecal/Week';
 import { useLife } from '../pages/useLife';
 import { CATEGORIES } from './themes';
 import { PROBLEMS, between, prepare, rank } from './stats';
@@ -46,13 +45,13 @@ export function SundayPage({ week, go }: { week: string; go: Go }) {
   const ask = (k: string, title: string, hint: string, rows = 2) => <div className="flex flex-col gap-1.5"><label htmlFor={'sun-' + k} className="font-semibold">{title}</label><textarea id={'sun-' + k} className="input grow-area" rows={rows} placeholder={hint} value={f[k] ?? ''} onChange={(e) => save(k, e.target.value)} /></div>;
   const lines = (title: string, l: string[], color: string) => l.length > 0 && <div className="flex flex-col gap-1"><b className={`text-sm ${color}`}>{title}</b>{l.slice(0, 4).map((x) => <p key={x} className="text-sm [overflow-wrap:anywhere]">• {x}</p>)}</div>;
   return <div className="flex flex-col gap-3" data-sunday={from}>
-    <Head title="Жексенбілік 10 минут" sub={`${label(from)}. Сандар өзі жиналды, сіз аптаны бағалап, үш-ақ нәрсе жазасыз`} />
+    <Head title="Жексенбілік 10 минут" sub={`${label(from)}. Сандар өзі жиналды, сіз үш-ақ нәрсе жазасыз`} />
     <Card title="Апта қалай өтті">
       {!stats.length ? <Empty>Бұл аптада жазба аз. Сонда да төмендегі үш сұраққа жауап беруге болады.</Empty> : <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-sun-stats>{stats.map(([l, x]) => <Stat key={l} label={l} value={x} />)}</div>}
       {lines('Өткен аптадан жақсы', v.good, 'text-ok')}{lines('Назар аударатын', [...v.bad, ...v.watch], 'text-warn')}
     </Card>
     {again.length > 0 && <Card title="Қайталанып жүргені"><div className="flex flex-col gap-3" data-sun-again>{again.map(([t, n]) => { const x = algorithmFor(t, algorithms), steps = (x?.fields.steps || x?.fields.do || '').trim(); return <div key={t} className="flex flex-col gap-1 text-sm"><span><b>{t}</b>: соңғы 2 аптада {n} күн</span>{x ? <details className="rounded-lg bg-soft p-2"><summary className="cursor-pointer font-semibold text-accent">Өз алгоритміңіз бар: {x.title}</summary>{steps && <p className="mt-1 whitespace-pre-wrap">{steps}</p>}</details> : <button className="self-start font-semibold text-accent" onClick={() => go('kaizen/problems')}>Kaizen-де талдау →</button>}</div>; })}</div></Card>}
-    <Card><div className="flex flex-col gap-4"><WeekRate week={from} />{ask('good', 'Не жақсы болды?', 'Бір-екі сөйлем')}{ask('hard', 'Не бөгет болды?', 'Ең үлкен біреуі')}{ask('next', 'Келесі аптаның 1–3 ісі', 'Әр жол бөлек іс', 3)}{plan.length > 3 && <p className="text-sm font-semibold text-warn">Алғашқы үшеуі ғана жоспарға қосылады.</p>}<p className="text-xs text-mute">Істер дүйсенбіге ({shortDate(due)}) қосылады.</p></div></Card>
+    <Card><div className="flex flex-col gap-4">{ask('good', 'Не жақсы болды?', 'Бір-екі сөйлем')}{ask('hard', 'Не бөгет болды?', 'Ең үлкен біреуі')}{ask('next', 'Келесі аптаның 1–3 ісі', 'Әр жол бөлек іс', 3)}{plan.length > 3 && <p className="text-sm font-semibold text-warn">Алғашқы үшеуі ғана жоспарға қосылады.</p>}<p className="text-xs text-mute">Істер дүйсенбіге ({shortDate(due)}) қосылады.</p></div></Card>
     {Date.now() - status().downloaded > 7 * 86400_000 && <button className="row justify-between gap-3 bg-soft text-left text-sm" onClick={() => go('settings')}><span>Аптасына бір рет: шифрланған көшірме файлын алыңыз.</span><span className="shrink-0 font-semibold text-accent">Алу →</span></button>}
     <button className="btn primary min-h-[46px] justify-center" onClick={finish}><Check size={16} />Аптаны аяқтау</button>
   </div>;

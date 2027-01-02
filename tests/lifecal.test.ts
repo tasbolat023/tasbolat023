@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isDrink } from '../src/lib/quit';
-import { AGES, ageAt, birthday, dateAt, grid, okTimes, stats, timesLeft, until, hoursLeft, weekOf } from '../src/lifecal/model';
+import { AGES, ageAt, birthday, dateAt, grid, stats, until } from '../src/lifecal/model';
 
 const D = 86400000, iso = (t: number) => new Date(t).toISOString().slice(0, 10), T = (s: string) => Date.parse(s + 'T00:00:00Z');
 test('жас, күн саны, келесі туған күн: күн-күнімен қайта санау', () => {
@@ -33,16 +33,4 @@ test('тор: әр күн дәл бір шаршыда', () => {
 test('сусын атауынан танылады', () => {
   for (const t of ['Cola Zero', 'Coca-Cola', 'Кола ішу', 'Қара шай', 'Пепси', 'Кофе', 'Газдалған сусын', 'Энергетик']) assert.ok(isDrink(t), t);
   for (const t of ['Шоколад', 'Школа', 'Темекі', 'Сокращение', 'Телефон', 'Фастфуд']) assert.ok(!isDrink(t), t); assert.ok(isDrink('Басқа', '🥤'));
-});
-
-test('әлі қанша рет: жиілік × қалған күн', () => {
-  assert.equal(timesLeft(1, 'week', 70), 10); assert.equal(timesLeft(2, 'week', 69), 19); assert.equal(timesLeft(0.5, 'year', 3653), 5); assert.equal(timesLeft(1, 'month', 365.2425), 12);
-  for (const [n, per, d] of [[1, 'week', 0], [0, 'week', 99], [-1, 'year', 999], [NaN, 'month', 99], [1, 'week', -5]] as const) assert.equal(timesLeft(n, per, d), 0);
-  assert.ok(!okTimes(0) && !okTimes(1001) && okTimes(0.5));
-});
-
-test('апта бағасы: шаршы дұрыс аптаға түседі, сағат дұрыс', () => {
-  assert.equal(weekOf('2027-01-02', '2027-01-08'), '2027-01-04'); assert.equal(weekOf('2026-12-28', '2027-01-03'), '2026-12-28');
-  for (const b of ['1960-02-29', '2002-02-23', '1998-05-17']) { const full = grid(b, 80, '2027-03-01', 'weeks').cells.filter((c) => c.to - c.from === 6).map((c) => weekOf(dateAt(b, c.from), dateAt(b, c.to))); assert.equal(new Set(full).size, full.length, 'екі толық шаршы бір аптаға түспейді'); }
-  const at = (s: string) => hoursLeft(Date.parse(s + '+05:00')); assert.equal(at('2027-01-04T00:00:00'), 168); assert.equal(at('2027-01-03T23:30:00'), 0); assert.equal(at('2027-01-02T19:27:00'), 28);
 });

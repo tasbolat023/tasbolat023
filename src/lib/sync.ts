@@ -160,7 +160,7 @@ export async function syncNow(): Promise<void> {
     if (kid && sealedKid !== kid) {
       let at = 0, fine = true; const stale: string[] = [];
       for (;;) {
-        const { data, error } = await client.from('records').select('id,kind,deleted,kid:data->>kid').in('kind', ['mealphoto', 'lifephoto']).order('id').range(at, at + 499);
+        const { data, error } = await client.from('records').select('id,kind,deleted,kid:data->>kid').in('kind', vault.SOFT).order('id').range(at, at + 499);
         if (error) { fine = false; break; }
         for (const x of data as any[]) if (!x.deleted && x.kid !== kid) stale.push(x.id);
         if (data.length < 500) break; at += 500;
@@ -196,7 +196,7 @@ export async function syncNow(): Promise<void> {
 export interface HistoryRow { n: number; id: string; kind: string; data: any; updated_at: number; saved_at: string }
 export async function history(): Promise<HistoryRow[]> {
   if (!client || !userId) throw new Error('Алдымен синхрондауға кіріңіз.');
-  const { data, error } = await client.from('records_history').select('n,id,kind,data,updated_at,saved_at').not('kind', 'in', '(bodyphoto,mealphoto,lifephoto)').order('n', { ascending: false }).limit(100);
+  const { data, error } = await client.from('records_history').select('n,id,kind,data,updated_at,saved_at').not('kind', 'in', `(${vault.SECRET})`).order('n', { ascending: false }).limit(100);
   if (error) throw new Error('Серверден тарих алынбады. Интернетті тексеріңіз.');
   return (data as HistoryRow[]).filter((r) => !vault.SECRET.includes(r.kind) && r.kind !== 'bodykey');
 }

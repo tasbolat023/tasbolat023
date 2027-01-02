@@ -47,8 +47,8 @@ export const canOpen = (d: any) => !!mine && d.kid === mine.kid;
 export async function openBox(id: string, d: any) { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw(d.iv), additionalData: bytes(id) }, mine!.key, raw(d.box)))); }
 
 // Тамақ пен «Болашақтағы мен» фотолары: шифрлау қосулы болса, олар да шифрланып жіберіледі. Кілтсіз құрылғыда шифр күйінде тұрады, кілт келгенде ашылады
-export const SECRET = ['bodyphoto', 'mealphoto', 'lifephoto'];
-export const soft = (kind: string) => kind === 'mealphoto' || kind === 'lifephoto';
+export const SECRET = ['bodyphoto', 'mealphoto', 'lifephoto', 'personphoto'], SOFT = SECRET.slice(1);
+export const soft = (kind: string) => SOFT.includes(kind);
 export const sealedHere = () => store.allRecords().filter((r) => soft(r.kind) && !r.deleted && sealed(r.data));
 export async function openLocal() {
   if (!mine) return;

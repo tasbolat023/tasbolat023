@@ -75,7 +75,7 @@ function write(recs: Rec[]) {
   persist(recs); emit();
 }
 // өзгеріс сервердегі қай нұсқадан басталғаны: екі құрылғының өзгерісін өріс-өріс біріктіруге керек
-const baseOf = (id: string) => { const r = map.get(id); return !r || r.kind === 'bodyphoto' || r.kind === 'mealphoto' || r.kind === 'lifephoto' ? {} : r.dirty ? (r.base ? { base: r.base } : {}) : r.data ? { base: r.data } : {}; };
+const baseOf = (id: string) => { const r = map.get(id); return !r || r.kind === 'bodyphoto' || r.kind === 'mealphoto' || r.kind === 'lifephoto' || r.kind === 'personphoto' ? {} : r.dirty ? (r.base ? { base: r.base } : {}) : r.data ? { base: r.data } : {}; };
 const stamp = (id: string) => Math.max(Date.now(), (map.get(id)?.updatedAt ?? 0) + 1);
 
 export const newId = (kind: Kind) => `${kind}:${crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)}`;

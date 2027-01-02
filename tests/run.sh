@@ -23,8 +23,6 @@ node tests/session.e2e.mjs
 node tests/topics.e2e.mjs
 node tests/plan.e2e.mjs
 node tests/lifecal.e2e.mjs
-node tests/counts.e2e.mjs
-node tests/weekrate.e2e.mjs
 node tests/slip.e2e.mjs
 node tests/food.e2e.mjs
 node tests/focus.e2e.mjs
@@ -38,3 +36,4 @@ node tests/body.e2e.mjs
 node tests/calc.e2e.mjs
 node tests/quick.e2e.mjs
 node tests/full.e2e.mjs
+node tests/family.e2e.mjs

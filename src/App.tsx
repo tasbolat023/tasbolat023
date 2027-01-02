@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import UpdateBar from './components/UpdateBar';
 import Crash from './components/Crash';
 import SyncChip from './components/SyncChip';
-import { LayoutDashboard, Utensils, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet, Repeat, Plus, Sparkles, Scale, Compass, Hourglass, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Utensils, Flag, BarChart3, Settings as Gear, Menu, PenLine, Target, LogOut, Wallet, Repeat, Plus, Sparkles, Scale, Compass, Hourglass, Users, type LucideIcon } from 'lucide-react';
 import QuickAdd from './components/QuickAdd';
 import HabitsPage from './habits/Tracker';
 import MoneyPage from './pages/Money';
@@ -20,6 +20,7 @@ import LifePage from './pages/Life';
 import Settings from './pages/Settings';
 import StrategyPage from './pages/Strategy';
 import FoodPage from './food/Food';
+import FamilyPage from './family/Family';
 import LifeCal from './lifecal/LifeCal';
 import PlanPage from './plan/Plan';
 import ReflectPage from './pages/Reflect';
@@ -36,7 +37,7 @@ const MAIN: Item[] = [['dashboard', 'Басты бет', LayoutDashboard], ['hab
 const GROUPS: [string, Item[]][] = [
   ['Ойлану', [['reflect', 'Рефлексия', PenLine], ['kaizen', 'Kaizen Hour', Target], ['kaizen/self', 'Жаңа мен 2.0', Sparkles]]],
   ['Дене', [['food', 'Тамақтану', Utensils], ['food/body', 'Дене динамикасы', Scale]]],
-  ['Менің жолым', [['goals', 'Мақсаттар', Flag], ['strategy', 'Стратегия', Compass], ['settings/life', 'Өмір күнтізбесі', Hourglass]]],
+  ['Менің жолым', [['goals', 'Мақсаттар', Flag], ['strategy', 'Стратегия', Compass], ['settings/life', 'Өмір күнтізбесі', Hourglass], ['family', 'Менің шежірем', Users]]],
   ['Жалпы', [['analytics', 'Жеке аналитика', BarChart3], ['settings', 'Баптаулар', Gear]]],
 ];
 const NAV: Item[] = [...MAIN, ...GROUPS.flatMap((g) => g[1])];
@@ -73,6 +74,7 @@ export default function App() {
       case 'reflect': return <ReflectPage arg={a} sub={b} go={go} />;
       case 'calendar': return <CalendarPage arg={a} go={go} />;
       case 'food': return <FoodPage key={a === 'new' ? 'new' : 'food'} arg={a} sub={b} go={go} />;
+      case 'family': return <FamilyPage arg={a} sub={b} go={go} />;
       case 'archive': return <Archive go={go} />;
       case 'kaizen': return isDate(a) ? <SessionPage key={a} date={a} go={go} /> : <Kaizen arg={a} sub={b} go={go} />;
       case 'goals': return <Goals key={a === 'tasks' || a === 'top' ? a : 'goals'} arg={a} go={go} />;
@@ -103,7 +105,7 @@ export default function App() {
         <button className="btn primary mb-1 min-h-[42px] justify-center" data-quick-open onClick={() => setQuick(true)}><Plus size={18} />Жазу</button>
         <nav className="flex flex-col gap-0.5">{MAIN.map(item)}{groups('flex flex-col gap-0.5')}{exit}</nav>
       </aside>
-      <main className={`main mx-auto flex w-full min-w-0 flex-col gap-4 ${(section === 'boards' && b) || (section === 'strategy' && (a === 'board' || a === 'map')) ? '' : 'max-w-5xl'}`}>
+      <main className={`main mx-auto flex w-full min-w-0 flex-col gap-4 ${(section === 'boards' && b) || (section === 'family' && (!a || a === 'tree')) || (section === 'strategy' && (a === 'board' || a === 'map')) ? '' : 'max-w-5xl'}`}>
         {storageError() && <div className="banner !bg-soft !text-bad">{storageError()}</div>}
         <SyncChip go={go} />
         <UpdateBar />
